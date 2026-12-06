@@ -68,7 +68,7 @@ flowchart LR
     V[Viewers]
     C[Changes panel]
   end
-  S[(Zustand store<br/>state machine + commands)]
+  S[(Zustand store · 4 slices<br/>session · review · view · ui)]
   subgraph Core[lib/core · pure TypeScript]
     G[Grouping strategy] --> M[Match strategy] --> P[Pixel verify]
   end
@@ -88,9 +88,11 @@ flowchart LR
 | **Strategy**      | `lib/core/strategies.ts`               | Grouping (elements, lines, words) and matching (fuzzy, exact) are swappable. A new compare mode is one registry entry.                    |
 | **Adapter**       | `lib/ocr/provider.ts` → `tesseract.ts` | The app depends on an `OcrProvider` interface, so another OCR engine can be added without touching the UI or the core.                    |
 | **Registry**      | `lib/export`                           | Each export format implements `Exporter`; the Export menu lists them automatically.                                                       |
-| **State machine** | `store/compare.ts`                     | The job moves idle → loading → reading → ready / error. Each load gets a generation number, and results from an older load are discarded. |
+| **State machine** | `store/slices/session.ts`              | The job moves idle → loading → reading → ready / error. Each load gets a generation number, and results from an older load are discarded. |
+| **Slices**        | `store/slices/*`                       | One store composed from session, review, view and UI slices, so each concern lives in its own file and is tested on its own.              |
 | **Command**       | `store.command`                        | One-shot viewer commands (centre on a change, fit width) without passing imperative refs between components.                              |
-| **Selectors**     | `store/selectors.ts`                   | Derived data (results, summary, filtered rows) is memoised outside the components.                                                        |
+| **Selectors**     | `store/derive.ts` → `selectors.ts`     | Derived data (summary, filtered rows, status line) is pure and unit-tested; thin hooks memoise it outside the components.                 |
+| **Union-find**    | `lib/view/overlay.ts`                  | Items linked by matching are grouped once per result, so hovering any of them is a constant-time lookup instead of a scan of every row.   |
 
 ## Performance
 
@@ -104,7 +106,7 @@ flowchart LR
 
 ## Testing
 
-- **Unit (Vitest)**: 59 tests over `lib/` and the store, including matching, regions, verification, every exporter (HTML escaping, CSV formula guarding) and the pixel routines. Run `npm run test:coverage` for a coverage report.
+- **Unit (Vitest)**: 95 tests over `lib/` and the store, including matching, regions, verification, every exporter (HTML escaping, CSV formula guarding), the pixel routines, zoom maths, and the store's async flows (stale OCR runs discarded, failures, swap, caching) with the browser-only modules faked. Run `npm run test:coverage` for a coverage report.
 - **End-to-end (Playwright)**: 11 tests against the production build with **real OCR**:
   - the first visit and the example comparison
   - keyboard triage
@@ -122,17 +124,23 @@ flowchart LR
 ## Project structure
 
 ```
-app/                  Next.js entry, global styles, design tokens (light/dark)
-features/compare/     Feature UI: Header, Toolbar, Viewer, ChangesPanel, EmptyState, HelpDialog, shortcuts
-components/ui/        Reusable primitives: Menu, Toasts, icons
-store/                Zustand store (state + actions) and memoised selectors
-lib/core/             Framework-free domain: types, text, strategies, pipeline, regions
-lib/ocr/              OcrProvider interface, Tesseract adapter, OCR output parsing
-lib/image/            Pixel routines and the Web Worker client
-lib/export/           Exporter registry: HTML, CSV, JSON, Markdown
-workers/              Image Web Worker
-tests/unit, tests/e2e Vitest and Playwright suites
-scripts/              OCR asset copy, matching benchmark, demo image generator
+app/                        Next.js entry, global styles, design tokens (light-dark())
+features/compare/           Page composition (ScreenCompare), Toolbar, EmptyState, HelpDialog, shortcuts
+  header/                   Header, FileSlot, ExportMenu, SettingsMenu
+  viewer/                   Viewer, ViewerHeader, Layers (highlights, ignore areas, pixel tint),
+                            useViewportZoom, usePointerTools, linkedScroll
+  changes/                  ChangesPanel (virtualised list), ChangeFilters, ChangeCard
+components/ui/              Reusable primitives: Menu, Toasts, ToggleButton, icons, useFileInput
+store/                      useCompareStore, types, derive (pure), selectors (hooks)
+  slices/                   session (screenshots, OCR, regions), review, view, ui
+lib/core/                   Framework-free domain: types, text, strategies, pipeline, regions
+lib/view/                   Highlight geometry, link index, zoom and scroll maths
+lib/ocr/                    OcrProvider interface, Tesseract adapter, OCR output parsing
+lib/image/                  Loading, shared canvas reads, pixel routines, worker client, heat, probe
+lib/export/                 Exporter registry: HTML, CSV, JSON, Markdown
+workers/                    Image Web Worker
+tests/unit, tests/e2e       Vitest and Playwright suites
+scripts/                    OCR asset copy, matching benchmark, demo image generator
 ```
 
 ## Getting started

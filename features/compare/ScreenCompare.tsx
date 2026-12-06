@@ -5,7 +5,7 @@ import { useShallow } from "zustand/react/shallow";
 import { Toasts } from "@/components/ui/Toasts";
 import { rowKey } from "@/lib/core/pipeline";
 import { SIDES, isOverlayView } from "@/lib/core/types";
-import { buildOverlay } from "@/lib/overlay";
+import { buildOverlay } from "@/lib/view/overlay";
 import { useCompareStore } from "@/store/compare";
 import {
   useResult,
@@ -14,13 +14,13 @@ import {
   useSummary,
   useVisibleRows,
 } from "@/store/selectors";
-import { ChangesPanel } from "./ChangesPanel";
+import { ChangesPanel } from "./changes/ChangesPanel";
 import { EmptyState } from "./EmptyState";
-import { Header } from "./Header";
+import { Header } from "./header/Header";
 import { HelpDialog } from "./HelpDialog";
 import { Toolbar } from "./Toolbar";
 import { useShortcuts } from "./useShortcuts";
-import { Viewer } from "./Viewer";
+import { Viewer } from "./viewer/Viewer";
 
 /**
  * Composition root. State lives in the store, comparison logic in lib/core;

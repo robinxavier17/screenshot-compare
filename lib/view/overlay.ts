@@ -1,5 +1,5 @@
-import { matchType } from "./core/pipeline";
-import { wordDiff } from "./core/text";
+import { matchType } from "../core/pipeline";
+import { wordDiff } from "../core/text";
 import {
   SIDE_NAME,
   STATUS_LABEL,
@@ -7,9 +7,9 @@ import {
   type Side,
   type Status,
   type TextItem,
-} from "./core/types";
+} from "../core/types";
 
-export interface OverlayMark {
+interface OverlayMark {
   left: number;
   top: number;
   width: number;
@@ -81,47 +81,47 @@ export function buildOverlay(
 }
 
 /**
- * Ids of every item linked to a row. Regrouped rows can share an item, so
- * selecting one highlights the whole group in both viewers.
+ * Groups of item ids that belong together. Normally a group is one row's
+ * Before and After item; a regrouped row can join several OCR items, so
+ * selecting any of them highlights the whole group in both viewers.
+ * Built once per result with union-find, so each lookup is O(1).
  */
-export function linkedIds(row: Row | null, rows: Row[]): Set<string> {
-  const linked = new Set([row?.old?.id, row?.new?.id].filter(Boolean) as string[]);
-  if (!linked.size) return linked;
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const other of rows) {
-      const pair = [other.old?.id, other.new?.id].filter(Boolean) as string[];
-      if (pair.some((id) => linked.has(id)))
-        for (const id of pair)
-          if (!linked.has(id)) {
-            linked.add(id);
-            changed = true;
-          }
+export function buildLinkIndex(rows: readonly Row[]): Map<string, ReadonlySet<string>> {
+  const parent = new Map<string, string>();
+  const find = (id: string): string => {
+    let root = id;
+    while (parent.get(root) !== root) root = parent.get(root)!;
+    // Path compression keeps later lookups flat.
+    for (let node = id; node !== root;) {
+      const next = parent.get(node)!;
+      parent.set(node, root);
+      node = next;
     }
+    return root;
+  };
+  for (const row of rows) {
+    const ids = [row.old?.id, row.new?.id].filter((id): id is string => !!id);
+    for (const id of ids) if (!parent.has(id)) parent.set(id, id);
+    if (ids.length === 2) parent.set(find(ids[0]), find(ids[1]));
   }
-  return linked;
+  const groups = new Map<string, Set<string>>();
+  for (const id of parent.keys()) {
+    const root = find(id);
+    if (!groups.has(root)) groups.set(root, new Set());
+    groups.get(root)!.add(id);
+  }
+  const index = new Map<string, ReadonlySet<string>>();
+  for (const group of groups.values()) for (const id of group) index.set(id, group);
+  return index;
 }
 
-export const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+const NONE: ReadonlySet<string> = new Set();
 
-export function clampZoom(value: number) {
-  return Math.max(0.01, Math.min(3, value));
-}
-
-export function nextZoom(value: number, direction: 1 | -1) {
-  return direction > 0
-    ? (ZOOMS.find((z) => z > value + 0.001) ?? 3)
-    : ([...ZOOMS].reverse().find((z) => z < value - 0.001) ?? Math.min(0.25, value));
-}
-
-/** Scroll offset that keeps the point under the pointer fixed while zooming. */
-export function anchoredScroll(scroll: number, pointer: number, previous: number, next: number) {
-  return ((scroll + pointer) * next) / previous - pointer;
-}
-
-export function proportionalScroll(position: number, sourceRange: number, targetRange: number) {
-  return sourceRange > 0
-    ? Math.max(0, Math.min(1, position / sourceRange)) * Math.max(0, targetRange)
-    : 0;
+/** Every item id linked to `row`, using an index from `buildLinkIndex`. */
+export function linkedIds(
+  row: Row | null,
+  index: Map<string, ReadonlySet<string>>,
+): ReadonlySet<string> {
+  const id = row?.old?.id ?? row?.new?.id;
+  return (id && index.get(id)) || NONE;
 }

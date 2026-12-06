@@ -13,9 +13,9 @@ import {
 } from "./types";
 
 /** Comparing more pairs than this would freeze the page. */
-export const MAX_PAIRS = 1_000_000;
+const MAX_PAIRS = 1_000_000;
 /** At or below this share of differing pixels, two text boxes look identical. */
-export const IDENTICAL_PIXELS = 0.004;
+const IDENTICAL_PIXELS = 0.004;
 
 export interface CompareOptions extends NormalizeOptions {
   mode: GroupMode;
@@ -55,7 +55,7 @@ export interface ComparisonResult {
 }
 
 /** Distance between box centres, relative to each image's size. */
-export function distance(a: Box, b: Box, oldSize: Size, newSize: Size): number {
+function distance(a: Box, b: Box, oldSize: Size, newSize: Size): number {
   return Math.hypot(
     (a.x0 + a.x1) / 2 / oldSize.width - (b.x0 + b.x1) / 2 / newSize.width,
     (a.y0 + a.y1) / 2 / oldSize.height - (b.y0 + b.y1) / 2 / newSize.height,
@@ -68,7 +68,7 @@ export function distance(a: Box, b: Box, oldSize: Size, newSize: Size): number {
  * allowing one line-height of slack. Positions are compared relative to
  * each image's size.
  */
-export function sameLine(item: Box, itemSize: Size, piece: Box, pieceSize: Size): boolean {
+function sameLine(item: Box, itemSize: Size, piece: Box, pieceSize: Size): boolean {
   const ay0 = item.y0 / itemSize.height;
   const ay1 = item.y1 / itemSize.height;
   const by0 = piece.y0 / pieceSize.height;
@@ -82,7 +82,7 @@ export function sameLine(item: Box, itemSize: Size, piece: Box, pieceSize: Size)
   );
 }
 
-export function sortRows(rows: Row[]): Row[] {
+function sortRows(rows: Row[]): Row[] {
   return rows.sort(
     (a, b) =>
       STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||

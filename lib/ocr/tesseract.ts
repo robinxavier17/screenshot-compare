@@ -2,7 +2,8 @@
 
 import type { Worker as TesseractWorker } from "tesseract.js";
 import type { OcrLine, Side, Word } from "../core/types";
-import { brightMaskRgba, type LoadedImage } from "../image/client";
+import { ocrScale, type LoadedImage } from "../image/load";
+import { brightMaskRgba } from "../image/worker-client";
 import { extractLines, mergeLines, overlap, stripLayout, type TesseractBlocks } from "./extract";
 import type { OcrLanguage, OcrProvider, OcrReadOptions } from "./provider";
 
@@ -12,7 +13,7 @@ function assetUrl(path: string) {
 }
 
 /** Worker options for a language: bundled models are served by the app itself. */
-export function workerOptions(language: OcrLanguage) {
+function workerOptions(language: OcrLanguage) {
   return {
     workerPath: assetUrl("worker.min.js"),
     corePath: assetUrl("core"),
@@ -43,7 +44,7 @@ export class TesseractProvider implements OcrProvider {
     if (slot && slot.language === language.code) return slot.worker;
     if (slot) void this.discard(side);
     const worker = (async () => {
-      const { createWorker } = await import("tesseract.js");
+      const { createWorker, PSM } = await import("tesseract.js");
       const created = await createWorker(language.code, 1, {
         ...workerOptions(language),
         logger: (message) => {
@@ -53,7 +54,7 @@ export class TesseractProvider implements OcrProvider {
       try {
         // Sparse-text mode finds scattered UI labels better than page mode.
         await created.setParameters({
-          tessedit_pageseg_mode: "11" as never,
+          tessedit_pageseg_mode: PSM.SPARSE_TEXT,
           preserve_interword_spaces: "1",
         });
         return created;
@@ -77,7 +78,7 @@ export class TesseractProvider implements OcrProvider {
     const { onProgress, isStale = () => false, language } = options;
     const worker = await this.worker(side, language);
     if (isStale()) return null;
-    const scale = image.width < 1800 ? 2 : 1;
+    const scale = ocrScale(image.width);
     const width = image.width * scale;
     const height = image.height * scale;
     const { stripHeight, starts } = stripLayout(width, height, scale);

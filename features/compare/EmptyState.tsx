@@ -1,10 +1,9 @@
 "use client";
 
-import { useRef } from "react";
 import { ImageIcon, UploadIcon } from "@/components/ui/icons";
 import { SIDE_NAME, type Side } from "@/lib/core/types";
 import { useCompareStore } from "@/store/compare";
-import { dropHandlers } from "./Header";
+import { useFileInput } from "@/components/ui/useFileInput";
 
 const STEPS = [
   ["Add two screenshots", "Before and After: browse, drop or paste."],
@@ -17,15 +16,15 @@ function DropZone({ side }: { side: Side }) {
   const image = useCompareStore((s) => s.images[side]);
   const pending = useCompareStore((s) => s.pending[side]);
   const error = useCompareStore((s) => s.errors[side]);
-  const input = useRef<HTMLInputElement>(null);
+  const file = useFileInput((f) => void loadFiles({ [side]: f ?? null }));
   return (
     <button
       type="button"
       data-side={side}
       data-testid={`${side}-zone`}
-      onClick={() => input.current?.click()}
+      onClick={file.open}
       className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong bg-panel p-6 text-center transition-colors hover:border-accent hover:bg-accent-soft data-[drag]:border-accent data-[drag]:bg-accent-soft"
-      {...dropHandlers((file) => void loadFiles({ [side]: file ?? null }))}
+      {...file.dropProps}
     >
       {image ? (
         // eslint-disable-next-line @next/next/no-img-element -- local blob URL
@@ -57,17 +56,7 @@ function DropZone({ side }: { side: Side }) {
         {error ??
           (image ? "Click to replace" : "Click to browse, drop a file, or paste with Ctrl/Cmd+V")}
       </span>
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        hidden
-        onClick={(e) => e.stopPropagation()}
-        onChange={(event) => {
-          void loadFiles({ [side]: event.target.files?.[0] ?? null });
-          event.target.value = "";
-        }}
-      />
+      <input {...file.inputProps} />
     </button>
   );
 }

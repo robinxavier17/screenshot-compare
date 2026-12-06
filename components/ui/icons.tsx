@@ -43,17 +43,6 @@ export const LockIcon = (p: { size?: number }) => (
     <path d="M8 10V7a4 4 0 0 1 8 0v3" />
   </Icon>
 );
-export const DownloadIcon = (p: { size?: number }) => (
-  <Icon {...p}>
-    <path d="M12 4v12M7 11l5 5 5-5M5 20h14" />
-  </Icon>
-);
-export const CopyIcon = (p: { size?: number }) => (
-  <Icon {...p}>
-    <rect x="9" y="9" width="11" height="11" rx="2" />
-    <path d="M5 15V5a1 1 0 0 1 1-1h10" />
-  </Icon>
-);
 export const GitHubIcon = (p: { size?: number }) => (
   <Icon {...p}>
     <path d="M9 19c-4 1.5-4-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" />

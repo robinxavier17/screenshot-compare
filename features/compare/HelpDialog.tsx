@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useCompareStore } from "@/store/compare";
 
-export const SHORTCUTS: [string, string][] = [
+const SHORTCUTS: [string, string][] = [
   ["N / P", "Next / previous change, centred in both screenshots"],
   ["E / B", "Mark the selected change Expected / Bug (press again to clear)"],
   ["V", "Cycle view: Side by side, Stacked, Swipe, Blend"],

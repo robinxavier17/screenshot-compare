@@ -1,0 +1,101 @@
+"use client";
+
+import { useShallow } from "zustand/react/shallow";
+import { Menu, MenuItem } from "@/components/ui/Menu";
+import { ShareIcon } from "@/components/ui/icons";
+import type { ComparisonResult } from "@/lib/core/pipeline";
+import { EXPORTERS, type Exporter } from "@/lib/export";
+import { cropToDataUrl } from "@/lib/image/probe";
+import { useCompareStore } from "@/store/compare";
+import type { Summary } from "@/store/selectors";
+
+/** How long the object URL lives after the download starts. */
+const REVOKE_DELAY_MS = 1000;
+/** Byte order mark, so Excel opens UTF-8 CSV files with the right encoding. */
+const BOM = "\uFEFF";
+
+/** Saves text as a file through a temporary link. */
+function download(name: string, mime: string, content: string) {
+  const url = URL.createObjectURL(
+    new Blob([mime.startsWith("text/csv") ? BOM + content : content], { type: mime }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
+}
+
+/** Builds a report with the chosen exporter and downloads or copies it. */
+export function ExportMenu({
+  result,
+  summary,
+}: {
+  result: ComparisonResult | null;
+  summary: Summary;
+}) {
+  const { images, reviews, regions, heat, toast } = useCompareStore(
+    useShallow((s) => ({
+      images: s.images,
+      reviews: s.reviews,
+      regions: s.regions,
+      heat: s.heat,
+      toast: s.toast,
+    })),
+  );
+  const run = async (exporter: Exporter) => {
+    if (!result || !images.old || !images.new) {
+      toast("Compare two screenshots before exporting.", "error");
+      return;
+    }
+    const rows = result.rows.filter((r) => r.status !== "same");
+    const content = exporter.build({
+      rows,
+      reviews,
+      names: { old: images.old.name, new: images.new.name },
+      summary: {
+        matched: `${summary.matched}% matched`,
+        pixelChange: heat ? `${(heat.layer.ratio * 100).toFixed(1)}% of pixels changed` : null,
+        ignoredRegions: regions.length,
+      },
+      crop: (side, box) => cropToDataUrl(images[side]!, box),
+    });
+    if (exporter.clipboard) {
+      try {
+        await navigator.clipboard.writeText(content);
+        toast("Markdown table copied.", "success");
+      } catch {
+        download(`screen-compare.${exporter.extension}`, exporter.mime, content);
+        toast("Clipboard unavailable, so the report was downloaded instead.");
+      }
+      return;
+    }
+    download(`screen-compare-report.${exporter.extension}`, exporter.mime, content);
+    toast(`${exporter.extension.toUpperCase()} report downloaded.`, "success");
+  };
+
+  return (
+    <Menu
+      label={
+        <>
+          <ShareIcon size={15} /> Export
+        </>
+      }
+      buttonClassName="btn"
+    >
+      {(close) =>
+        EXPORTERS.map((exporter) => (
+          <MenuItem
+            key={exporter.id}
+            title={exporter.label}
+            description={exporter.description}
+            onClick={() => {
+              close();
+              void run(exporter);
+            }}
+          />
+        ))
+      }
+    </Menu>
+  );
+}

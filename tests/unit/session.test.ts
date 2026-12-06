@@ -1,0 +1,168 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OcrLine } from "@/lib/core/types";
+
+// The session slice talks to the image loader, the OCR engine and the pixel
+// worker. Those are browser-only, so they are replaced with controllable fakes.
+const read = vi.fn<(image: { id: string }) => Promise<OcrLine[]>>();
+const discard = vi.fn(async () => undefined);
+let imageCount = 0;
+
+vi.mock("@/lib/image/load", () => ({
+  loadImage: vi.fn(async (file: File) => {
+    if (file.type !== "image/png") throw new Error("Not an image.");
+    return {
+      id: `img-${++imageCount}`,
+      name: file.name,
+      url: "blob:x",
+      width: 800,
+      height: 600,
+      bitmap: {},
+    };
+  }),
+  releaseImage: vi.fn(),
+}));
+vi.mock("@/lib/ocr/tesseract", () => ({
+  TesseractProvider: class {
+    read = read;
+    discard = discard;
+  },
+}));
+vi.mock("@/lib/image/heat", () => ({
+  computeHeat: vi.fn(async () => ({
+    ratio: 0.02,
+    width: 1,
+    height: 1,
+    tint: new Uint8ClampedArray(4),
+  })),
+}));
+
+const { useCompareStore, ocrKey } = await import("@/store/compare");
+const store = useCompareStore.getState;
+const png = (name: string) => new File(["x"], name, { type: "image/png" });
+const line = (text: string): OcrLine => [{ text, confidence: 95, x0: 0, y0: 0, x1: 10, y1: 10 }];
+
+describe("session slice", () => {
+  beforeEach(() => {
+    store().reset();
+    read.mockReset();
+    read.mockImplementation(async (image) => [line(`text of ${image.id}`)]);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("loads both screenshots, reads their text and becomes ready", async () => {
+    await store().loadFiles({ old: png("a.png"), new: png("b.png") });
+    const { images, phase, ocr, language } = store();
+    expect(phase).toBe("ready");
+    expect(images.old?.name).toBe("a.png");
+    expect(ocr[ocrKey(images.new!, language)]).toEqual([line(`text of ${images.new!.id}`)]);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits for the second screenshot before comparing", async () => {
+    await store().loadFiles({ old: png("a.png") });
+    expect(store()).toMatchObject({
+      phase: "idle",
+      message: "Choose the other screenshot to start comparing.",
+    });
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("reports a file that cannot be loaded on its side", async () => {
+    await store().loadFiles({
+      old: png("a.png"),
+      new: new File(["x"], "notes.txt", { type: "text/plain" }),
+    });
+    expect(store().phase).toBe("error");
+    expect(store().errors.new).toMatch(/Could not load the After screenshot: Not an image/);
+    expect(store().pending).toEqual({ old: false, new: false });
+  });
+
+  it("re-uses cached OCR: comparing again reads nothing", async () => {
+    await store().loadFiles({ old: png("a.png"), new: png("b.png") });
+    await store().compare();
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("an OCR failure is reported and the worker is discarded", async () => {
+    read.mockRejectedValueOnce(new Error("worker crashed"));
+    await store().loadFiles({ old: png("a.png"), new: png("b.png") });
+    expect(store().phase).toBe("error");
+    expect(store().message).toMatch(/Could not read the screenshots\. .*worker crashed/);
+    expect(discard).toHaveBeenCalled();
+  });
+
+  it("ignores results from an OCR run that was superseded", async () => {
+    let finishSlowRun!: () => void;
+    read.mockImplementationOnce(
+      (image) =>
+        new Promise((resolve) => (finishSlowRun = () => resolve([line(`stale ${image.id}`)]))),
+    );
+    const first = store().loadFiles({ old: png("a.png"), new: png("b.png") });
+    await vi.waitFor(() => expect(store().phase).toBe("reading"));
+    store().reset();
+    finishSlowRun();
+    await first;
+    expect(store()).toMatchObject({ phase: "idle", ocr: {}, images: { old: null, new: null } });
+  });
+
+  it("computes the pixel layer once both screenshots are in", async () => {
+    await store().loadFiles({ old: png("a.png"), new: png("b.png") });
+    await vi.waitFor(() => expect(store().heat?.layer.ratio).toBe(0.02));
+  });
+
+  it("swap exchanges sides, zoom and keeps the OCR cache", async () => {
+    await store().loadFiles({ old: png("a.png"), new: png("b.png") });
+    store().setZoom("old", 2);
+    store().swap();
+    expect(store().images.old?.name).toBe("b.png");
+    expect(store().zoom).toEqual({ old: 1, new: 2 });
+    await vi.waitFor(() => expect(store().phase).toBe("ready"));
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("swap with nothing loaded explains why", () => {
+    store().swap();
+    expect(store().toasts.at(-1)).toMatchObject({
+      text: "Choose screenshots before swapping.",
+      tone: "error",
+    });
+  });
+
+  it("compare while a screenshot is still loading is refused", async () => {
+    useCompareStore.setState({ pending: { old: true, new: false } });
+    await store().compare();
+    expect(store().message).toBe("Wait for the screenshots to finish loading.");
+  });
+
+  it("options merge rather than replace", () => {
+    store().setOptions({ threshold: 90 });
+    store().setOptions({ ignoreCase: false });
+    expect(store().options).toMatchObject({ threshold: 90, ignoreCase: false });
+  });
+});
+
+describe("ui slice", () => {
+  it("keeps at most three toasts and dismisses them after a delay", () => {
+    vi.useFakeTimers();
+    for (const text of ["a", "b", "c", "d"]) store().toast(text);
+    expect(store().toasts.map((t) => t.text)).toEqual(["b", "c", "d"]);
+    store().toast("bad", "error");
+    vi.advanceTimersByTime(3500);
+    expect(store().toasts.map((t) => t.text)).toEqual(["bad"]);
+    vi.advanceTimersByTime(2500);
+    expect(store().toasts).toEqual([]);
+  });
+
+  it("applies the theme to the document and remembers it", () => {
+    const root = { dataset: {} as Record<string, string> };
+    vi.stubGlobal("document", { documentElement: root });
+    const saved: Record<string, string> = {};
+    vi.stubGlobal("localStorage", { setItem: (k: string, v: string) => (saved[k] = v) });
+    store().setTheme("dark");
+    expect(root.dataset.theme).toBe("dark");
+    store().setTheme("system");
+    expect(root.dataset.theme).toBeUndefined();
+    expect(saved.theme).toBe("system");
+    vi.unstubAllGlobals();
+  });
+});

@@ -14,7 +14,8 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "format": "prettier --write .",
-    "bench": "tsx scripts/bench-match.ts"
+    "bench": "tsx scripts/bench-match.ts",
+    "deadcode": "npx --yes knip"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

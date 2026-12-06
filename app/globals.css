@@ -1,87 +1,41 @@
 @import "tailwindcss";
 
 /* Design tokens. Components use them through Tailwind classes such as
-   bg-panel, text-muted and border-line, so light and dark themes switch
-   by changing these variables alone. */
+   bg-panel, text-muted and border-line. Each token holds its light and
+   dark value in light-dark(), which follows color-scheme: the system
+   setting by default, or the theme picked in the app (data-theme). */
 :root {
   color-scheme: light dark;
-  --bg: #f4f6f9;
-  --panel: #ffffff;
-  --raised: #eef1f5;
-  --ink: #131820;
-  --muted: #586372;
-  --line: #dde2e9;
-  --line-strong: #c6cdd7;
-  --accent: #2b59d1;
-  --accent-soft: #e8eefc;
-  --primary: #2b59d1;
-  --primary-hover: #2148b0;
-  --same: #586372;
-  --changed: #935700;
-  --removed: #be2a35;
-  --added: #18793a;
-  --hl-same: #8a94a326;
-  --hl-changed: #ffbf2e5c;
-  --hl-removed: #ff4d5a40;
-  --hl-added: #2fc06a3d;
-  --viewer: #e6eaf0;
+  --bg: light-dark(#f4f6f9, #0d1015);
+  --panel: light-dark(#ffffff, #151a21);
+  --raised: light-dark(#eef1f5, #1c232c);
+  --ink: light-dark(#131820, #e8ecf1);
+  --muted: light-dark(#586372, #9ba7b5);
+  --line: light-dark(#dde2e9, #29323d);
+  --line-strong: light-dark(#c6cdd7, #3a4553);
+  --accent: light-dark(#2b59d1, #7ea8ff);
+  --accent-soft: light-dark(#e8eefc, #1b2741);
+  --primary: light-dark(#2b59d1, #3567e0);
+  --primary-hover: light-dark(#2148b0, #4b7bf0);
+  --same: var(--muted);
+  --changed: light-dark(#935700, #f3c25c);
+  --removed: light-dark(#be2a35, #ff8f97);
+  --added: light-dark(#18793a, #6fd59c);
+  --hl-same: light-dark(#8a94a326, #9ba7b51f);
+  --hl-changed: light-dark(#ffbf2e5c, #f3c25c40);
+  --hl-removed: light-dark(#ff4d5a40, #ff6b7640);
+  --hl-added: light-dark(#2fc06a3d, #4fd18a38);
+  --viewer: light-dark(#e6eaf0, #0a0d11);
   --heat: #ff2d78;
-  --shadow: 0 1px 2px #1318200f, 0 8px 24px #13182014;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0d1015;
-    --panel: #151a21;
-    --raised: #1c232c;
-    --ink: #e8ecf1;
-    --muted: #9ba7b5;
-    --line: #29323d;
-    --line-strong: #3a4553;
-    --accent: #7ea8ff;
-    --accent-soft: #1b2741;
-    --primary: #3567e0;
-    --primary-hover: #4b7bf0;
-    --same: #9ba7b5;
-    --changed: #f3c25c;
-    --removed: #ff8f97;
-    --added: #6fd59c;
-    --hl-same: #9ba7b51f;
-    --hl-changed: #f3c25c40;
-    --hl-removed: #ff6b7640;
-    --hl-added: #4fd18a38;
-    --viewer: #0a0d11;
-    --shadow: 0 1px 2px #0006, 0 8px 24px #0007;
-  }
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0d1015;
-  --panel: #151a21;
-  --raised: #1c232c;
-  --ink: #e8ecf1;
-  --muted: #9ba7b5;
-  --line: #29323d;
-  --line-strong: #3a4553;
-  --accent: #7ea8ff;
-  --accent-soft: #1b2741;
-  --primary: #3567e0;
-  --primary-hover: #4b7bf0;
-  --same: #9ba7b5;
-  --changed: #f3c25c;
-  --removed: #ff8f97;
-  --added: #6fd59c;
-  --hl-same: #9ba7b51f;
-  --hl-changed: #f3c25c40;
-  --hl-removed: #ff6b7640;
-  --hl-added: #4fd18a38;
-  --viewer: #0a0d11;
-  --shadow: 0 1px 2px #0006, 0 8px 24px #0007;
+  --shadow: 0 1px 2px light-dark(#1318200f, #0006), 0 8px 24px light-dark(#13182014, #0007);
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {

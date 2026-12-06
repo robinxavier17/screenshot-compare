@@ -1,5 +1,5 @@
 import type { OcrLine, Side } from "../core/types";
-import type { LoadedImage } from "../image/client";
+import type { LoadedImage } from "../image/load";
 
 /**
  * Adapter interface for OCR engines. The app only talks to this, so a

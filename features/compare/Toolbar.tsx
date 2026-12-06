@@ -2,9 +2,11 @@
 
 import { useShallow } from "zustand/react/shallow";
 import { RegionIcon } from "@/components/ui/icons";
-import { nextZoom } from "@/lib/overlay";
+import { ToggleButton } from "@/components/ui/ToggleButton";
+import { nextZoom } from "@/lib/view/zoom";
 import { isOverlayView, type ViewMode } from "@/lib/core/types";
 import { useCompareStore } from "@/store/compare";
+import type { StatusLine } from "@/store/selectors";
 
 const VIEWS: { mode: ViewMode; label: string; title: string }[] = [
   { mode: "side", label: "Side by side", title: "Before and After next to each other (V)" },
@@ -13,11 +15,8 @@ const VIEWS: { mode: ViewMode; label: string; title: string }[] = [
   { mode: "blend", label: "Blend", title: "Fade Before over After in one viewer (V)" },
 ];
 
-export function Toolbar({
-  status,
-}: {
-  status: { text: string; tone: "info" | "error"; busy: boolean };
-}) {
+/** View mode, pixel and ignore-area tools, zoom, sync toggles and status. */
+export function Toolbar({ status }: { status: StatusLine }) {
   const s = useCompareStore(
     useShallow((state) => ({
       view: state.view,
@@ -44,6 +43,7 @@ export function Toolbar({
     })),
   );
   const single = isOverlayView(s.view);
+  const zoomBy = (direction: 1 | -1) => s.setZoom(s.active, nextZoom(s.zoom, direction));
   const sides = (["old", "new"] as const).filter((side) => s.progress[side] !== null);
   const progress = sides.length
     ? sides.reduce((sum, side) => sum + s.progress[side]!, 0) / sides.length
@@ -54,16 +54,14 @@ export function Toolbar({
       <div className="flex items-center gap-2" role="group" aria-label="View mode">
         <div className="segmented">
           {VIEWS.map(({ mode, label, title }) => (
-            <button
+            <ToggleButton
               key={mode}
-              type="button"
-              className="btn btn-sm"
-              aria-pressed={s.view === mode}
+              pressed={s.view === mode}
               title={title}
               onClick={() => s.setView(mode)}
             >
               {label}
-            </button>
+            </ToggleButton>
           ))}
         </div>
         {single && (
@@ -96,15 +94,13 @@ export function Toolbar({
           />
           Pixel changes
         </label>
-        <button
-          type="button"
-          className="btn btn-sm"
-          aria-pressed={s.tool === "region"}
+        <ToggleButton
+          pressed={s.tool === "region"}
           onClick={() => s.setTool(s.tool === "region" ? "inspect" : "region")}
           title="Draw rectangles over dynamic areas (clocks, ads) to leave them out (R)"
         >
           <RegionIcon size={15} /> Ignore area{s.regions ? ` (${s.regions})` : ""}
-        </button>
+        </ToggleButton>
         {s.regions > 0 && (
           <button type="button" className="btn btn-sm btn-ghost" onClick={s.clearRegions}>
             Clear
@@ -118,7 +114,7 @@ export function Toolbar({
             type="button"
             className="btn btn-sm"
             disabled={!s.hasActive}
-            onClick={() => s.setZoom(s.active, nextZoom(s.zoom, -1))}
+            onClick={() => zoomBy(-1)}
             aria-label="Zoom out"
           >
             −
@@ -136,7 +132,7 @@ export function Toolbar({
             type="button"
             className="btn btn-sm"
             disabled={!s.hasActive}
-            onClick={() => s.setZoom(s.active, nextZoom(s.zoom, 1))}
+            onClick={() => zoomBy(1)}
             aria-label="Zoom in"
           >
             +
@@ -161,22 +157,12 @@ export function Toolbar({
       </div>
 
       <div className="flex items-center gap-1" role="group" aria-label="Viewer synchronisation">
-        <button
-          type="button"
-          className="btn btn-sm"
-          aria-pressed={s.linkedZoom}
-          onClick={s.toggleLinkedZoom}
-        >
+        <ToggleButton pressed={s.linkedZoom} onClick={s.toggleLinkedZoom}>
           Link zoom
-        </button>
-        <button
-          type="button"
-          className="btn btn-sm"
-          aria-pressed={s.linkedScroll}
-          onClick={s.toggleLinkedScroll}
-        >
+        </ToggleButton>
+        <ToggleButton pressed={s.linkedScroll} onClick={s.toggleLinkedScroll}>
           Link scroll
-        </button>
+        </ToggleButton>
       </div>
 
       <div className="ml-auto flex min-w-0 items-center gap-2.5">

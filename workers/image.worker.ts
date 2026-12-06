@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 // Runs pixel-heavy work off the main thread so the page stays responsive.
+import { readPixels } from "@/lib/image/canvas";
 import { brightMask, diffPixels, maskToRgba, type FractionRect } from "@/lib/image/pixels";
 
 export type ImageWorkerRequest =
@@ -29,19 +30,6 @@ export type ImageWorkerResponse =
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 
-function readPixels(
-  ctx: OffscreenCanvasRenderingContext2D,
-  bitmap: ImageBitmap,
-  width: number,
-  height: number,
-  drawHeight: number,
-) {
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, width, height);
-  ctx.drawImage(bitmap, 0, 0, width, drawHeight);
-  return ctx.getImageData(0, 0, width, height).data;
-}
-
 scope.onmessage = (event: MessageEvent<ImageWorkerRequest>) => {
   const message = event.data;
   try {
@@ -56,8 +44,8 @@ scope.onmessage = (event: MessageEvent<ImageWorkerRequest>) => {
     const canvas = new OffscreenCanvas(width, height);
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("2D canvas unavailable in worker");
-    const afterPixels = readPixels(ctx, after, width, height, height);
-    const beforePixels = readPixels(ctx, before, width, height, beforeHeight);
+    const afterPixels = readPixels(ctx, after, width, height);
+    const beforePixels = readPixels(ctx, before, width, height, { drawHeight: beforeHeight });
     before.close();
     after.close();
     const { tint, ratio } = diffPixels(

@@ -86,7 +86,7 @@ export function maskToRgba(mask: Uint8Array, rgba: Uint8ClampedArray): void {
 }
 
 /** Largest per-channel difference that still counts as "unchanged". */
-export const PIXEL_TOLERANCE = 40;
+const PIXEL_TOLERANCE = 40;
 
 /** A rectangle in fractions of the image (0–1), as stored for ignore regions. */
 export interface FractionRect {
