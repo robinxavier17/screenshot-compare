@@ -47,6 +47,17 @@ It's built for QA engineers, product owners, content and localisation reviewers,
 - A **self-contained HTML report** with image crops of every change and its review status, ready to attach to a ticket or share.
 - CSV (for spreadsheets; cells a spreadsheet would run as formulas are escaped), JSON (for CI scripts), and Markdown copied to the clipboard (for pull requests).
 
+## Privacy
+
+Screenshots are processed entirely in your browser. Nothing you compare is uploaded.
+
+- **Nothing is uploaded.** The app makes only plain downloads (`GET`) of its own files. Screenshots, OCR results and exports never leave the browser; exports are saved to your computer or copied to the clipboard.
+- **Self-hosted OCR.** The Tesseract worker, WebAssembly core and English model are served by the app itself, not a CDN.
+- **One exception, for languages other than English.** Choosing one downloads that language's model once from jsDelivr (for example `deu.traineddata.gz`). jsDelivr sees your IP address and the language chosen, never your screenshots. The Settings menu says so.
+- **Stored on your device.** The OCR model is cached by the browser for faster reloads, and your theme choice is saved. Screenshots are never stored; they exist only in memory and are gone when the tab is closed or reloaded.
+- **Outside the app's control.** The host (GitHub Pages) sees page visits, as with any website, and browser extensions can read any page you open.
+- **Tested.** [`tests/e2e/privacy.spec.ts`](tests/e2e/privacy.spec.ts) records every network request during a full session (load, compare, upload, all exports) and fails on any upload, any request with a body, or any request to another site. It has been checked to fail when an upload is injected.
+
 ## Architecture
 
 ```mermaid
@@ -93,7 +104,7 @@ flowchart LR
 ## Testing
 
 - **Unit (Vitest)**: 55 tests over `lib/` and the store, including matching, regions, verification, every exporter (HTML escaping, CSV formula guarding) and the pixel routines. Run `npm run test:coverage` for a coverage report.
-- **End-to-end (Playwright)**: 10 user journeys against the production build with **real OCR**:
+- **End-to-end (Playwright)**: 11 tests against the production build with **real OCR**:
   - the first visit and the example comparison
   - keyboard triage
   - settings that re-match without reading the text again
@@ -104,6 +115,7 @@ flowchart LR
   - invalid files
   - all export formats, including the clipboard
   - help and theme persistence
+  - a privacy check that fails if anything is uploaded
 - **CI**: GitHub Actions runs lint, typecheck, unit and end-to-end tests on every push and pull request, and publishes to GitHub Pages from `main`.
 
 ## Project structure
