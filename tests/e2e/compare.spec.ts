@@ -1,0 +1,238 @@
+import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
+const samples = path.join(__dirname, "..", "..", "public", "samples");
+const status = (page: Page) => page.getByTestId("status");
+const changes = (page: Page) => page.getByTestId("change");
+const chip = (page: Page, label: string) =>
+  page.getByTestId("chips").getByRole("button", { name: new RegExp(`^\\d+\\s*${label}$`) });
+const chipCount = async (page: Page, label: string) =>
+  Number((await chip(page, label).textContent())?.match(/\d+/)?.[0]);
+
+async function openExample(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try it with example screenshots" }).click();
+  await expect(status(page)).toContainText(/differences? found/);
+}
+
+test("first visit explains the tool and the example finds every kind of change", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /See exactly what changed/ })).toBeVisible();
+  await expect(page.getByTestId("old-zone")).toBeVisible();
+  await expect(page.getByTestId("new-zone")).toBeVisible();
+
+  await page.getByRole("button", { name: "Try it with example screenshots" }).click();
+  await expect(status(page)).toContainText(/differences? found/);
+  await expect(changes(page).filter({ hasText: "Postal address" })).toHaveAttribute(
+    "data-status",
+    "removed",
+  );
+  await expect(changes(page).filter({ hasText: "Phone number" })).toHaveAttribute(
+    "data-status",
+    "added",
+  );
+  const copyright = changes(page).filter({ hasText: "Copyright" });
+  await expect(copyright).toHaveAttribute("data-status", "changed");
+  await expect(copyright.locator("del")).toHaveText("2019");
+  await expect(copyright.locator("ins")).toHaveText("2026");
+  await expect(page.getByTestId("summary")).toHaveText(/\d+% matched/);
+  await expect(page.getByTestId("pixel-stat")).toHaveText(/% of pixels changed/);
+  await expect(page.getByTestId("old-pane").getByTestId("highlight").first()).toBeVisible();
+  await expect(page.getByTestId("new-pane").getByTestId("highlight").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("keyboard review: N moves, E and B triage, filters show what is left", async ({ page }) => {
+  await openExample(page);
+  const total = await changes(page).count();
+  const viewport = page.getByTestId("new-viewport");
+  await viewport.press("n");
+  await expect(page.getByTestId("difference-count")).toHaveText(`1 of ${total}`);
+  await expect(changes(page).first()).toHaveAttribute("aria-current", "true");
+  await viewport.press("e");
+  await expect(changes(page).first()).toHaveAttribute("data-review", "expected");
+  await viewport.press("n");
+  await viewport.press("b");
+  await expect(page.getByTestId("review-progress")).toHaveText(`2 of ${total} reviewed`);
+
+  await page
+    .getByRole("group", { name: "Review filter" })
+    .getByRole("button", { name: /^Bugs/ })
+    .click();
+  await expect(changes(page)).toHaveCount(1);
+  await expect(changes(page).first()).toHaveAttribute("data-review", "bug");
+  await page
+    .getByRole("group", { name: "Review filter" })
+    .getByRole("button", { name: /^To review/ })
+    .click();
+  await expect(changes(page)).toHaveCount(total - 2);
+
+  // Pressing E again clears the decision.
+  await page
+    .getByRole("group", { name: "Review filter" })
+    .getByRole("button", { name: /^All/ })
+    .click();
+  await changes(page).first().click();
+  await viewport.press("e");
+  await expect(changes(page).first()).toHaveAttribute("data-review", "none");
+});
+
+test("settings re-match instantly without reading the text again", async ({ page }) => {
+  await openExample(page);
+  const changed = await chipCount(page, "Changed");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel("Ignore numbers").check();
+  await expect.poll(() => chipCount(page, "Changed"), { timeout: 2_000 }).toBe(changed - 1);
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await page.getByLabel("Compare by").selectOption("words");
+  await expect(page.getByTestId("summary")).toHaveText(/% matched/, { timeout: 2_000 });
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Compare by")).toBeHidden();
+});
+
+test("drawing an ignore area removes the changes inside it from both screenshots", async ({
+  page,
+}) => {
+  await openExample(page);
+  const copyright = changes(page).filter({ hasText: "Copyright" });
+  await expect(copyright).toHaveCount(1);
+  const target = page.getByTestId("new-pane").getByRole("button", { name: /^After: Copyright/ });
+  const box = (await target.boundingBox())!;
+
+  await page.getByRole("button", { name: /Ignore area/ }).click();
+  await page.mouse.move(box.x - 12, box.y - 12);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.move(box.x + box.width + 12, box.y + box.height + 12, { steps: 4 });
+  await page.mouse.up();
+
+  await expect(page.getByTestId("ignore-region")).toHaveCount(2); // shown on both screenshots
+  await expect(copyright).toHaveCount(0);
+  await expect(status(page)).toContainText(/in ignored regions/);
+  await expect(page.getByRole("button", { name: "Ignore area (1)" })).toBeVisible();
+
+  await page.getByTestId("new-pane").getByRole("button", { name: "Remove ignored area" }).click();
+  await expect(copyright).toHaveCount(1);
+});
+
+test("swipe and blend overlay Before on After; pixel changes tint the difference", async ({
+  page,
+}) => {
+  await openExample(page);
+  await page.getByRole("button", { name: "Swipe" }).click();
+  await expect(page.getByTestId("old-pane")).toHaveCount(0);
+  await expect(page.getByTestId("ghost-image")).toBeVisible();
+  await expect(page.getByTestId("new-pane").getByRole("heading")).toHaveText("BEFORE | AFTER");
+  await page.getByLabel("Swipe position between Before and After").fill("30");
+  await expect(page.getByTestId("ghost-image")).toHaveCSS("clip-path", "inset(0px 70% 0px 0px)");
+
+  await page.getByTestId("new-viewport").press("v");
+  await expect(page.getByTestId("new-pane").getByRole("heading")).toHaveText("BEFORE + AFTER");
+  await expect(page.getByTestId("ghost-image")).toHaveCSS("opacity", "0.7");
+
+  await expect(page.getByTestId("heat-layer")).toBeHidden();
+  await page.getByLabel("Pixel changes").check();
+  await expect(page.getByTestId("heat-layer")).toBeVisible();
+  await page.getByTestId("new-viewport").press("v");
+  await expect(page.getByTestId("old-pane")).toBeVisible();
+});
+
+test("swap reverses removed and added without reading the text again", async ({ page }) => {
+  await openExample(page);
+  const removed = await chipCount(page, "Removed");
+  const added = await chipCount(page, "Added");
+  await page.getByRole("button", { name: "Swap Before and After" }).click();
+  await expect.poll(() => chipCount(page, "Removed"), { timeout: 2_000 }).toBe(added);
+  expect(await chipCount(page, "Added")).toBe(removed);
+  await expect(page.getByTestId("old-name")).toHaveText("example-after.png");
+});
+
+test("reset returns to the start; files can be chosen one at a time", async ({ page }) => {
+  await openExample(page);
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(page.getByTestId("old-zone")).toBeVisible();
+  await page.getByTestId("old-file").setInputFiles(path.join(samples, "old.png"));
+  await expect(status(page)).toHaveText("Choose the other screenshot to start comparing.");
+  await page.getByTestId("new-file").setInputFiles(path.join(samples, "new.png"));
+  await expect(status(page)).toContainText(/differences? found/);
+});
+
+test("rejects files that are not images", async ({ page }) => {
+  await openExample(page);
+  await page
+    .getByTestId("old-file")
+    .setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
+  await expect(status(page)).toHaveText(
+    /Could not load the Before screenshot: Choose an image file/,
+  );
+  await expect(page.getByTestId("old-name")).toHaveText("Could not load");
+});
+
+test("exports: CSV with reviews, a self-contained HTML report and Markdown to the clipboard", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openExample(page);
+  await changes(page)
+    .filter({ hasText: "Postal address" })
+    .getByRole("button", { name: "Bug" })
+    .click();
+
+  const exportAs = async (name: string) => {
+    await page.getByRole("button", { name: "Export" }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name }).click(),
+    ]);
+    return {
+      name: download.suggestedFilename(),
+      body: await readFile(await download.path(), "utf8"),
+    };
+  };
+  const csv = await exportAs("Download CSV");
+  expect(csv.name).toBe("screen-compare-report.csv");
+  expect(csv.body).toContain('"Status","Before","After","Similarity","Match","Review"');
+  expect(csv.body).toContain('"Removed","Postal address","","","Unmatched","Bug"');
+
+  const report = await exportAs("Download HTML report");
+  expect(report.name).toBe("screen-compare-report.html");
+  expect(report.body).toMatch(/^<!doctype html>/);
+  expect(report.body).toContain("<del>2019</del>");
+  expect(report.body).toMatch(/src="data:image\/png;base64,/);
+
+  const json = JSON.parse((await exportAs("Download JSON")).body);
+  expect(json.changes.find((c: { review: string }) => c.review === "bug").before.text).toBe(
+    "Postal address",
+  );
+
+  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("button", { name: "Copy as Markdown" }).click();
+  await expect(
+    page.getByTestId("toast").filter({ hasText: "Markdown table copied." }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    "| Removed | Postal address | — | — | Bug |",
+  );
+});
+
+test("help opens with ? and the theme survives a reload", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("body").press("?");
+  await expect(page.getByRole("dialog", { name: "How to use Screen Compare" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  const theme = page.getByRole("button", { name: /^Theme:/ });
+  await theme.click();
+  await theme.click();
+  await expect(theme).toHaveText("Theme: dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("button", { name: /^Theme:/ })).toHaveText("Theme: dark");
+});

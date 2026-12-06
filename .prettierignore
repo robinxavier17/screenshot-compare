@@ -1,0 +1,6 @@
+public/ocr
+out
+.next
+coverage
+playwright-report
+test-results

@@ -1,26 +1,200 @@
 @import "tailwindcss";
 
+/* Design tokens. Components use them through Tailwind classes such as
+   bg-panel, text-muted and border-line, so light and dark themes switch
+   by changing these variables alone. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  color-scheme: light dark;
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --raised: #eef1f5;
+  --ink: #131820;
+  --muted: #586372;
+  --line: #dde2e9;
+  --line-strong: #c6cdd7;
+  --accent: #2b59d1;
+  --accent-soft: #e8eefc;
+  --primary: #2b59d1;
+  --primary-hover: #2148b0;
+  --same: #586372;
+  --changed: #935700;
+  --removed: #be2a35;
+  --added: #18793a;
+  --hl-same: #8a94a326;
+  --hl-changed: #ffbf2e5c;
+  --hl-removed: #ff4d5a40;
+  --hl-added: #2fc06a3d;
+  --viewer: #e6eaf0;
+  --heat: #ff2d78;
+  --shadow: 0 1px 2px #1318200f, 0 8px 24px #13182014;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --bg: #0d1015;
+    --panel: #151a21;
+    --raised: #1c232c;
+    --ink: #e8ecf1;
+    --muted: #9ba7b5;
+    --line: #29323d;
+    --line-strong: #3a4553;
+    --accent: #7ea8ff;
+    --accent-soft: #1b2741;
+    --primary: #3567e0;
+    --primary-hover: #4b7bf0;
+    --same: #9ba7b5;
+    --changed: #f3c25c;
+    --removed: #ff8f97;
+    --added: #6fd59c;
+    --hl-same: #9ba7b51f;
+    --hl-changed: #f3c25c40;
+    --hl-removed: #ff6b7640;
+    --hl-added: #4fd18a38;
+    --viewer: #0a0d11;
+    --shadow: 0 1px 2px #0006, 0 8px 24px #0007;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1015;
+  --panel: #151a21;
+  --raised: #1c232c;
+  --ink: #e8ecf1;
+  --muted: #9ba7b5;
+  --line: #29323d;
+  --line-strong: #3a4553;
+  --accent: #7ea8ff;
+  --accent-soft: #1b2741;
+  --primary: #3567e0;
+  --primary-hover: #4b7bf0;
+  --same: #9ba7b5;
+  --changed: #f3c25c;
+  --removed: #ff8f97;
+  --added: #6fd59c;
+  --hl-same: #9ba7b51f;
+  --hl-changed: #f3c25c40;
+  --hl-removed: #ff6b7640;
+  --hl-added: #4fd18a38;
+  --viewer: #0a0d11;
+  --shadow: 0 1px 2px #0006, 0 8px 24px #0007;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-same: var(--same);
+  --color-changed: var(--changed);
+  --color-removed: var(--removed);
+  --color-added: var(--added);
+  --color-viewer: var(--viewer);
+  --color-heat: var(--heat);
+  --shadow-card: var(--shadow);
+  --font-sans:
+    "Inter Variable", "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI",
+    Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* Status colour for the element and its children: --c is the solid
+   colour, --hl the translucent highlight. */
+.status-same {
+  --c: var(--same);
+  --hl: var(--hl-same);
+}
+.status-changed {
+  --c: var(--changed);
+  --hl: var(--hl-changed);
+}
+.status-removed {
+  --c: var(--removed);
+  --hl: var(--hl-removed);
+}
+.status-added {
+  --c: var(--added);
+  --hl: var(--hl-added);
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.5;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--accent) 70%, transparent);
+    outline-offset: 2px;
+  }
+  input[type="checkbox"],
+  input[type="range"] {
+    accent-color: var(--accent);
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1 font-medium whitespace-nowrap text-ink transition-colors;
+  }
+  .btn:not(:disabled):hover {
+    @apply border-line-strong bg-raised;
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+  .btn[aria-pressed="true"] {
+    @apply border-accent/50 bg-accent-soft text-accent;
+  }
+  .btn-sm {
+    @apply min-h-[30px] px-2.5 text-[13px];
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent;
+  }
+  .btn-primary {
+    @apply border-primary bg-primary px-4 font-semibold text-white;
+  }
+  .btn-primary:not(:disabled):hover {
+    @apply border-primary-hover bg-primary-hover;
+  }
+  .segmented {
+    @apply inline-flex gap-0.5 rounded-[9px] border border-line bg-raised p-0.5;
+  }
+  .segmented > .btn {
+    @apply border-transparent bg-transparent;
+  }
+  .segmented > .btn[aria-pressed="true"] {
+    @apply bg-panel text-ink shadow-sm;
+  }
+  .label-caps {
+    @apply text-[11.5px] font-semibold tracking-wider whitespace-nowrap text-muted uppercase;
+  }
+  .kbd {
+    @apply inline-block min-w-[18px] rounded-[5px] border border-b-2 border-line-strong bg-panel px-1.5 text-center font-mono text-[11px] leading-[17px] font-semibold text-ink;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

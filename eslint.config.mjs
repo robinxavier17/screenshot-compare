@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Third-party OCR bundles copied from node_modules.
+    "public/ocr/**",
+    "coverage/**",
+    "playwright-report/**",
   ]),
 ]);
 

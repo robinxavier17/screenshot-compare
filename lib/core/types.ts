@@ -1,0 +1,80 @@
+export type Side = "old" | "new";
+export type Status = "same" | "changed" | "removed" | "added";
+export type ViewMode = "side" | "swipe" | "blend";
+export type ReviewState = "expected" | "bug";
+
+export interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+/** One OCR word, in source-image pixels. */
+export interface Word extends Box {
+  text: string;
+  confidence: number;
+}
+
+/** A line of words as returned by OCR. */
+export type OcrLine = Word[];
+
+/** A comparable piece of text: a UI element, a line or a word. */
+export interface TextItem extends Box {
+  id: string;
+  text: string;
+  words: Word[];
+  confidence: number;
+}
+
+export interface Row {
+  old: TextItem | null;
+  new: TextItem | null;
+  status: Status;
+  score: number | null;
+  regrouped?: boolean;
+  pixelVerified?: boolean;
+}
+
+/**
+ * A rectangle to leave out of the comparison (clocks, ads, avatars).
+ * Stored as fractions of the image, so it applies to both screenshots.
+ */
+export interface Region {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export type PerSide<T> = Record<Side, T>;
+
+export const SIDES: readonly Side[] = ["old", "new"];
+export const STATUSES: readonly Status[] = ["changed", "removed", "added", "same"];
+
+export const SIDE_NAME: Record<Side, string> = { old: "Before", new: "After" };
+
+export const STATUS_LABEL: Record<Status, string> = {
+  same: "Same",
+  changed: "Changed",
+  removed: "Removed",
+  added: "Added",
+};
+
+export const STATUS_ORDER: Record<Status, number> = {
+  removed: 0,
+  changed: 1,
+  added: 2,
+  same: 3,
+};
+
+export const REVIEW_LABEL: Record<ReviewState, string> = {
+  expected: "Expected",
+  bug: "Bug",
+};

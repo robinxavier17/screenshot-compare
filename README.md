@@ -1,36 +1,153 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Screen Compare
 
-## Getting Started
+**Find, review and report every text and visual change between two screenshots, entirely in the browser.**
 
-First, run the development server:
+Screen Compare reads the text in a Before and an After screenshot with OCR, matches it up, and shows what changed, disappeared or appeared, word by word, on both images. A pixel diff catches everything that isn't text. Reviewers step through changes with the keyboard, mark each one **Expected** or **Bug**, and export a report.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+It's built for QA engineers, product owners, content and localisation reviewers, and anyone signing off a UI release. Screenshots never leave the device: the OCR engine ships with the app.
+
+![Review screen: highlighted changes on both screenshots and the changes panel](docs/screenshot-compare.png)
+
+| Start screen                        | Swipe view, pixel changes and an ignored area | Dark theme                        |
+| ----------------------------------- | --------------------------------------------- | --------------------------------- |
+| ![Start](docs/screenshot-start.png) | ![Swipe](docs/screenshot-swipe.png)           | ![Dark](docs/screenshot-dark.png) |
+
+## Features
+
+**Comparison**
+
+- OCR text diff: Same, Changed, Removed and Added, with a word-level diff (`Copyright ~~2019~~ → 2026`) highlighted on both screenshots.
+- Pixel diff layer that tints every changed pixel, including non-text changes such as colours, borders and icons, plus the share of pixels changed.
+- **Swipe** and **Blend** views that overlay Before on After.
+- Fewer false alarms:
+  - _Pixel-verified OCR_: if OCR reads identical pixels differently (`0` vs `O`), the pair is reported as Same.
+  - _Ignore case, punctuation and numbers_, the last for dates, prices and IDs.
+  - A light-on-dark second OCR pass for text on dark buttons and banners.
+  - Regrouping for text that OCR splits or joins differently.
+- **Ignore areas**: draw rectangles over clocks, ads or avatars. They apply to both screenshots and to the pixel diff.
+- 12 OCR languages. English is built in; other models download once.
+
+**Review workflow**
+
+- A changes panel with status filters, search, and a review filter (_To review_, _Expected_, _Bugs_) with a progress bar.
+- Keyboard first:
+
+  | Key       | Action                                   |
+  | --------- | ---------------------------------------- |
+  | `N` / `P` | Move to the next or previous change      |
+  | `E` / `B` | Mark the selected change Expected or Bug |
+  | `V`       | Cycle views                              |
+  | `R`       | Draw an ignore area                      |
+  | `?`       | Help                                     |
+
+- Linked zoom and scroll, Ctrl/Cmd + wheel zoom at the pointer, Space + drag to pan, and an expanded focus view.
+
+**Reporting**
+
+- A **self-contained HTML report** with image crops of every change and its review status, ready to attach to a ticket or share.
+- CSV (for spreadsheets; cells a spreadsheet would run as formulas are escaped), JSON (for CI scripts), and Markdown copied to the clipboard (for pull requests).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph UI[React UI · features/compare]
+    H[Header · file slots, export, settings]
+    V[Viewers]
+    C[Changes panel]
+  end
+  S[(Zustand store<br/>state machine + commands)]
+  subgraph Core[lib/core · pure TypeScript]
+    G[Grouping strategy] --> M[Match strategy] --> P[Pixel verify]
+  end
+  O[OcrProvider<br/>Tesseract adapter, 2 workers]
+  W[Image worker<br/>pixel diff, light-on-dark mask]
+  E[Exporter registry<br/>HTML · CSV · JSON · Markdown]
+  UI <--> S
+  S --> O --> S
+  S --> W --> S
+  S -- OCR lines + options --> Core -- rows --> UI
+  UI --> E
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Pattern           | Where                                  | Why                                                                                                                                       |
+| ----------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pipeline**      | `lib/core/pipeline.ts` (`compareText`) | group → drop ignored → match → verify. A pure function, so it re-runs instantly on any setting change and is easy to test.                |
+| **Strategy**      | `lib/core/strategies.ts`               | Grouping (elements, lines, words) and matching (fuzzy, exact) are swappable. A new compare mode is one registry entry.                    |
+| **Adapter**       | `lib/ocr/provider.ts` → `tesseract.ts` | The app depends on an `OcrProvider` interface, so another OCR engine can be added without touching the UI or the core.                    |
+| **Registry**      | `lib/export`                           | Each export format implements `Exporter`; the Export menu lists them automatically.                                                       |
+| **State machine** | `store/compare.ts`                     | The job moves idle → loading → reading → ready / error. Each load gets a generation number, and results from an older load are discarded. |
+| **Command**       | `store.command`                        | One-shot viewer commands (centre on a change, fit width) without passing imperative refs between components.                              |
+| **Selectors**     | `store/selectors.ts`                   | Derived data (results, summary, filtered rows) is memoised outside the components.                                                        |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Performance
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Area          | What was done                                                                                                                        | Result                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Text matching | Banded Levenshtein (Ukkonen) with early exit at the threshold; property-tested against the textbook algorithm on 20,000 random cases | **8.8–9.3× faster**: 800 × 800 items 2.6 s → 0.28 s (`npm run bench`)              |
+| OCR           | One Tesseract worker per screenshot, so both are read in parallel; worker, WebAssembly core and model are self-hosted                | Demo pair: 3.9 s with the original single-file app → 2.9 s (median of 3 cold runs) |
+| Pixel work    | Pixel diff and light-on-dark mask run in a Web Worker with `OffscreenCanvas`                                                         | The page stays responsive during processing                                        |
+| Re-matching   | OCR is cached per image and language, and pixel verification is cached per box pair                                                  | Settings, filters, swap and ignore areas update without reading the text again     |
+| Rendering     | Virtualised changes list (TanStack Virtual), memoised highlight components, OCR library loaded on demand                             | Long lists stay smooth; about 209 KB of gzipped JavaScript on first load           |
 
-## Learn More
+## Testing
 
-To learn more about Next.js, take a look at the following resources:
+- **Unit (Vitest)**: 55 tests over `lib/` and the store, including matching, regions, verification, every exporter (HTML escaping, CSV formula guarding) and the pixel routines. Run `npm run test:coverage` for a coverage report.
+- **End-to-end (Playwright)**: 10 user journeys against the production build with **real OCR**:
+  - the first visit and the example comparison
+  - keyboard triage
+  - settings that re-match without reading the text again
+  - drawing an ignore area
+  - swipe, blend and pixel changes
+  - swap
+  - reset and upload
+  - invalid files
+  - all export formats, including the clipboard
+  - help and theme persistence
+- **CI**: GitHub Actions runs lint, typecheck, unit and end-to-end tests on every push and pull request, and publishes to GitHub Pages from `main`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+app/                  Next.js entry, global styles, design tokens (light/dark)
+features/compare/     Feature UI: Header, Toolbar, Viewer, ChangesPanel, EmptyState, HelpDialog, shortcuts
+components/ui/        Reusable primitives: Menu, Toasts, icons
+store/                Zustand store (state + actions) and memoised selectors
+lib/core/             Framework-free domain: types, text, strategies, pipeline, regions
+lib/ocr/              OcrProvider interface, Tesseract adapter, OCR output parsing
+lib/image/            Pixel routines and the Web Worker client
+lib/export/           Exporter registry: HTML, CSV, JSON, Markdown
+workers/              Image Web Worker
+tests/unit, tests/e2e Vitest and Playwright suites
+scripts/              OCR asset copy, matching benchmark, demo image generator
+```
 
-## Deploy on Vercel
+## Getting started
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Requires Node.js 20.9 or newer (`.nvmrc` pins 22).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm install
+npm run dev          # http://localhost:3000
+```
+
+| Command                              | What it does                                                           |
+| ------------------------------------ | ---------------------------------------------------------------------- |
+| `npm run build` / `npm start`        | Static export to `out/`, then serve it                                 |
+| `npm test` / `npm run test:coverage` | Unit tests                                                             |
+| `npm run test:e2e`                   | End-to-end tests (`npx playwright install chromium` once; build first) |
+| `npm run lint` / `npm run typecheck` | Static checks                                                          |
+| `npm run bench`                      | Matching benchmark                                                     |
+
+`predev` and `prebuild` copy the Tesseract worker, WebAssembly core and English model into `public/ocr/`, which is git-ignored. To regenerate the example screenshots: `pip install Pillow && python3 scripts/generate-samples.py`.
+
+## Deploying
+
+`.github/workflows/deploy.yml` publishes to GitHub Pages on every push to `main`. Enable it once under **Settings → Pages → Source: GitHub Actions**. Any static host also works: serve `out/`.
+
+## Limitations and roadmap
+
+- OCR is approximate. Small, stylised or low-contrast text can be missed; rows with low OCR confidence are flagged.
+- The pixel diff assumes the same layout width. Before is scaled to After's width; there is no feature-based alignment yet.
+- Review decisions last for the session. Saving and loading a review session is a natural next step.
+- Next ideas: batch comparison of many screenshot pairs, a CLI and GitHub Action for CI, and comparing against a copy deck or translation file.
