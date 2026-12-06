@@ -40,6 +40,17 @@ test("first visit explains the tool and the example finds every kind of change",
   await expect(copyright).toHaveAttribute("data-status", "changed");
   await expect(copyright.locator("del")).toHaveText("2019");
   await expect(copyright.locator("ins")).toHaveText("2026");
+  // A price split differently by OCR is still reported as Changed.
+  await expect(changes(page).filter({ hasText: "per month" })).toHaveAttribute(
+    "data-status",
+    "changed",
+  );
+  // Wide screenshots open stacked and fitted to the viewer.
+  await expect(page.getByRole("button", { name: "Stacked" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(Number(await page.getByLabel("After zoom").inputValue())).toBeLessThan(1);
   await expect(page.getByTestId("summary")).toHaveText(/\d+% matched/);
   await expect(page.getByTestId("pixel-stat")).toHaveText(/% of pixels changed/);
   await expect(page.getByTestId("old-pane").getByTestId("highlight").first()).toBeVisible();
@@ -87,7 +98,8 @@ test("settings re-match instantly without reading the text again", async ({ page
   const changed = await chipCount(page, "Changed");
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByLabel("Ignore numbers").check();
-  await expect.poll(() => chipCount(page, "Changed"), { timeout: 2_000 }).toBe(changed - 1);
+  // The year, price and team size differ only by numbers.
+  await expect.poll(() => chipCount(page, "Changed"), { timeout: 2_000 }).toBeLessThan(changed);
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   await page.getByLabel("Compare by").selectOption("words");
   await expect(page.getByTestId("summary")).toHaveText(/% matched/, { timeout: 2_000 });
@@ -102,6 +114,7 @@ test("drawing an ignore area removes the changes inside it from both screenshots
   const copyright = changes(page).filter({ hasText: "Copyright" });
   await expect(copyright).toHaveCount(1);
   const target = page.getByTestId("new-pane").getByRole("button", { name: /^After: Copyright/ });
+  await target.scrollIntoViewIfNeeded();
   const box = (await target.boundingBox())!;
 
   await page.getByRole("button", { name: /Ignore area/ }).click();

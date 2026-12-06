@@ -6,7 +6,7 @@ import { useCompareStore } from "@/store/compare";
 export const SHORTCUTS: [string, string][] = [
   ["N / P", "Next / previous change, centred in both screenshots"],
   ["E / B", "Mark the selected change Expected / Bug (press again to clear)"],
-  ["V", "Cycle view: Side by side, Swipe, Blend"],
+  ["V", "Cycle view: Side by side, Stacked, Swipe, Blend"],
   ["R", "Draw an area to ignore (clocks, ads, avatars)"],
   ["Space", "Hold and drag to pan; middle-button drag also works"],
   ["Ctrl/Cmd + wheel", "Zoom at the pointer; double-click toggles Fit and 100%"],

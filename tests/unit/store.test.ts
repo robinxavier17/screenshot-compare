@@ -91,3 +91,31 @@ describe("compare store", () => {
     expect(store().language).toBe("deu");
   });
 });
+
+describe("layout", () => {
+  beforeEach(() => store().reset());
+
+  it("prefers stacked for wide screenshots and side by side for tall ones", async () => {
+    const { preferredLayout } = await import("@/lib/core/types");
+    expect(
+      preferredLayout([
+        { width: 2560, height: 1600 },
+        { width: 2560, height: 1600 },
+      ]),
+    ).toBe("stacked");
+    expect(
+      preferredLayout([
+        { width: 1170, height: 2532 },
+        { width: 1170, height: 2532 },
+      ]),
+    ).toBe("side");
+  });
+
+  it("a view picked by the user is remembered until reset", () => {
+    expect(store().layoutChosen).toBe(false);
+    store().setView("side");
+    expect(store().layoutChosen).toBe(true);
+    store().reset();
+    expect(store().layoutChosen).toBe(false);
+  });
+});

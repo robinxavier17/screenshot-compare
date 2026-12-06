@@ -5,6 +5,8 @@ import { DEFAULT_OPTIONS, reviewKey, type CompareOptions } from "@/lib/core/pipe
 import {
   SIDES,
   SIDE_NAME,
+  isOverlayView,
+  preferredLayout,
   type OcrLine,
   type PerSide,
   type Region,
@@ -65,6 +67,8 @@ export interface CompareState {
   search: string;
 
   view: ViewMode;
+  /** True once the user picks a view; until then the layout follows the screenshots' shape. */
+  layoutChosen: boolean;
   mix: number;
   showHeat: boolean;
   tool: Tool;
@@ -139,6 +143,7 @@ const initialSession = {
   reviewFilter: "all" as ReviewFilter,
   search: "",
   view: "side" as ViewMode,
+  layoutChosen: false,
   mix: 50,
   showHeat: false,
   tool: "inspect" as Tool,
@@ -242,6 +247,10 @@ export const useCompareStore = create<CompareState & CompareActions>()((set, get
         images,
         errors,
         pending,
+        view:
+          !s.layoutChosen && !isOverlayView(s.view) && images.old && images.new
+            ? preferredLayout([images.old, images.new])
+            : s.view,
         zoom: s.linkedZoom
           ? s.zoom
           : { ...s.zoom, ...Object.fromEntries(sides.map((x) => [x, 1])) },
@@ -430,8 +439,9 @@ export const useCompareStore = create<CompareState & CompareActions>()((set, get
     setView(view) {
       set((s) => ({
         view,
-        active: view === "side" ? s.active : "new",
-        focus: view !== "side" && s.focus === "old" ? null : s.focus,
+        layoutChosen: true,
+        active: isOverlayView(view) ? "new" : s.active,
+        focus: isOverlayView(view) && s.focus === "old" ? null : s.focus,
       }));
     },
     setMix: (mix) => set({ mix }),

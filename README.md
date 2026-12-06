@@ -8,9 +8,9 @@ It's built for QA engineers, product owners, content and localisation reviewers,
 
 ![Review screen: highlighted changes on both screenshots and the changes panel](docs/screenshot-compare.png)
 
-| Start screen                        | Swipe view, pixel changes and an ignored area | Dark theme                        |
-| ----------------------------------- | --------------------------------------------- | --------------------------------- |
-| ![Start](docs/screenshot-start.png) | ![Swipe](docs/screenshot-swipe.png)           | ![Dark](docs/screenshot-dark.png) |
+| Start screen                        | Swipe view                          | Dark theme                        |
+| ----------------------------------- | ----------------------------------- | --------------------------------- |
+| ![Start](docs/screenshot-start.png) | ![Swipe](docs/screenshot-swipe.png) | ![Dark](docs/screenshot-dark.png) |
 
 ## Features
 
@@ -18,12 +18,13 @@ It's built for QA engineers, product owners, content and localisation reviewers,
 
 - OCR text diff: Same, Changed, Removed and Added, with a word-level diff (`Copyright ~~2019~~ → 2026`) highlighted on both screenshots.
 - Pixel diff layer that tints every changed pixel, including non-text changes such as colours, borders and icons, plus the share of pixels changed.
+- **Side by side** or **Stacked** layouts, chosen automatically from the screenshots' shape (wide pages stack, phone screens sit side by side). Screenshots open fitted to the viewer.
 - **Swipe** and **Blend** views that overlay Before on After.
 - Fewer false alarms:
   - _Pixel-verified OCR_: if OCR reads identical pixels differently (`0` vs `O`), the pair is reported as Same.
   - _Ignore case, punctuation and numbers_, the last for dates, prices and IDs.
   - A light-on-dark second OCR pass for text on dark buttons and banners.
-  - Regrouping for text that OCR splits or joins differently.
+  - Regrouping for text that OCR splits differently on each side. The pieces are merged and compared, so a change inside them is still reported.
 - **Ignore areas**: draw rectangles over clocks, ads or avatars. They apply to both screenshots and to the pixel diff.
 - 12 OCR languages. English is built in; other models download once.
 
@@ -32,13 +33,13 @@ It's built for QA engineers, product owners, content and localisation reviewers,
 - A changes panel with status filters, search, and a review filter (_To review_, _Expected_, _Bugs_) with a progress bar.
 - Keyboard first:
 
-  | Key       | Action                                   |
-  | --------- | ---------------------------------------- |
-  | `N` / `P` | Move to the next or previous change      |
-  | `E` / `B` | Mark the selected change Expected or Bug |
-  | `V`       | Cycle views                              |
-  | `R`       | Draw an ignore area                      |
-  | `?`       | Help                                     |
+  | Key       | Action                                            |
+  | --------- | ------------------------------------------------- |
+  | `N` / `P` | Move to the next or previous change               |
+  | `E` / `B` | Mark the selected change Expected or Bug          |
+  | `V`       | Cycle views (Side by side, Stacked, Swipe, Blend) |
+  | `R`       | Draw an ignore area                               |
+  | `?`       | Help                                              |
 
 - Linked zoom and scroll, Ctrl/Cmd + wheel zoom at the pointer, Space + drag to pan, and an expanded focus view.
 
@@ -103,7 +104,7 @@ flowchart LR
 
 ## Testing
 
-- **Unit (Vitest)**: 55 tests over `lib/` and the store, including matching, regions, verification, every exporter (HTML escaping, CSV formula guarding) and the pixel routines. Run `npm run test:coverage` for a coverage report.
+- **Unit (Vitest)**: 59 tests over `lib/` and the store, including matching, regions, verification, every exporter (HTML escaping, CSV formula guarding) and the pixel routines. Run `npm run test:coverage` for a coverage report.
 - **End-to-end (Playwright)**: 11 tests against the production build with **real OCR**:
   - the first visit and the example comparison
   - keyboard triage

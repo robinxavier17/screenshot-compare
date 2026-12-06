@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Toasts } from "@/components/ui/Toasts";
 import { rowKey } from "@/lib/core/pipeline";
-import { SIDES } from "@/lib/core/types";
+import { SIDES, isOverlayView } from "@/lib/core/types";
 import { buildOverlay } from "@/lib/overlay";
 import { useCompareStore } from "@/store/compare";
 import {
@@ -80,7 +80,7 @@ export function ScreenCompare() {
   }, [setTheme]);
 
   const showEmpty = !images.old && !images.new && !pending.old && !pending.new;
-  const single = view !== "side";
+  const single = isOverlayView(view);
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
@@ -93,7 +93,13 @@ export function ScreenCompare() {
           <>
             <section
               aria-label="Screenshots"
-              className={`grid min-h-0 gap-px bg-line max-lg:h-[78vh] ${single ? "grid-cols-1" : "grid-rows-2 sm:grid-cols-2 sm:grid-rows-1"}`}
+              className={`grid min-h-0 gap-px bg-line max-lg:h-[78vh] ${
+                single
+                  ? "grid-cols-1"
+                  : view === "stacked"
+                    ? "grid-cols-1 grid-rows-2"
+                    : "grid-rows-2 sm:grid-cols-2 sm:grid-rows-1"
+              }`}
             >
               {SIDES.filter((side) => !(single && side === "old")).map((side) => (
                 <Viewer

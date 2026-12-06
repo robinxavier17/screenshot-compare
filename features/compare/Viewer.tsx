@@ -5,7 +5,7 @@ import { useShallow } from "zustand/react/shallow";
 import { CloseIcon } from "@/components/ui/icons";
 import { regionFromDrag } from "@/lib/core/regions";
 import { rowKey } from "@/lib/core/pipeline";
-import { SIDE_NAME, type Box, type Row, type Side } from "@/lib/core/types";
+import { SIDE_NAME, isOverlayView, type Box, type Row, type Side } from "@/lib/core/types";
 import {
   ZOOMS,
   anchoredScroll,
@@ -19,6 +19,8 @@ import { dropHandlers } from "./Header";
 
 /** Viewports of both sides, for linked scrolling. */
 const viewports: Record<Side, HTMLDivElement | null> = { old: null, new: null };
+/** Image id each side was last fitted for, so remounting a viewer keeps the user's zoom. */
+const fittedFor: Record<Side, string | null> = { old: null, new: null };
 let scrollGuard = 0;
 
 /** Runs a programmatic scroll without letting linked scrolling echo it back. */
@@ -137,7 +139,7 @@ export function Viewer({ side, boxes, selectedIds, hoveredIds, selected, spaceDo
     end: { x: number; y: number };
   } | null>(null);
   const focused = s.focus === side;
-  const single = s.view !== "side" && !!s.before && !!image && side === "new";
+  const single = isOverlayView(s.view) && !!s.before && !!image && side === "new";
   const swipe = single && s.view === "swipe";
 
   useEffect(() => {
@@ -185,6 +187,24 @@ export function Viewer({ side, boxes, selectedIds, hoveredIds, selected, spaceDo
       el.scrollTop = target.top;
     });
   }, [zoom]);
+
+  // Fit each newly loaded screenshot to the viewer width (never above 100%),
+  // so the whole page is visible instead of a cropped corner.
+  useLayoutEffect(() => {
+    const el = viewport.current;
+    // Refit when the screenshot changes, or when the layout changes the viewer's shape.
+    const key = `${image?.id}:${s.view === "stacked" ? "stacked" : isOverlayView(s.view) ? "overlay" : "side"}`;
+    if (!image || !el || fittedFor[side] === key) return;
+    fittedFor[side] = key;
+    let fit = el.clientWidth / image.width;
+    // A tall image gets a vertical scrollbar; leave room so no horizontal one appears.
+    if (image.height * fit > el.clientHeight) fit = (el.clientWidth - 16) / image.width;
+    fit = clampZoom(Math.min(1, fit));
+    pendingScroll.current = { left: 0, top: 0 };
+    if (Math.abs(fit - zoom) > 0.001) s.setZoom(side, fit);
+    else guarded(() => el.scrollTo(0, 0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per image and layout
+  }, [image?.id, s.view]);
 
   // Commands from the store: centre on the selected change, fit width or selection.
   const lastCommand = useRef(s.command.n);
@@ -349,7 +369,7 @@ export function Viewer({ side, boxes, selectedIds, hoveredIds, selected, spaceDo
         tabIndex={0}
         data-testid={`${side}-viewport`}
         aria-label={`${SIDE_NAME[side]} screenshot viewport`}
-        className={`relative min-h-0 flex-1 overflow-auto overscroll-contain bg-viewer ${
+        className={`relative min-h-0 flex-1 overflow-auto overscroll-contain bg-viewer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent/40 ${
           drawing ? "cursor-crosshair" : spaceDown ? "cursor-grab" : ""
         } data-[panning]:cursor-grabbing data-[panning]:select-none`}
         onScroll={() => {

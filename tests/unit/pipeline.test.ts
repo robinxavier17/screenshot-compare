@@ -63,16 +63,42 @@ describe("matchItems", () => {
     expect(rows.map(matchType)).toEqual(["Unmatched", "Fuzzy", "Unmatched", "Exact"]);
   });
 
-  it("regroups text that OCR split differently", () => {
+  it("merges text that OCR split on one side only and reports it as the same", () => {
     const rows = matchItems(
-      [item("o", "Alpha Beta")],
-      [item("n0", "Alpha"), item("n1", "Beta")],
+      [item("o", "Alpha Beta", 100, 400, 220)],
+      [item("n0", "Alpha", 100), item("n1", "Beta", 210)],
       SIZES,
       OPTIONS,
       matching.fuzzy,
     );
-    expect(rows).toHaveLength(2);
-    expect(rows.every((r) => r.regrouped && r.score === 1)).toBe(true);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: "same", score: 1, regrouped: true });
+    expect(rows[0].new).toMatchObject({ id: "n0+n1", text: "Alpha Beta", x0: 100, x1: 310 });
+    expect(matchType(rows[0])).toBe("Regrouped");
+  });
+
+  it("never hides a change inside split text (regression: price change shown as Same)", () => {
+    const rows = matchItems(
+      [item("o", "£9 .99 per month", 900, 400, 280)],
+      [item("n0", "12.99", 900, 400, 120), item("n1", "per month", 1030, 400, 150)],
+      SIZES,
+      OPTIONS,
+      matching.fuzzy,
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: "changed", regrouped: true });
+    expect(rows[0].new?.text).toBe("12.99 per month");
+  });
+
+  it("does not merge pieces from other lines or far away", () => {
+    const rows = matchItems(
+      [item("o", "Alpha Beta", 100, 400, 220)],
+      [item("n0", "Alpha", 100), item("n1", "Beta", 100, 900), item("n2", "Beta", 1500)],
+      SIZES,
+      OPTIONS,
+      matching.fuzzy,
+    );
+    expect(rows.some((r) => r.regrouped)).toBe(false);
   });
 
   it("prefers the nearest of several identical candidates", () => {

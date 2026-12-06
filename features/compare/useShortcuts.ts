@@ -5,7 +5,7 @@ import { reviewKey } from "@/lib/core/pipeline";
 import type { Row, Side, ViewMode } from "@/lib/core/types";
 import { useCompareStore } from "@/store/compare";
 
-const VIEW_ORDER: ViewMode[] = ["side", "swipe", "blend"];
+const VIEW_ORDER: ViewMode[] = ["side", "stacked", "swipe", "blend"];
 
 const isEditing = (target: EventTarget | null) =>
   target instanceof HTMLElement &&

@@ -1,5 +1,5 @@
 import { insideAnyRegion } from "./regions";
-import { COMPARE_MODES, type GroupMode, type MatchStrategy } from "./strategies";
+import { COMPARE_MODES, toItem, type GroupMode, type MatchStrategy } from "./strategies";
 import { normalize, type NormalizeOptions } from "./text";
 import {
   STATUS_ORDER,
@@ -62,6 +62,26 @@ export function distance(a: Box, b: Box, oldSize: Size, newSize: Size): number {
   );
 }
 
+/**
+ * True when `piece` is on the same text line as `item` (vertical overlap of
+ * at least half the smaller height) and lies within item's horizontal span,
+ * allowing one line-height of slack. Positions are compared relative to
+ * each image's size.
+ */
+export function sameLine(item: Box, itemSize: Size, piece: Box, pieceSize: Size): boolean {
+  const ay0 = item.y0 / itemSize.height;
+  const ay1 = item.y1 / itemSize.height;
+  const by0 = piece.y0 / pieceSize.height;
+  const by1 = piece.y1 / pieceSize.height;
+  const overlap = Math.min(ay1, by1) - Math.max(ay0, by0);
+  if (overlap < 0.5 * Math.min(ay1 - ay0, by1 - by0)) return false;
+  const slack = (item.y1 - item.y0) / itemSize.width;
+  return (
+    piece.x0 / pieceSize.width >= item.x0 / itemSize.width - slack &&
+    piece.x1 / pieceSize.width <= item.x1 / itemSize.width + slack
+  );
+}
+
 export function sortRows(rows: Row[]): Row[] {
   return rows.sort(
     (a, b) =>
@@ -121,35 +141,39 @@ export function matchItems(
   }
 
   if (strategy.regroup) {
+    // OCR sometimes splits one piece of text into several items on one side
+    // only ("£9.99 per month" vs "£12.99" + "per month"). Merge the unmatched
+    // pieces that sit on the same line, within the span of an unmatched item
+    // on the other side, and compare the merged text properly. A difference
+    // inside the merged text is still reported as Changed, never hidden.
     const regroup = (fromOld: boolean) => {
       const items = fromOld ? oldItems : newItems;
       const other = fromOld ? newItems : oldItems;
       const norms = fromOld ? oldNorm : newNorm;
-      const otherNorms = fromOld ? newNorm : oldNorm;
       const used = fromOld ? oldUsed : newUsed;
       const otherUsed = fromOld ? newUsed : oldUsed;
+      const size = fromOld ? sizes.old : sizes.new;
+      const otherSize = fromOld ? sizes.new : sizes.old;
       for (let i = 0; i < items.length; i++) {
-        if (used.has(i) || norms[i].length < 3) continue;
-        let best = -1;
-        let bestDistance = Infinity;
-        for (let j = 0; j < other.length; j++) {
-          if (!` ${otherNorms[j]} `.includes(` ${norms[i]} `)) continue;
-          const d = fromOld
-            ? distance(items[i], other[j], sizes.old, sizes.new)
-            : distance(other[j], items[i], sizes.old, sizes.new);
-          if (d < bestDistance) {
-            best = j;
-            bestDistance = d;
-          }
-        }
-        if (best < 0) continue;
+        if (used.has(i)) continue;
+        const pieces = other
+          .map((item, j) => ({ item, j }))
+          .filter(({ item, j }) => !otherUsed.has(j) && sameLine(items[i], size, item, otherSize))
+          .sort((a, b) => a.item.x0 - b.item.x0);
+        if (pieces.length < 2) continue;
+        const merged = toItem(
+          pieces.flatMap(({ item }) => item.words),
+          pieces.map(({ item }) => item.id).join("+"),
+        );
+        const score = strategy.score(norms[i], normalize(merged.text, options), threshold);
+        if (score === null) continue;
         used.add(i);
-        otherUsed.add(best);
+        for (const { j } of pieces) otherUsed.add(j);
         rows.push({
-          old: fromOld ? items[i] : other[best],
-          new: fromOld ? other[best] : items[i],
-          status: "same",
-          score: 1,
+          old: fromOld ? items[i] : merged,
+          new: fromOld ? merged : items[i],
+          status: score === 1 ? "same" : "changed",
+          score,
           regrouped: true,
         });
       }

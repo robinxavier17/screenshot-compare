@@ -25,7 +25,8 @@ function median(values: number[]): number {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-function toItem(words: Word[], id: string): TextItem {
+/** Builds one comparable item from words: joined text, union box, mean confidence. */
+export function toItem(words: Word[], id: string): TextItem {
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;

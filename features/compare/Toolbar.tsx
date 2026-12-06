@@ -3,11 +3,12 @@
 import { useShallow } from "zustand/react/shallow";
 import { RegionIcon } from "@/components/ui/icons";
 import { nextZoom } from "@/lib/overlay";
-import type { ViewMode } from "@/lib/core/types";
+import { isOverlayView, type ViewMode } from "@/lib/core/types";
 import { useCompareStore } from "@/store/compare";
 
 const VIEWS: { mode: ViewMode; label: string; title: string }[] = [
   { mode: "side", label: "Side by side", title: "Before and After next to each other (V)" },
+  { mode: "stacked", label: "Stacked", title: "Before above After: best for wide screenshots (V)" },
   { mode: "swipe", label: "Swipe", title: "Wipe between Before and After in one viewer (V)" },
   { mode: "blend", label: "Blend", title: "Fade Before over After in one viewer (V)" },
 ];
@@ -42,7 +43,7 @@ export function Toolbar({
       toggleLinkedScroll: state.toggleLinkedScroll,
     })),
   );
-  const single = s.view !== "side";
+  const single = isOverlayView(s.view);
   const sides = (["old", "new"] as const).filter((side) => s.progress[side] !== null);
   const progress = sides.length
     ? sides.reduce((sum, side) => sum + s.progress[side]!, 0) / sides.length

@@ -1,6 +1,18 @@
 export type Side = "old" | "new";
 export type Status = "same" | "changed" | "removed" | "added";
-export type ViewMode = "side" | "swipe" | "blend";
+export type ViewMode = "side" | "stacked" | "swipe" | "blend";
+
+/** Swipe and Blend show Before laid over After in a single viewer. */
+export const isOverlayView = (view: ViewMode) => view === "swipe" || view === "blend";
+
+/**
+ * Wide screenshots read better stacked (Before above After); tall ones,
+ * such as phone screens, side by side.
+ */
+export function preferredLayout(images: { width: number; height: number }[]): "side" | "stacked" {
+  const aspect = images.reduce((sum, i) => sum + i.width / i.height, 0) / images.length;
+  return aspect > 1.2 ? "stacked" : "side";
+}
 export type ReviewState = "expected" | "bug";
 
 export interface Box {
