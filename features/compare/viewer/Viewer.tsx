@@ -6,8 +6,8 @@ import { dropTargetProps } from "@/components/ui/useFileInput";
 import { SIDE_NAME, isOverlayView, type Row, type Side } from "@/lib/core/types";
 import type { OverlayBox } from "@/lib/view/overlay";
 import { useCompareStore } from "@/store/compare";
-import { HeatCanvas, Highlight, RegionLayer } from "./Layers";
-import { syncFrom, viewports } from "./linkedScroll";
+import { PixelChangeCanvas, Highlight, RegionLayer } from "./Layers";
+import { syncScrollFrom, viewports } from "./linked-scroll";
 import { usePointerTools } from "./usePointerTools";
 import { useViewportZoom } from "./useViewportZoom";
 import { ViewerHeader } from "./ViewerHeader";
@@ -27,15 +27,30 @@ interface ViewerProps {
  * tools live in hooks; this component only composes the layers.
  */
 export function Viewer({ side, boxes, selectedIds, hoveredIds, selected, spaceDown }: ViewerProps) {
-  const s = useCompareStore(
+  const {
+    image,
+    before,
+    zoom,
+    view,
+    mix,
+    pixelChanges,
+    showPixelChanges,
+    tool,
+    regions,
+    focused,
+    command,
+    active,
+    linkedScroll,
+    progress,
+  } = useCompareStore(
     useShallow((state) => ({
       image: state.images[side],
-      before: state.images.old,
+      before: state.images.before,
       zoom: state.zoom[side],
       view: state.view,
       mix: state.mix,
-      heat: side === "new" ? (state.heat?.layer ?? null) : null,
-      showHeat: state.showHeat,
+      pixelChanges: side === "after" ? (state.pixelChanges?.layer ?? null) : null,
+      showPixelChanges: state.showPixelChanges,
       tool: state.tool,
       regions: state.regions,
       focused: state.focus === side,
@@ -45,21 +60,20 @@ export function Viewer({ side, boxes, selectedIds, hoveredIds, selected, spaceDo
       progress: state.phase === "reading" ? state.progress[side] : null,
     })),
   );
-  const { image, zoom } = s;
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
-  const drawing = s.tool === "region" && !spaceDown;
-  const overlay = isOverlayView(s.view) && !!s.before && !!image && side === "new";
-  const swipe = overlay && s.view === "swipe";
+  const drawing = tool === "region" && !spaceDown;
+  const overlay = isOverlayView(view) && !!before && !!image && side === "after";
+  const swipe = overlay && view === "swipe";
 
   const { zoomTo, fitWidth } = useViewportZoom({
     side,
     viewport,
     image,
     zoom,
-    view: s.view,
-    command: s.command,
-    active: s.active,
+    view: view,
+    command: command,
+    active: active,
     selected,
   });
   const { draft, handlers } = usePointerTools({ image, zoom, canvas, drawing, spaceDown });
@@ -84,7 +98,7 @@ export function Viewer({ side, boxes, selectedIds, hoveredIds, selected, spaceDo
       data-testid={`${side}-pane`}
       aria-label={`${SIDE_NAME[side]} screenshot`}
       className={`relative flex min-h-0 min-w-0 flex-col bg-panel data-[drag]:shadow-[inset_0_0_0_3px_var(--accent)] ${
-        s.focused
+        focused
           ? "fixed inset-2.5 z-30 rounded-xl border border-line shadow-[0_0_0_20px_#0009]"
           : ""
       }`}
@@ -97,10 +111,10 @@ export function Viewer({ side, boxes, selectedIds, hoveredIds, selected, spaceDo
         title={title}
         image={image}
         zoom={zoom}
-        focused={s.focused}
+        focused={focused}
         onZoom={zoomTo}
         onFit={fitWidth}
-        onToggleFocus={() => store().setFocus(s.focused ? null : side)}
+        onToggleFocus={() => store().setFocus(focused ? null : side)}
       />
 
       <div
@@ -111,7 +125,7 @@ export function Viewer({ side, boxes, selectedIds, hoveredIds, selected, spaceDo
         className={`relative min-h-0 flex-1 overflow-auto overscroll-contain bg-viewer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent/40 ${
           drawing ? "cursor-crosshair" : spaceDown ? "cursor-grab" : ""
         } data-[panning]:cursor-grabbing data-[panning]:select-none`}
-        onScroll={() => s.linkedScroll && syncFrom(side)}
+        onScroll={() => linkedScroll && syncScrollFrom(side)}
         onDoubleClick={(event) => {
           if (drawing || !image) return;
           event.preventDefault();
@@ -136,29 +150,29 @@ export function Viewer({ side, boxes, selectedIds, hoveredIds, selected, spaceDo
             {overlay && (
               // eslint-disable-next-line @next/next/no-img-element -- local blob URL, nothing to optimise
               <img
-                src={s.before!.url}
+                src={before!.url}
                 alt=""
                 draggable={false}
                 data-testid="ghost-image"
                 className="pointer-events-none absolute inset-0 size-full max-w-none"
                 style={
                   swipe
-                    ? { clipPath: `inset(0 ${100 - s.mix}% 0 0)` }
-                    : { opacity: (100 - s.mix) / 100 }
+                    ? { clipPath: `inset(0 ${100 - mix}% 0 0)` }
+                    : { opacity: (100 - mix) / 100 }
                 }
               />
             )}
-            {s.heat && <HeatCanvas heat={s.heat} visible={s.showHeat} />}
+            {pixelChanges && <PixelChangeCanvas layer={pixelChanges} visible={showPixelChanges} />}
             {swipe && (
               <div
                 className="pointer-events-none absolute inset-y-0 z-[3] -ml-px w-0.5 bg-accent shadow-[0_0_0_1px_#fff9]"
-                style={{ left: `${s.mix}%` }}
+                style={{ left: `${mix}%` }}
               />
             )}
             {/* In Swipe, After's highlights cover only the After side of the line. */}
             <div
               className="absolute inset-0 z-[2]"
-              style={swipe ? { clipPath: `inset(0 0 0 ${s.mix}%)` } : undefined}
+              style={swipe ? { clipPath: `inset(0 0 0 ${mix}%)` } : undefined}
             >
               {boxes.map((box) => (
                 <Highlight
@@ -170,16 +184,16 @@ export function Viewer({ side, boxes, selectedIds, hoveredIds, selected, spaceDo
                 />
               ))}
             </div>
-            <RegionLayer regions={s.regions} draft={draft} zoom={zoom} />
+            <RegionLayer regions={regions} draft={draft} zoom={zoom} />
           </div>
         ) : (
           <div className="grid h-full min-h-48 place-items-center p-8 text-center text-muted">
             Drop a screenshot here, or use Choose above.
           </div>
         )}
-        {s.progress !== null && (
+        {progress !== null && (
           <div className="pointer-events-none sticky inset-x-0 bottom-3 z-10 mx-auto w-fit rounded-full border border-line bg-panel/95 px-3.5 py-1.5 text-xs font-semibold shadow-card">
-            Reading {SIDE_NAME[side]} text… {Math.round(s.progress * 100)}%
+            Reading {SIDE_NAME[side]} text… {Math.round(progress * 100)}%
           </div>
         )}
       </div>

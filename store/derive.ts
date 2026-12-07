@@ -56,8 +56,8 @@ export function summarize(rows: readonly Row[], reviews: Reviews): Summary {
     if (state === "bug") bugs++;
   }
   // Merged rows can share a Before item, so count distinct ids.
-  const total = new Set(rows.filter((r) => r.old).map((r) => r.old!.id)).size;
-  const found = new Set(rows.filter((r) => r.old && r.new).map((r) => r.old!.id)).size;
+  const total = new Set(rows.filter((r) => r.before).map((r) => r.before!.id)).size;
+  const found = new Set(rows.filter((r) => r.before && r.after).map((r) => r.before!.id)).size;
   return {
     counts,
     total,
@@ -81,7 +81,8 @@ export function filterRows(rows: readonly Row[], filters: RowFilters, reviews: R
     if ((reviewFilter === "expected" || reviewFilter === "bug") && state !== reviewFilter)
       return false;
     return (
-      !query || `${row.old?.text ?? ""} ${row.new?.text ?? ""}`.toLocaleLowerCase().includes(query)
+      !query ||
+      `${row.before?.text ?? ""} ${row.after?.text ?? ""}`.toLocaleLowerCase().includes(query)
     );
   });
 }
@@ -94,35 +95,35 @@ export function statusLine(
   result: ComparisonResult | null,
   summary: Summary,
 ): StatusLine {
-  const info = (text: string, busy = false): StatusLine => ({ text, tone: "info", busy });
+  const infoLine = (text: string, busy = false): StatusLine => ({ text, tone: "info", busy });
   switch (phase) {
     case "reading": {
       const parts = SIDES.filter((side) => progress[side] !== null).map(
         (side) => `${SIDE_NAME[side]} ${Math.round(progress[side]! * 100)}%`,
       );
-      return info(`Reading text… ${parts.join(" · ")}`, true);
+      return infoLine(`Reading text… ${parts.join(" · ")}`, true);
     }
     case "loading":
-      return info(message, true);
+      return infoLine(message, true);
     case "error":
       return { text: message, tone: "error", busy: false };
   }
   if (phase !== "ready" || !result)
-    return info(message || "Choose two screenshots, or try the example.");
+    return infoLine(message || "Choose two screenshots, or try the example.");
   if (result.tooMany)
     return {
       text: "Too many text elements to compare (over one million pairs). Try Whole lines or a smaller screenshot.",
       tone: "error",
       busy: false,
     };
-  if (result.empty) return info("No text found in one or both screenshots.");
+  if (result.empty) return infoLine("No text found in one or both screenshots.");
   let text = summary.differences
     ? `${plural(summary.differences, "difference")} found.`
     : "No text differences found.";
   if (result.verified)
     text += ` ${plural(result.verified, "OCR misread")} ignored (pixels identical).`;
   if (result.ignored) text += ` ${plural(result.ignored, "text item")} in ignored regions.`;
-  return info(text);
+  return infoLine(text);
 }
 
 /** "Pixels identical", "<0.1% of pixels changed", "2.4% …" or "35% …". */

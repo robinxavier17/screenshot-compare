@@ -6,21 +6,26 @@ import { DIFFERENCES_ONLY } from "@/store/compare";
 import { item } from "./helpers";
 
 const same: Row = {
-  old: item("o1", "Settings", 0, 0),
-  new: item("n1", "Settings", 0, 0),
+  before: item("o1", "Settings", 0, 0),
+  after: item("n1", "Settings", 0, 0),
   status: "same",
   score: 1,
 };
 const changed: Row = {
-  old: item("o2", "£9.99", 0, 50),
-  new: item("n2", "£12.99", 0, 50),
+  before: item("o2", "£9.99", 0, 50),
+  after: item("n2", "£12.99", 0, 50),
   status: "changed",
   score: 0.7,
 };
-const removed: Row = { old: item("o3", "Beta", 0, 100), new: null, status: "removed", score: null };
+const removed: Row = {
+  before: item("o3", "Beta", 0, 100),
+  after: null,
+  status: "removed",
+  score: null,
+};
 const added: Row = {
-  old: null,
-  new: item("n4", "New badge", 0, 150),
+  before: null,
+  after: item("n4", "New badge", 0, 150),
   status: "added",
   score: null,
 };
@@ -83,10 +88,10 @@ describe("filterRows", () => {
 
 describe("statusLine", () => {
   const summary = summarize(rows, {});
-  const none = { old: null, new: null };
+  const none = { before: null, after: null };
 
   it("reports progress per side while reading", () => {
-    expect(statusLine("reading", "", { old: 0.5, new: null }, null, summary)).toEqual({
+    expect(statusLine("reading", "", { before: 0.5, after: null }, null, summary)).toEqual({
       text: "Reading text… Before 50%",
       tone: "info",
       busy: true,

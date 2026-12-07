@@ -13,14 +13,14 @@ import {
 import { item } from "./helpers";
 
 const row = (
-  old: TextItem | null,
-  next: TextItem | null,
+  beforeItem: TextItem | null,
+  afterItem: TextItem | null,
   status: Row["status"] = "changed",
 ): Row => ({
-  old,
-  new: next,
+  before: beforeItem,
+  after: afterItem,
   status,
-  score: old && next ? 0.8 : null,
+  score: beforeItem && afterItem ? 0.8 : null,
 });
 
 describe("zoom", () => {
@@ -67,7 +67,7 @@ describe("overlay", () => {
   const after = item("n1", "Price £12.99", 300, 800, 400);
 
   it("positions boxes as percentages of the image", () => {
-    const [box] = buildOverlay([row(before, after)], "new", { width: 2000, height: 4000 });
+    const [box] = buildOverlay([row(before, after)], "after", { width: 2000, height: 4000 });
     expect(box).toMatchObject({
       id: "n1",
       status: "changed",
@@ -93,7 +93,7 @@ describe("overlay", () => {
     });
     const [box] = buildOverlay(
       [row(words(before, ["Price", "£9.99"]), words(after, ["Price", "£12.99"]))],
-      "old",
+      "before",
       {
         width: 2000,
         height: 4000,
@@ -104,7 +104,7 @@ describe("overlay", () => {
   });
 
   it("emits each item once even when several rows share it", () => {
-    const boxes = buildOverlay([row(before, after), row(before, item("n2", "Extra"))], "old", {
+    const boxes = buildOverlay([row(before, after), row(before, item("n2", "Extra"))], "before", {
       width: 1000,
       height: 1000,
     });

@@ -5,12 +5,12 @@ import { isOverlayView, type Box, type Row, type Side, type ViewMode } from "@/l
 import type { LoadedImage } from "@/lib/image/load";
 import { anchoredScroll, clampZoom, fitBoxZoom, fitWidthZoom, nextZoom } from "@/lib/view/zoom";
 import { useCompareStore, type ViewerCommand } from "@/store/compare";
-import { guarded } from "./linkedScroll";
+import { withoutScrollSync } from "./linked-scroll";
 
 type Point = { x: number; y: number };
 
 /** Image id and layout each side was last fitted for; survives remounts. */
-const fittedFor: Record<Side, string | null> = { old: null, new: null };
+const fittedFor: Record<Side, string | null> = { before: null, after: null };
 
 interface Options {
   side: Side;
@@ -76,7 +76,7 @@ export function useViewportZoom({
   const center = (box: Box) => {
     const el = viewport.current;
     if (!el) return;
-    guarded(() => {
+    withoutScrollSync(() => {
       el.scrollLeft = ((box.x0 + box.x1) / 2) * zoom - el.clientWidth / 2;
       el.scrollTop = ((box.y0 + box.y1) / 2) * zoom - el.clientHeight / 2;
     });
@@ -94,7 +94,7 @@ export function useViewportZoom({
       top: anchoredScroll(el.scrollTop, el.clientHeight / 2, previous, zoom),
     };
     pendingScroll.current = null;
-    guarded(() => {
+    withoutScrollSync(() => {
       el.scrollLeft = target.left;
       el.scrollTop = target.top;
     });
@@ -111,7 +111,7 @@ export function useViewportZoom({
     const fit = fitWidthZoom(el.clientWidth, el.clientHeight, image, { cap: true });
     pendingScroll.current = { left: 0, top: 0 };
     if (Math.abs(fit - zoom) > 0.001) setZoom(side, fit);
-    else guarded(() => el.scrollTo(0, 0));
+    else withoutScrollSync(() => el.scrollTo(0, 0));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per image and layout
   }, [image?.id, layout]);
 

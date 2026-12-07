@@ -45,8 +45,8 @@ export function buildOverlay(
     seen.add(item.id);
     const words = item.words.length ? item.words : [item];
     const changes =
-      row.status === "changed" && row.old && row.new
-        ? wordDiff(row.old.text, row.new.text)[side === "old" ? "left" : "right"]
+      row.status === "changed" && row.before && row.after
+        ? wordDiff(row.before.text, row.after.text)[side === "before" ? "left" : "right"]
         : null;
     const boxWidth = item.x1 - item.x0 || 1;
     const boxHeight = item.y1 - item.y0 || 1;
@@ -100,7 +100,7 @@ export function buildLinkIndex(rows: readonly Row[]): Map<string, ReadonlySet<st
     return root;
   };
   for (const row of rows) {
-    const ids = [row.old?.id, row.new?.id].filter((id): id is string => !!id);
+    const ids = [row.before?.id, row.after?.id].filter((id): id is string => !!id);
     for (const id of ids) if (!parent.has(id)) parent.set(id, id);
     if (ids.length === 2) parent.set(find(ids[0]), find(ids[1]));
   }
@@ -122,6 +122,6 @@ export function linkedIds(
   row: Row | null,
   index: Map<string, ReadonlySet<string>>,
 ): ReadonlySet<string> {
-  const id = row?.old?.id ?? row?.new?.id;
+  const id = row?.before?.id ?? row?.after?.id;
   return (id && index.get(id)) || NONE;
 }

@@ -23,7 +23,7 @@ export function Header({ result, summary }: { result: ComparisonResult | null; s
       reset: s.reset,
       setHelpOpen: s.setHelpOpen,
       phase: s.phase,
-      hasBoth: !!(s.images.old && s.images.new),
+      hasBoth: !!(s.images.before && s.images.after),
     })),
   );
   return (
@@ -33,7 +33,7 @@ export function Header({ result, summary }: { result: ComparisonResult | null; s
           <LogoIcon size={18} />
         </span>
         <div className="leading-tight">
-          <h1 className="text-[15px] font-bold tracking-tight">Screen Compare</h1>
+          <h1 className="text-[15px] font-bold tracking-tight">Screenshot Compare</h1>
           <span
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-added"
             title="Screenshots and OCR results never leave this browser."
@@ -44,7 +44,7 @@ export function Header({ result, summary }: { result: ComparisonResult | null; s
       </div>
 
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        <FileSlot side="old" />
+        <FileSlot side="before" />
         <button
           type="button"
           className="btn btn-sm btn-ghost px-1.5"
@@ -54,7 +54,7 @@ export function Header({ result, summary }: { result: ComparisonResult | null; s
         >
           <SwapIcon size={16} />
         </button>
-        <FileSlot side="new" />
+        <FileSlot side="after" />
         {hasBoth && phase !== "reading" && (
           <button
             type="button"

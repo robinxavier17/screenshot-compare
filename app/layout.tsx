@@ -4,7 +4,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Screen Compare – find text and visual changes between screenshots",
+  title: "Screenshot Compare – find text and visual changes between screenshots",
   description:
     "Compare two screenshots side by side. OCR finds changed, removed and added text; a pixel diff shows every visual change. Runs entirely in your browser.",
 };

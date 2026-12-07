@@ -1,5 +1,5 @@
 import { insideAnyRegion } from "./regions";
-import { COMPARE_MODES, toItem, type GroupMode, type MatchStrategy } from "./strategies";
+import { COMPARE_MODES, toItem, type CompareModeId, type MatchStrategy } from "./strategies";
 import { normalize, type NormalizeOptions } from "./text";
 import {
   STATUS_ORDER,
@@ -16,9 +16,14 @@ import {
 const MAX_PAIRS = 1_000_000;
 /** At or below this share of differing pixels, two text boxes look identical. */
 const IDENTICAL_PIXELS = 0.004;
+/**
+ * A pair can only reach the similarity threshold if the shorter text is at
+ * least (threshold − this) of the longer one's length.
+ */
+const LENGTH_RATIO_SLACK = 0.25;
 
 export interface CompareOptions extends NormalizeOptions {
-  mode: GroupMode;
+  mode: CompareModeId;
   /** Similarity threshold, 50–100. */
   threshold: number;
   ignoreNumbers: boolean;
@@ -55,10 +60,10 @@ export interface ComparisonResult {
 }
 
 /** Distance between box centres, relative to each image's size. */
-function distance(a: Box, b: Box, oldSize: Size, newSize: Size): number {
+function distance(a: Box, b: Box, beforeSize: Size, afterSize: Size): number {
   return Math.hypot(
-    (a.x0 + a.x1) / 2 / oldSize.width - (b.x0 + b.x1) / 2 / newSize.width,
-    (a.y0 + a.y1) / 2 / oldSize.height - (b.y0 + b.y1) / 2 / newSize.height,
+    (a.x0 + a.x1) / 2 / beforeSize.width - (b.x0 + b.x1) / 2 / afterSize.width,
+    (a.y0 + a.y1) / 2 / beforeSize.height - (b.y0 + b.y1) / 2 / afterSize.height,
   );
 }
 
@@ -86,7 +91,7 @@ function sortRows(rows: Row[]): Row[] {
   return rows.sort(
     (a, b) =>
       STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
-      (a.old ?? a.new)!.y0 - (b.old ?? b.new)!.y0,
+      (a.before ?? a.after)!.y0 - (b.before ?? b.after)!.y0,
   );
 }
 
@@ -97,45 +102,48 @@ function sortRows(rows: Row[]): Row[] {
  * of being reported as changed.
  */
 export function matchItems(
-  oldItems: TextItem[],
-  newItems: TextItem[],
+  beforeItems: TextItem[],
+  afterItems: TextItem[],
   sizes: PerSide<Size>,
   options: NormalizeOptions & { threshold: number },
   strategy: MatchStrategy,
 ): Row[] {
   const rows: Row[] = [];
-  const oldUsed = new Set<number>();
-  const newUsed = new Set<number>();
-  const oldNorm = oldItems.map((x) => normalize(x.text, options));
-  const newNorm = newItems.map((x) => normalize(x.text, options));
+  const beforeUsed = new Set<number>();
+  const afterUsed = new Set<number>();
+  const beforeTexts = beforeItems.map((item) => normalize(item.text, options));
+  const afterTexts = afterItems.map((item) => normalize(item.text, options));
   const threshold = strategy.usesThreshold ? options.threshold : 1;
-  const candidates: { i: number; j: number; score: number; d: number }[] = [];
+  const candidates: { i: number; j: number; score: number; distance: number }[] = [];
 
-  for (let i = 0; i < oldItems.length; i++)
-    for (let j = 0; j < newItems.length; j++) {
-      const a = oldNorm[i];
-      const b = newNorm[j];
-      const max = Math.max(a.length, b.length);
-      if (!max || Math.min(a.length, b.length) / max < threshold - 0.25) continue;
-      const score = strategy.score(a, b, threshold);
+  for (let i = 0; i < beforeItems.length; i++)
+    for (let j = 0; j < afterItems.length; j++) {
+      const beforeText = beforeTexts[i];
+      const afterText = afterTexts[j];
+      const longest = Math.max(beforeText.length, afterText.length);
+      const shortest = Math.min(beforeText.length, afterText.length);
+      // Lengths this different cannot reach the threshold: skip the edit distance.
+      if (!longest || shortest / longest < threshold - LENGTH_RATIO_SLACK) continue;
+      const score = strategy.score(beforeText, afterText, threshold);
       if (score !== null)
         candidates.push({
           i,
           j,
           score,
-          d: distance(oldItems[i], newItems[j], sizes.old, sizes.new),
+          distance: distance(beforeItems[i], afterItems[j], sizes.before, sizes.after),
         });
     }
-  candidates.sort((a, b) => b.score - a.score || a.d - b.d || a.i - b.i || a.j - b.j);
-  for (const c of candidates) {
-    if (oldUsed.has(c.i) || newUsed.has(c.j)) continue;
-    oldUsed.add(c.i);
-    newUsed.add(c.j);
+  candidates.sort((a, b) => b.score - a.score || a.distance - b.distance || a.i - b.i || a.j - b.j);
+  // Greedy: best-scoring, then nearest pairs claim their items first.
+  for (const candidate of candidates) {
+    if (beforeUsed.has(candidate.i) || afterUsed.has(candidate.j)) continue;
+    beforeUsed.add(candidate.i);
+    afterUsed.add(candidate.j);
     rows.push({
-      old: oldItems[c.i],
-      new: newItems[c.j],
-      status: c.score === 1 ? "same" : "changed",
-      score: c.score,
+      before: beforeItems[candidate.i],
+      after: afterItems[candidate.j],
+      status: candidate.score === 1 ? "same" : "changed",
+      score: candidate.score,
       regrouped: false,
     });
   }
@@ -146,14 +154,14 @@ export function matchItems(
     // pieces that sit on the same line, within the span of an unmatched item
     // on the other side, and compare the merged text properly. A difference
     // inside the merged text is still reported as Changed, never hidden.
-    const regroup = (fromOld: boolean) => {
-      const items = fromOld ? oldItems : newItems;
-      const other = fromOld ? newItems : oldItems;
-      const norms = fromOld ? oldNorm : newNorm;
-      const used = fromOld ? oldUsed : newUsed;
-      const otherUsed = fromOld ? newUsed : oldUsed;
-      const size = fromOld ? sizes.old : sizes.new;
-      const otherSize = fromOld ? sizes.new : sizes.old;
+    const regroup = (fromBefore: boolean) => {
+      const items = fromBefore ? beforeItems : afterItems;
+      const other = fromBefore ? afterItems : beforeItems;
+      const texts = fromBefore ? beforeTexts : afterTexts;
+      const used = fromBefore ? beforeUsed : afterUsed;
+      const otherUsed = fromBefore ? afterUsed : beforeUsed;
+      const size = fromBefore ? sizes.before : sizes.after;
+      const otherSize = fromBefore ? sizes.after : sizes.before;
       for (let i = 0; i < items.length; i++) {
         if (used.has(i)) continue;
         const pieces = other
@@ -165,13 +173,13 @@ export function matchItems(
           pieces.flatMap(({ item }) => item.words),
           pieces.map(({ item }) => item.id).join("+"),
         );
-        const score = strategy.score(norms[i], normalize(merged.text, options), threshold);
+        const score = strategy.score(texts[i], normalize(merged.text, options), threshold);
         if (score === null) continue;
         used.add(i);
         for (const { j } of pieces) otherUsed.add(j);
         rows.push({
-          old: fromOld ? items[i] : merged,
-          new: fromOld ? merged : items[i],
+          before: fromBefore ? items[i] : merged,
+          after: fromBefore ? merged : items[i],
           status: score === 1 ? "same" : "changed",
           score,
           regrouped: true,
@@ -181,11 +189,12 @@ export function matchItems(
     regroup(true);
     regroup(false);
   }
-  oldItems.forEach((item, i) => {
-    if (!oldUsed.has(i)) rows.push({ old: item, new: null, status: "removed", score: null });
+  beforeItems.forEach((item, i) => {
+    if (!beforeUsed.has(i))
+      rows.push({ before: item, after: null, status: "removed", score: null });
   });
-  newItems.forEach((item, i) => {
-    if (!newUsed.has(i)) rows.push({ old: null, new: item, status: "added", score: null });
+  afterItems.forEach((item, i) => {
+    if (!afterUsed.has(i)) rows.push({ before: null, after: item, status: "added", score: null });
   });
   return sortRows(rows);
 }
@@ -198,8 +207,8 @@ export function matchItems(
 export function verifyRows(rows: Row[], delta: PixelDelta): { rows: Row[]; verified: number } {
   let verified = 0;
   const out = rows.map((row) => {
-    if (row.status !== "changed" || !row.old || !row.new) return row;
-    const value = delta(row.old, row.new);
+    if (row.status !== "changed" || !row.before || !row.after) return row;
+    const value = delta(row.before, row.after);
     if (value === null || value > IDENTICAL_PIXELS) return row;
     verified++;
     return { ...row, status: "same" as const, pixelVerified: true };
@@ -216,14 +225,14 @@ export function compareText(input: ComparisonInput): ComparisonResult {
   const { lines, sizes, options, ignoreRegions = [], pixelDelta } = input;
   const mode = COMPARE_MODES[options.mode];
   let ignored = 0;
-  const keep = (side: "old" | "new") => (item: TextItem) => {
+  const keep = (side: "before" | "after") => (item: TextItem) => {
     const inside = insideAnyRegion(item, sizes[side], ignoreRegions);
     if (inside) ignored++;
     return !inside;
   };
-  const before = mode.grouping.group(lines.old, "old").filter(keep("old"));
-  const after = mode.grouping.group(lines.new, "new").filter(keep("new"));
-  const empty = !lines.old.length || !lines.new.length;
+  const before = mode.grouping.group(lines.before, "before").filter(keep("before"));
+  const after = mode.grouping.group(lines.after, "after").filter(keep("after"));
+  const empty = !lines.before.length || !lines.after.length;
   if (before.length * after.length > MAX_PAIRS)
     return { rows: [], verified: 0, ignored, tooMany: true, empty };
   const rows = matchItems(
@@ -238,7 +247,7 @@ export function compareText(input: ComparisonInput): ComparisonResult {
 }
 
 export function rowKey(row: Row | null): string {
-  return row ? `${row.old?.id ?? "-"}:${row.new?.id ?? "-"}` : "";
+  return row ? `${row.before?.id ?? "-"}:${row.after?.id ?? "-"}` : "";
 }
 
 /**
@@ -248,11 +257,11 @@ export function rowKey(row: Row | null): string {
 export function reviewKey(row: Row): string {
   const part = (item: TextItem | null) =>
     item ? `${item.text}@${Math.round(item.x0 / 8)},${Math.round(item.y0 / 8)}` : "";
-  return `${row.status}|${part(row.old)}|${part(row.new)}`;
+  return `${row.status}|${part(row.before)}|${part(row.after)}`;
 }
 
 export function matchType(row: Row): string {
-  if (!row.old || !row.new) return "Unmatched";
+  if (!row.before || !row.after) return "Unmatched";
   if (row.pixelVerified) return "Pixel-identical";
   return row.regrouped ? "Regrouped" : row.score === 1 ? "Exact" : "Fuzzy";
 }

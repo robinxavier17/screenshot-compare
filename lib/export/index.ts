@@ -64,7 +64,7 @@ export const markdownExporter: Exporter = {
       "| --- | --- | --- | --- | --- |",
       ...ctx.rows.map(
         (r) =>
-          `| ${STATUS_LABEL[r.status]}${r.regrouped ? " (regrouped)" : ""} | ${escape(r.old?.text)} | ${escape(r.new?.text)} | ${percent(r) || "—"} | ${review(ctx, r) || "—"} |`,
+          `| ${STATUS_LABEL[r.status]}${r.regrouped ? " (regrouped)" : ""} | ${escape(r.before?.text)} | ${escape(r.after?.text)} | ${percent(r) || "—"} | ${review(ctx, r) || "—"} |`,
       ),
     ].join("\n");
   },
@@ -96,13 +96,13 @@ export const csvExporter: Exporter = {
       ],
       ...ctx.rows.map((r) => [
         STATUS_LABEL[r.status],
-        r.old?.text,
-        r.new?.text,
+        r.before?.text,
+        r.after?.text,
         percent(r),
         matchType(r),
         review(ctx, r),
-        box(r.old),
-        box(r.new),
+        box(r.before),
+        box(r.after),
       ]),
     ]
       .map((row) => row.map(cell).join(","))
@@ -131,16 +131,16 @@ export const jsonExporter: Exporter = {
     return JSON.stringify(
       {
         generatedAt: (ctx.generatedAt ?? new Date()).toISOString(),
-        before: ctx.names.old,
-        after: ctx.names.new,
+        before: ctx.names.before,
+        after: ctx.names.after,
         summary: ctx.summary,
         changes: ctx.rows.map((r) => ({
           status: r.status,
           match: matchType(r),
           similarity: r.score,
           review: ctx.reviews[reviewKey(r)] ?? null,
-          before: item(r.old),
-          after: item(r.new),
+          before: item(r.before),
+          after: item(r.after),
         })),
       },
       null,
@@ -158,11 +158,11 @@ const html = (value: string) =>
 function diffHtml(row: Row, side: Side): string {
   const item = row[side];
   if (!item) return '<span class="none">No matching text</span>';
-  if (row.status !== "changed" || !row.old || !row.new) return html(item.text);
-  return wordDiff(row.old.text, row.new.text)
-    [side === "old" ? "left" : "right"].map((p) =>
+  if (row.status !== "changed" || !row.before || !row.after) return html(item.text);
+  return wordDiff(row.before.text, row.after.text)
+    [side === "before" ? "left" : "right"].map((p) =>
       p.changed
-        ? `<${side === "old" ? "del" : "ins"}>${html(p.text)}</${side === "old" ? "del" : "ins"}>`
+        ? `<${side === "before" ? "del" : "ins"}>${html(p.text)}</${side === "before" ? "del" : "ins"}>`
         : html(p.text),
     )
     .join(" ");
@@ -179,7 +179,7 @@ export const htmlExporter: Exporter = {
     const crop = (row: Row, side: Side) => {
       const item = row[side];
       const url = item && ctx.crop?.(side, item);
-      return url ? `<img src="${url}" alt="${side === "old" ? "Before" : "After"} crop">` : "";
+      return url ? `<img src="${url}" alt="${side === "before" ? "Before" : "After"} crop">` : "";
     };
     const changes = ctx.rows
       .map((r) => {
@@ -187,8 +187,8 @@ export const htmlExporter: Exporter = {
         return `<article class="change ${r.status}">
   <header><span class="badge">${STATUS_LABEL[r.status]}</span><span class="meta">${html(matchType(r))}${r.score !== null ? ` · ${Math.round(r.score * 100)}% similar` : ""}</span>${state ? `<span class="review ${state}">${REVIEW_LABEL[state]}</span>` : ""}</header>
   <div class="sides">
-    <div><h3>Before</h3><p>${diffHtml(r, "old")}</p>${crop(r, "old")}</div>
-    <div><h3>After</h3><p>${diffHtml(r, "new")}</p>${crop(r, "new")}</div>
+    <div><h3>Before</h3><p>${diffHtml(r, "before")}</p>${crop(r, "before")}</div>
+    <div><h3>After</h3><p>${diffHtml(r, "after")}</p>${crop(r, "after")}</div>
   </div>
 </article>`;
       })
@@ -198,7 +198,7 @@ export const htmlExporter: Exporter = {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Screen Compare report – ${html(ctx.names.old)} vs ${html(ctx.names.new)}</title>
+<title>Screenshot Compare report – ${html(ctx.names.before)} vs ${html(ctx.names.after)}</title>
 <style>
 body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#131820;background:#f4f6f9}
 main{max-width:1100px;margin:auto;padding:32px 20px}
@@ -216,8 +216,8 @@ del{color:#be2a35;background:#be2a3520;text-decoration:line-through}ins{color:#1
 </style>
 </head>
 <body><main>
-<h1>Screen Compare report</h1>
-<div class="facts"><span>Before <b>${html(ctx.names.old)}</b></span><span>After <b>${html(ctx.names.new)}</b></span><span><b>${html(ctx.summary.matched)}</b></span>${ctx.summary.pixelChange ? `<span><b>${html(ctx.summary.pixelChange)}</b></span>` : ""}<span><b>${ctx.rows.length}</b> change${ctx.rows.length === 1 ? "" : "s"}</span>${ctx.summary.ignoredRegions ? `<span><b>${ctx.summary.ignoredRegions}</b> ignored region${ctx.summary.ignoredRegions === 1 ? "" : "s"}</span>` : ""}<span>Generated ${html(date)}</span></div>
+<h1>Screenshot Compare report</h1>
+<div class="facts"><span>Before <b>${html(ctx.names.before)}</b></span><span>After <b>${html(ctx.names.after)}</b></span><span><b>${html(ctx.summary.matched)}</b></span>${ctx.summary.pixelChange ? `<span><b>${html(ctx.summary.pixelChange)}</b></span>` : ""}<span><b>${ctx.rows.length}</b> change${ctx.rows.length === 1 ? "" : "s"}</span>${ctx.summary.ignoredRegions ? `<span><b>${ctx.summary.ignoredRegions}</b> ignored region${ctx.summary.ignoredRegions === 1 ? "" : "s"}</span>` : ""}<span>Generated ${html(date)}</span></div>
 ${changes || "<p>No differences found.</p>"}
 </main></body></html>`;
   },

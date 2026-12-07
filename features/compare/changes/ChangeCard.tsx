@@ -31,7 +31,7 @@ export const ChangeCard = memo(function ChangeCard({
   const { select, hover, setReview } = useCompareStore.getState();
   const key = rowKey(row);
   const confidence = Math.min(
-    ...[row.old, row.new].filter(Boolean).map((i) => i!.confidence ?? 100),
+    ...[row.before, row.after].filter(Boolean).map((i) => i!.confidence ?? 100),
   );
   const toggle = (state: ReviewState) => setReview(row, review === state ? null : state);
 
@@ -58,11 +58,11 @@ export const ChangeCard = memo(function ChangeCard({
           type="button"
           className="inline-flex items-center gap-1.5 font-semibold text-[var(--c)] before:size-[7px] before:rounded-full before:bg-[var(--c)]"
           data-index={index}
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={(event) => {
+            event.stopPropagation();
             select(key);
           }}
-          aria-label={`${STATUS_LABEL[row.status]}: ${row.old?.text ?? ""} ${row.new ? `to ${row.new.text}` : ""}`}
+          aria-label={`${STATUS_LABEL[row.status]}: ${row.before?.text ?? ""} ${row.after ? `to ${row.after.text}` : ""}`}
         >
           {STATUS_LABEL[row.status]}
         </button>
@@ -83,11 +83,11 @@ export const ChangeCard = memo(function ChangeCard({
       <div className="mt-1.5 grid grid-cols-[42px_minmax(0,1fr)] gap-x-2 gap-y-0.5 leading-snug">
         <span className="pt-px text-[10.5px] font-bold tracking-wider text-muted">BEFORE</span>
         <span className="break-words">
-          <DiffText row={row} side="old" />
+          <DiffText row={row} side="before" />
         </span>
         <span className="pt-px text-[10.5px] font-bold tracking-wider text-accent">AFTER</span>
         <span className="break-words">
-          <DiffText row={row} side="new" />
+          <DiffText row={row} side="after" />
         </span>
       </div>
       {confidence < LOW_CONFIDENCE && (
@@ -101,8 +101,8 @@ export const ChangeCard = memo(function ChangeCard({
             type="button"
             className="btn btn-sm min-h-7 text-xs"
             aria-pressed={review === "expected"}
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={(event) => {
+              event.stopPropagation();
               toggle("expected");
             }}
             title="Mark as an intended change (E)"
@@ -113,8 +113,8 @@ export const ChangeCard = memo(function ChangeCard({
             type="button"
             className="btn btn-sm min-h-7 text-xs aria-pressed:border-removed/50! aria-pressed:bg-removed/10! aria-pressed:text-removed!"
             aria-pressed={review === "bug"}
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={(event) => {
+              event.stopPropagation();
               toggle("bug");
             }}
             title="Mark as a bug (B)"

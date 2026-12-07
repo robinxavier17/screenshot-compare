@@ -4,7 +4,7 @@
  * synthetic page of UI labels (most pairs are clearly different).
  */
 import { matchItems } from "../lib/core/pipeline";
-import { matching } from "../lib/core/strategies";
+import { MATCH_STRATEGIES } from "../lib/core/strategies";
 import type { TextItem } from "../lib/core/types";
 
 const vocabulary =
@@ -50,7 +50,7 @@ function fullSimilarity(a: string, b: string) {
   return 1 - prev[b.length] / Math.max(a.length, b.length);
 }
 const fullStrategy = {
-  ...matching.fuzzy,
+  ...MATCH_STRATEGIES.fuzzy,
   score: (a: string, b: string, t: number) => {
     const s = fullSimilarity(a, b);
     return s >= t ? s : null;
@@ -60,21 +60,21 @@ const fullStrategy = {
 const size = { width: 1000, height: 20000 };
 const options = { ignoreCase: true, ignorePunctuation: true, threshold: 0.75 };
 for (const n of [300, 800]) {
-  const before = items("old", n);
-  const after = items("new", n);
-  const time = (strategy: typeof matching.fuzzy) => {
+  const before = items("before", n);
+  const after = items("after", n);
+  const time = (strategy: typeof MATCH_STRATEGIES.fuzzy) => {
     const runs: number[] = [];
     let rows = 0;
     for (let r = 0; r < 5; r++) {
       const t = performance.now();
-      rows = matchItems(before, after, { old: size, new: size }, options, strategy).length;
+      rows = matchItems(before, after, { before: size, after: size }, options, strategy).length;
       runs.push(performance.now() - t);
     }
     runs.sort((a, b) => a - b);
     return { ms: runs[2], rows };
   };
   const full = time(fullStrategy);
-  const banded = time(matching.fuzzy);
+  const banded = time(MATCH_STRATEGIES.fuzzy);
   console.log(
     `${n}×${n} items: full ${full.ms.toFixed(0)} ms, banded ${banded.ms.toFixed(0)} ms (${(full.ms / banded.ms).toFixed(1)}× faster), same result: ${full.rows === banded.rows}`,
   );

@@ -30,7 +30,7 @@ export function FileSlot({ side }: { side: Side }) {
       )}
       <span className="min-w-0 leading-tight">
         <span
-          className={`block text-[10.5px] font-bold tracking-wider ${side === "new" ? "text-accent" : "text-muted"}`}
+          className={`block text-[10.5px] font-bold tracking-wider ${side === "after" ? "text-accent" : "text-muted"}`}
         >
           {SIDE_NAME[side].toUpperCase()}
         </span>

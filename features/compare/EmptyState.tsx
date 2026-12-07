@@ -39,7 +39,7 @@ function DropZone({ side }: { side: Side }) {
         </span>
       )}
       <span
-        className={`text-[11px] font-bold tracking-wider ${side === "new" ? "text-accent" : "text-muted"}`}
+        className={`text-[11px] font-bold tracking-wider ${side === "after" ? "text-accent" : "text-muted"}`}
       >
         {SIDE_NAME[side].toUpperCase()}
       </span>
@@ -48,7 +48,7 @@ function DropZone({ side }: { side: Side }) {
           ? "Loading…"
           : image
             ? image.name
-            : side === "old"
+            : side === "before"
               ? "Original screenshot"
               : "Updated screenshot"}
       </strong>
@@ -75,8 +75,8 @@ export function EmptyState() {
           Nothing is uploaded: it all runs in your browser.
         </p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          <DropZone side="old" />
-          <DropZone side="new" />
+          <DropZone side="before" />
+          <DropZone side="after" />
         </div>
         <div className="mt-5 flex justify-center">
           <button type="button" className="btn btn-primary" onClick={() => void loadExample()}>

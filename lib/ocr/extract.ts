@@ -1,6 +1,14 @@
 import type { Box, OcrLine, Word } from "../core/types";
 
 /** The subset of Tesseract's block output that we read. */
+/** Words with a smaller share of letters and digits are usually OCR noise. */
+const MIN_ALPHANUMERIC_SHARE = 0.5;
+/** Words below this confidence (0–100) are dropped. */
+const MIN_CONFIDENCE = 30;
+/** Short words need more confidence: stray marks often read as one or two letters. */
+const MIN_SHORT_WORD_CONFIDENCE = 60;
+const SHORT_WORD_LENGTH = 2;
+
 export interface TesseractBlocks {
   blocks?:
     | {
@@ -26,24 +34,24 @@ export function extractLines(data: TesseractBlocks, scale: number): OcrLine[] {
         const words: Word[] = [];
         for (const word of line.words ?? []) {
           const text = (word.text ?? "").trim();
-          const alnum = (text.match(/[\p{L}\p{N}]/gu) ?? []).length;
+          const alphanumeric = (text.match(/[\p{L}\p{N}]/gu) ?? []).length;
           const confidence = word.confidence ?? 0;
-          const b = word.bbox;
+          const box = word.bbox;
           if (
             !text ||
-            !b ||
-            alnum / [...text].length < 0.5 ||
-            confidence < 30 ||
-            (confidence < 60 && alnum <= 2)
+            !box ||
+            alphanumeric / [...text].length < MIN_ALPHANUMERIC_SHARE ||
+            confidence < MIN_CONFIDENCE ||
+            (confidence < MIN_SHORT_WORD_CONFIDENCE && alphanumeric <= SHORT_WORD_LENGTH)
           )
             continue;
           words.push({
             text,
             confidence,
-            x0: b.x0 / scale,
-            y0: b.y0 / scale,
-            x1: b.x1 / scale,
-            y1: b.y1 / scale,
+            x0: box.x0 / scale,
+            y0: box.y0 / scale,
+            x1: box.x1 / scale,
+            y1: box.y1 / scale,
           });
         }
         if (words.length) lines.push(words);

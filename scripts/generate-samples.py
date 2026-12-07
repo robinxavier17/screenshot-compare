@@ -159,6 +159,6 @@ def draw_page(after: bool) -> Image.Image:
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    draw_page(False).save(OUT / "old.png", optimize=True)
-    draw_page(True).save(OUT / "new.png", optimize=True)
-    print(f"Wrote {OUT / 'old.png'} and {OUT / 'new.png'}")
+    draw_page(False).save(OUT / "before.png", optimize=True)
+    draw_page(True).save(OUT / "after.png", optimize=True)
+    print(f"Wrote {OUT / 'before.png'} and {OUT / 'after.png'}")

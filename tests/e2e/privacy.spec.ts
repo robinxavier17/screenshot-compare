@@ -16,8 +16,8 @@ test("screenshots and results never leave the browser", async ({ page, context, 
   await page.getByRole("button", { name: "Try it with example screenshots" }).click();
   await expect(page.getByTestId("status")).toContainText(/differences? found/);
   await page
-    .getByTestId("old-file")
-    .setInputFiles(path.join(__dirname, "..", "..", "public", "samples", "new.png"));
+    .getByTestId("before-file")
+    .setInputFiles(path.join(__dirname, "..", "..", "public", "samples", "after.png"));
   await expect(page.getByTestId("status")).toContainText(/differences? found|No text differences/);
 
   for (const name of [

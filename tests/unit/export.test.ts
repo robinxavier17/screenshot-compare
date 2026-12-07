@@ -13,19 +13,19 @@ import { item } from "./helpers";
 
 function context(): ExportContext {
   const rows: Row[] = [
-    { old: item("o0", "Postal address"), new: null, status: "removed", score: null },
+    { before: item("o0", "Postal address"), after: null, status: "removed", score: null },
     {
-      old: item("o1", "Copyright 2019", 700, 1600),
-      new: item("n1", "Copyright 2026", 800, 6000),
+      before: item("o1", "Copyright 2019", 700, 1600),
+      after: item("n1", "Copyright 2026", 800, 6000),
       status: "changed",
       score: 0.9,
     },
-    { old: null, new: item("n2", "Phone number"), status: "added", score: null },
+    { before: null, after: item("n2", "Phone number"), status: "added", score: null },
   ];
   return {
     rows,
     reviews: { [reviewKey(rows[1])]: "expected", [reviewKey(rows[0])]: "bug" },
-    names: { old: "before.png", new: "after <v2>.png" },
+    names: { before: "before.png", after: "after <v2>.png" },
     summary: { matched: "75% matched", pixelChange: "1.4% of pixels changed", ignoredRegions: 1 },
     crop: (side) => `data:image/png;base64,${side}`,
     generatedAt: new Date("2026-12-06T10:00:00Z"),
@@ -34,15 +34,19 @@ function context(): ExportContext {
 
 describe("exporter registry", () => {
   it("has unique ids and a description for every format", () => {
-    expect(new Set(EXPORTERS.map((e) => e.id)).size).toBe(EXPORTERS.length);
-    expect(EXPORTERS.every((e) => e.label && e.description && e.extension && e.mime)).toBe(true);
+    expect(new Set(EXPORTERS.map((exporter) => exporter.id)).size).toBe(EXPORTERS.length);
+    expect(
+      EXPORTERS.every(
+        (exporter) => exporter.label && exporter.description && exporter.extension && exporter.mime,
+      ),
+    ).toBe(true);
   });
 });
 
 describe("markdown", () => {
   it("escapes HTML and table syntax and includes reviews", () => {
     const ctx = context();
-    ctx.rows[2].new!.text = '<img src=x onerror="alert(1)"> | &';
+    ctx.rows[2].after!.text = '<img src=x onerror="alert(1)"> | &';
     const md = markdownExporter.build(ctx);
     expect(md).toContain("| Removed | Postal address | — | — | Bug |");
     expect(md).toContain("| Changed | Copyright 2019 | Copyright 2026 | 90% | Expected |");
@@ -55,8 +59,8 @@ describe("markdown", () => {
 describe("csv", () => {
   it("quotes cells, guards formulas and includes positions and reviews", () => {
     const ctx = context();
-    ctx.rows[0].old!.text = '=HYPERLINK("x")';
-    ctx.rows[2].new!.text = 'Say "hi", then go';
+    ctx.rows[0].before!.text = '=HYPERLINK("x")';
+    ctx.rows[2].after!.text = 'Say "hi", then go';
     const lines = csvExporter.build(ctx).split("\r\n");
     expect(lines).toHaveLength(4);
     expect(lines[0]).toBe(
@@ -87,13 +91,15 @@ describe("json", () => {
 describe("html report", () => {
   it("is self-contained, escapes text and embeds crops and the word diff", () => {
     const ctx = context();
-    ctx.rows[0].old!.text = "<script>alert(1)</script>";
+    ctx.rows[0].before!.text = "<script>alert(1)</script>";
     const page = htmlExporter.build(ctx);
     expect(page.startsWith("<!doctype html>")).toBe(true);
     expect(page).not.toMatch(/<script>alert/);
     expect(page).toContain("&lt;script&gt;");
+    // A removed row has nothing on the After side.
+    expect(page).toContain("No matching text");
     expect(page).toContain("after &lt;v2&gt;.png");
-    expect(page).toContain('src="data:image/png;base64,old"');
+    expect(page).toContain('src="data:image/png;base64,before"');
     expect(page).toContain("<del>2019</del>");
     expect(page).toContain("<ins>2026</ins>");
     expect(page).toContain('class="review expected">Expected');

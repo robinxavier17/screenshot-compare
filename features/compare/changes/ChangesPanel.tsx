@@ -85,7 +85,7 @@ export function ChangesPanel({
                   row={row}
                   index={virtual.index}
                   selected={key === selectedKey}
-                  hovered={[row.old?.id, row.new?.id].some((id) => id && hoveredIds.has(id))}
+                  hovered={[row.before?.id, row.after?.id].some((id) => id && hoveredIds.has(id))}
                   review={reviews[reviewKey(row)]}
                 />
               </div>

@@ -1,4 +1,4 @@
-export type Side = "old" | "new";
+export type Side = "before" | "after";
 export type Status = "same" | "changed" | "removed" | "added";
 export type ViewMode = "side" | "stacked" | "swipe" | "blend";
 
@@ -45,8 +45,8 @@ export interface TextItem extends Box {
 }
 
 export interface Row {
-  old: TextItem | null;
-  new: TextItem | null;
+  before: TextItem | null;
+  after: TextItem | null;
   status: Status;
   score: number | null;
   regrouped?: boolean;
@@ -67,10 +67,10 @@ export interface Region {
 
 export type PerSide<T> = Record<Side, T>;
 
-export const SIDES: readonly Side[] = ["old", "new"];
+export const SIDES: readonly Side[] = ["before", "after"];
 export const STATUSES: readonly Status[] = ["changed", "removed", "added", "same"];
 
-export const SIDE_NAME: Record<Side, string> = { old: "Before", new: "After" };
+export const SIDE_NAME: Record<Side, string> = { before: "Before", after: "After" };
 
 export const STATUS_LABEL: Record<Status, string> = {
   same: "Same",

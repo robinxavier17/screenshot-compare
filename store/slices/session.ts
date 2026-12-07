@@ -1,6 +1,6 @@
 import { DEFAULT_OPTIONS } from "@/lib/core/pipeline";
 import { SIDES, SIDE_NAME, isOverlayView, preferredLayout, type PerSide } from "@/lib/core/types";
-import { computeHeat } from "@/lib/image/heat";
+import { computePixelChanges } from "@/lib/image/pixel-changes";
 import { loadImage, releaseImage, type LoadedImage } from "@/lib/image/load";
 import { languageByCode, type OcrProvider } from "@/lib/ocr/provider";
 import { TesseractProvider } from "@/lib/ocr/tesseract";
@@ -8,28 +8,30 @@ import type { CompareStore, DataOf, Phase, SessionSlice, Slice } from "../types"
 import { initialReview } from "./review";
 import { initialView } from "./view";
 
-const NO_PROGRESS: PerSide<number | null> = { old: null, new: null };
+const NO_PROGRESS: PerSide<number | null> = { before: null, after: null };
 
 /** Data that resets with a new comparison. The OCR language is kept. */
 const initialSession: Omit<DataOf<SessionSlice>, "language"> = {
-  images: { old: null, new: null },
-  pending: { old: false, new: false },
-  errors: { old: null, new: null },
+  images: { before: null, after: null },
+  pending: { before: false, after: false },
+  errors: { before: null, after: null },
   ocr: {},
   phase: "idle" as Phase,
   message: "",
   progress: NO_PROGRESS,
   options: DEFAULT_OPTIONS,
   regions: [],
-  heat: null,
+  pixelChanges: null,
 };
 
 /** Cache key for OCR results: the same image read in another language is a new read. */
 export const ocrKey = (image: LoadedImage, language: string) => `${image.id}:${language}`;
 
 /** Identifies the inputs of a pixel diff, or "" when a screenshot is missing. */
-const heatKey = ({ images, regions }: CompareStore) =>
-  images.old && images.new ? `${images.old.id}:${images.new.id}:${JSON.stringify(regions)}` : "";
+const pixelChangesKey = ({ images, regions }: CompareStore) =>
+  images.before && images.after
+    ? `${images.before.id}:${images.after.id}:${JSON.stringify(regions)}`
+    : "";
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const perSide = <T>(sides: readonly string[], value: T) =>
@@ -41,11 +43,11 @@ const perSide = <T>(sides: readonly string[], value: T) =>
  * `revision` does the same per side for image loads.
  */
 let generation = 0;
-const revision: PerSide<number> = { old: 0, new: 0 };
+const revision: PerSide<number> = { before: 0, after: 0 };
 const invalidateAll = () => {
   ++generation;
-  revision.old++;
-  revision.new++;
+  revision.before++;
+  revision.after++;
 };
 
 let provider: OcrProvider | null = null;
@@ -54,14 +56,14 @@ export const nextRegionId = () => `region-${++regionId}`;
 
 export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
   /** Recomputes the pixel diff in the background unless it is already current. */
-  const refreshHeat = () => {
+  const refreshPixelChanges = () => {
     const state = get();
     const { images, regions } = state;
-    const key = heatKey(state);
-    if (!key || state.heat?.key === key) return;
-    computeHeat(images.old!, images.new!, regions)
+    const key = pixelChangesKey(state);
+    if (!key || state.pixelChanges?.key === key) return;
+    computePixelChanges(images.before!, images.after!, regions)
       .then((layer) => {
-        if (heatKey(get()) === key) set({ heat: { key, layer } });
+        if (pixelChangesKey(get()) === key) set({ pixelChanges: { key, layer } });
       })
       // The pixel layer is optional; text comparison works without it.
       .catch(() => undefined);
@@ -105,7 +107,7 @@ export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
         errors: { ...s.errors, ...perSide(sides, null) },
         progress: NO_PROGRESS,
         selectedKey: "",
-        heat: null,
+        pixelChanges: null,
       }));
 
       const loaded = await readFiles(sides, files);
@@ -134,8 +136,8 @@ export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
         errors,
         pending,
         view:
-          !s.layoutChosen && !isOverlayView(s.view) && images.old && images.new
-            ? preferredLayout([images.old, images.new])
+          !s.layoutChosen && !isOverlayView(s.view) && images.before && images.after
+            ? preferredLayout([images.before, images.after])
             : s.view,
         zoom: s.linkedZoom ? s.zoom : { ...s.zoom, ...perSide(sides, 1) },
       }));
@@ -144,8 +146,8 @@ export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
 
       if (run !== generation) return;
       if (failure) set({ phase: "error", message: failure });
-      else if (images.old && images.new) {
-        refreshHeat();
+      else if (images.before && images.after) {
+        refreshPixelChanges();
         await get().compare();
       } else set({ phase: "idle", message: "Choose the other screenshot to start comparing." });
     },
@@ -157,11 +159,10 @@ export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
           SIDES.map(async (side) => {
             const response = await fetch(`${base}/samples/${side}.png`);
             if (!response.ok) throw new Error("The example screenshots are unavailable.");
-            const name = `example-${side === "old" ? "before" : "after"}.png`;
-            return new File([await response.blob()], name, { type: "image/png" });
+            return new File([await response.blob()], `example-${side}.png`, { type: "image/png" });
           }),
         );
-        await get().loadFiles({ old: before, new: after });
+        await get().loadFiles({ before, after });
       } catch (error) {
         set({ phase: "error", message: errorText(error) });
       }
@@ -171,11 +172,11 @@ export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
       const run = ++generation;
       const stale = () => run !== generation;
       const { images, language, ocr, pending } = get();
-      if (pending.old || pending.new) {
+      if (pending.before || pending.after) {
         set({ phase: "error", message: "Wait for the screenshots to finish loading." });
         return;
       }
-      if (!images.old || !images.new) {
+      if (!images.before || !images.after) {
         set({ phase: "error", message: "Choose both screenshots to compare." });
         return;
       }
@@ -192,8 +193,8 @@ export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
           ? "Reading text…"
           : `Downloading the ${lang.label} model and reading text…`,
         progress: {
-          old: missing.includes("old") ? 0 : null,
-          new: missing.includes("new") ? 0 : null,
+          before: missing.includes("before") ? 0 : null,
+          after: missing.includes("after") ? 0 : null,
         },
       });
       provider ??= new TesseractProvider();
@@ -234,24 +235,24 @@ export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
 
     swap() {
       const { images, errors, zoom } = get();
-      if (!images.old && !images.new) {
+      if (!images.before && !images.after) {
         get().toast("Choose screenshots before swapping.", "error");
         return;
       }
       invalidateAll();
       set({
-        images: { old: images.new, new: images.old },
-        errors: { old: errors.new, new: errors.old },
-        pending: { old: false, new: false },
-        zoom: { old: zoom.new, new: zoom.old },
+        images: { before: images.after, after: images.before },
+        errors: { before: errors.after, after: errors.before },
+        pending: { before: false, after: false },
+        zoom: { before: zoom.after, after: zoom.before },
         progress: NO_PROGRESS,
         selectedKey: "",
-        heat: null,
+        pixelChanges: null,
         phase: "idle",
         message: "Swapped Before and After.",
       });
-      if (images.old && images.new) {
-        refreshHeat();
+      if (images.before && images.after) {
+        refreshPixelChanges();
         void get().compare();
       }
     },
@@ -259,8 +260,8 @@ export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
     reset() {
       invalidateAll();
       const { images } = get();
-      releaseImage(images.old);
-      releaseImage(images.new);
+      releaseImage(images.before);
+      releaseImage(images.after);
       set({ ...initialSession, ...initialReview, ...initialView });
     },
 
@@ -268,20 +269,20 @@ export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
 
     setLanguage(code) {
       set({ language: languageByCode(code).code });
-      if (get().images.old && get().images.new) void get().compare();
+      if (get().images.before && get().images.after) void get().compare();
     },
 
     addRegion(region) {
       set((s) => ({ regions: [...s.regions, region] }));
-      refreshHeat();
+      refreshPixelChanges();
     },
     removeRegion(id) {
       set((s) => ({ regions: s.regions.filter((r) => r.id !== id) }));
-      refreshHeat();
+      refreshPixelChanges();
     },
     clearRegions() {
       set({ regions: [] });
-      refreshHeat();
+      refreshPixelChanges();
     },
   };
 };

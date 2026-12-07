@@ -66,10 +66,10 @@ export function usePointerTools({ image, zoom, canvas, drawing, spaceDown }: Opt
         setDraft({ ...draft, end: toImage(event) });
         return;
       }
-      const p = pan.current;
-      if (!p || p.id !== event.pointerId) return;
-      event.currentTarget.scrollLeft = p.left - (event.clientX - p.x);
-      event.currentTarget.scrollTop = p.top - (event.clientY - p.y);
+      const start = pan.current;
+      if (!start || start.id !== event.pointerId) return;
+      event.currentTarget.scrollLeft = start.left - (event.clientX - start.x);
+      event.currentTarget.scrollTop = start.top - (event.clientY - start.y);
     },
     onPointerUp(event: PointerEvent<HTMLDivElement>) {
       if (draft && image) {

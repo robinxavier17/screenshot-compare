@@ -4,7 +4,7 @@ import { memo, useEffect, useRef } from "react";
 import { CloseIcon } from "@/components/ui/icons";
 import { rowKey } from "@/lib/core/pipeline";
 import type { Region } from "@/lib/core/types";
-import type { HeatLayer } from "@/lib/image/heat";
+import type { PixelChangeLayer } from "@/lib/image/pixel-changes";
 import type { OverlayBox } from "@/lib/view/overlay";
 import { useCompareStore } from "@/store/compare";
 import type { Draft } from "./usePointerTools";
@@ -123,25 +123,31 @@ export function RegionLayer({
 }
 
 /** The pixel-change tint, stretched over the screenshot. */
-export function HeatCanvas({ heat, visible }: { heat: HeatLayer; visible: boolean }) {
+export function PixelChangeCanvas({
+  layer,
+  visible,
+}: {
+  layer: PixelChangeLayer;
+  visible: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
-    el.width = heat.width;
-    el.height = heat.height;
+    el.width = layer.width;
+    el.height = layer.height;
     // Copy: ImageData needs a plain ArrayBuffer-backed array.
     el.getContext("2d")?.putImageData(
-      new ImageData(new Uint8ClampedArray(heat.tint), heat.width, heat.height),
+      new ImageData(new Uint8ClampedArray(layer.tint), layer.width, layer.height),
       0,
       0,
     );
-  }, [heat]);
+  }, [layer]);
   return (
     <canvas
       ref={canvas}
       aria-hidden="true"
-      data-testid="heat-layer"
+      data-testid="pixel-change-layer"
       hidden={!visible}
       className="pointer-events-none absolute inset-0 size-full opacity-90 [image-rendering:pixelated]"
     />

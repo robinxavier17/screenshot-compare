@@ -32,12 +32,12 @@ export function toItem(words: Word[], id: string): TextItem {
   let x1 = -Infinity;
   let y1 = -Infinity;
   let confidence = 0;
-  for (const w of words) {
-    x0 = Math.min(x0, w.x0);
-    y0 = Math.min(y0, w.y0);
-    x1 = Math.max(x1, w.x1);
-    y1 = Math.max(y1, w.y1);
-    confidence += w.confidence || 0;
+  for (const word of words) {
+    x0 = Math.min(x0, word.x0);
+    y0 = Math.min(y0, word.y0);
+    x1 = Math.max(x1, word.x1);
+    y1 = Math.max(y1, word.y1);
+    confidence += word.confidence || 0;
   }
   return {
     id,
@@ -75,14 +75,14 @@ function splitter(shouldSplit: (gap: number, wordHeight: number) => boolean): Gr
   };
 }
 
-export const grouping = {
+export const GROUPING_STRATEGIES = {
   /** Gaps wider than 0.85 × word height separate neighbouring buttons and labels. */
   elements: splitter((gap, height) => gap > 0.85 * height),
   lines: splitter(() => false),
   words: splitter(() => true),
 } satisfies Record<string, GroupingStrategy>;
 
-export const matching = {
+export const MATCH_STRATEGIES = {
   fuzzy: { score: similarityAtLeast, regroup: true, usesThreshold: true },
   exact: { score: (a, b) => (a === b ? 1 : null), regroup: false, usesThreshold: false },
 } satisfies Record<string, MatchStrategy>;
@@ -98,27 +98,27 @@ export const COMPARE_MODES = {
   elements: {
     label: "UI elements",
     description: "Buttons, labels and fields are compared separately",
-    grouping: grouping.elements,
-    matching: matching.fuzzy,
+    grouping: GROUPING_STRATEGIES.elements,
+    matching: MATCH_STRATEGIES.fuzzy,
   },
   lines: {
     label: "Whole lines",
     description: "Each line of text is one unit",
-    grouping: grouping.lines,
-    matching: matching.fuzzy,
+    grouping: GROUPING_STRATEGIES.lines,
+    matching: MATCH_STRATEGIES.fuzzy,
   },
   "exact-lines": {
     label: "Exact whole lines",
     description: "Lines must match exactly after normalising",
-    grouping: grouping.lines,
-    matching: matching.exact,
+    grouping: GROUPING_STRATEGIES.lines,
+    matching: MATCH_STRATEGIES.exact,
   },
   words: {
     label: "Single words",
     description: "Every word is compared on its own",
-    grouping: grouping.words,
-    matching: matching.fuzzy,
+    grouping: GROUPING_STRATEGIES.words,
+    matching: MATCH_STRATEGIES.fuzzy,
   },
 } satisfies Record<string, CompareMode>;
 
-export type GroupMode = keyof typeof COMPARE_MODES;
+export type CompareModeId = keyof typeof COMPARE_MODES;

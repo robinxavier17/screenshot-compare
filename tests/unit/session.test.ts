@@ -27,8 +27,8 @@ vi.mock("@/lib/ocr/tesseract", () => ({
     discard = discard;
   },
 }));
-vi.mock("@/lib/image/heat", () => ({
-  computeHeat: vi.fn(async () => ({
+vi.mock("@/lib/image/pixel-changes", () => ({
+  computePixelChanges: vi.fn(async () => ({
     ratio: 0.02,
     width: 1,
     height: 1,
@@ -50,16 +50,16 @@ describe("session slice", () => {
   afterEach(() => vi.useRealTimers());
 
   it("loads both screenshots, reads their text and becomes ready", async () => {
-    await store().loadFiles({ old: png("a.png"), new: png("b.png") });
+    await store().loadFiles({ before: png("a.png"), after: png("b.png") });
     const { images, phase, ocr, language } = store();
     expect(phase).toBe("ready");
-    expect(images.old?.name).toBe("a.png");
-    expect(ocr[ocrKey(images.new!, language)]).toEqual([line(`text of ${images.new!.id}`)]);
+    expect(images.before?.name).toBe("a.png");
+    expect(ocr[ocrKey(images.after!, language)]).toEqual([line(`text of ${images.after!.id}`)]);
     expect(read).toHaveBeenCalledTimes(2);
   });
 
   it("waits for the second screenshot before comparing", async () => {
-    await store().loadFiles({ old: png("a.png") });
+    await store().loadFiles({ before: png("a.png") });
     expect(store()).toMatchObject({
       phase: "idle",
       message: "Choose the other screenshot to start comparing.",
@@ -69,23 +69,23 @@ describe("session slice", () => {
 
   it("reports a file that cannot be loaded on its side", async () => {
     await store().loadFiles({
-      old: png("a.png"),
-      new: new File(["x"], "notes.txt", { type: "text/plain" }),
+      before: png("a.png"),
+      after: new File(["x"], "notes.txt", { type: "text/plain" }),
     });
     expect(store().phase).toBe("error");
-    expect(store().errors.new).toMatch(/Could not load the After screenshot: Not an image/);
-    expect(store().pending).toEqual({ old: false, new: false });
+    expect(store().errors.after).toMatch(/Could not load the After screenshot: Not an image/);
+    expect(store().pending).toEqual({ before: false, after: false });
   });
 
   it("re-uses cached OCR: comparing again reads nothing", async () => {
-    await store().loadFiles({ old: png("a.png"), new: png("b.png") });
+    await store().loadFiles({ before: png("a.png"), after: png("b.png") });
     await store().compare();
     expect(read).toHaveBeenCalledTimes(2);
   });
 
   it("an OCR failure is reported and the worker is discarded", async () => {
     read.mockRejectedValueOnce(new Error("worker crashed"));
-    await store().loadFiles({ old: png("a.png"), new: png("b.png") });
+    await store().loadFiles({ before: png("a.png"), after: png("b.png") });
     expect(store().phase).toBe("error");
     expect(store().message).toMatch(/Could not read the screenshots\. .*worker crashed/);
     expect(discard).toHaveBeenCalled();
@@ -97,25 +97,29 @@ describe("session slice", () => {
       (image) =>
         new Promise((resolve) => (finishSlowRun = () => resolve([line(`stale ${image.id}`)]))),
     );
-    const first = store().loadFiles({ old: png("a.png"), new: png("b.png") });
+    const first = store().loadFiles({ before: png("a.png"), after: png("b.png") });
     await vi.waitFor(() => expect(store().phase).toBe("reading"));
     store().reset();
     finishSlowRun();
     await first;
-    expect(store()).toMatchObject({ phase: "idle", ocr: {}, images: { old: null, new: null } });
+    expect(store()).toMatchObject({
+      phase: "idle",
+      ocr: {},
+      images: { before: null, after: null },
+    });
   });
 
   it("computes the pixel layer once both screenshots are in", async () => {
-    await store().loadFiles({ old: png("a.png"), new: png("b.png") });
-    await vi.waitFor(() => expect(store().heat?.layer.ratio).toBe(0.02));
+    await store().loadFiles({ before: png("a.png"), after: png("b.png") });
+    await vi.waitFor(() => expect(store().pixelChanges?.layer.ratio).toBe(0.02));
   });
 
   it("swap exchanges sides, zoom and keeps the OCR cache", async () => {
-    await store().loadFiles({ old: png("a.png"), new: png("b.png") });
-    store().setZoom("old", 2);
+    await store().loadFiles({ before: png("a.png"), after: png("b.png") });
+    store().setZoom("before", 2);
     store().swap();
-    expect(store().images.old?.name).toBe("b.png");
-    expect(store().zoom).toEqual({ old: 1, new: 2 });
+    expect(store().images.before?.name).toBe("b.png");
+    expect(store().zoom).toEqual({ before: 1, after: 2 });
     await vi.waitFor(() => expect(store().phase).toBe("ready"));
     expect(read).toHaveBeenCalledTimes(2);
   });
@@ -129,7 +133,7 @@ describe("session slice", () => {
   });
 
   it("compare while a screenshot is still loading is refused", async () => {
-    useCompareStore.setState({ pending: { old: true, new: false } });
+    useCompareStore.setState({ pending: { before: true, after: false } });
     await store().compare();
     expect(store().message).toBe("Wait for the screenshots to finish loading.");
   });

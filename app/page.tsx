@@ -1,5 +1,5 @@
-import { ScreenCompare } from "@/features/compare/ScreenCompare";
+import { ScreenshotCompare } from "@/features/compare/ScreenshotCompare";
 
 export default function Page() {
-  return <ScreenCompare />;
+  return <ScreenshotCompare />;
 }

@@ -10,7 +10,7 @@ import type {
   Status,
   ViewMode,
 } from "@/lib/core/types";
-import type { HeatLayer } from "@/lib/image/heat";
+import type { PixelChangeLayer } from "@/lib/image/pixel-changes";
 import type { LoadedImage } from "@/lib/image/load";
 
 /** The comparison job as a small state machine. */
@@ -45,7 +45,7 @@ export interface SessionSlice {
   options: CompareOptions;
   language: string;
   regions: Region[];
-  heat: { key: string; layer: HeatLayer } | null;
+  pixelChanges: { key: string; layer: PixelChangeLayer } | null;
 
   loadFiles(files: Partial<PerSide<File | null | undefined>>): Promise<void>;
   loadExample(): Promise<void>;
@@ -84,7 +84,7 @@ export interface ViewSlice {
   layoutChosen: boolean;
   /** Swipe position or Blend amount, 0–100. */
   mix: number;
-  showHeat: boolean;
+  showPixelChanges: boolean;
   tool: Tool;
   zoom: PerSide<number>;
   active: Side;
@@ -95,7 +95,7 @@ export interface ViewSlice {
 
   setView(view: ViewMode): void;
   setMix(mix: number): void;
-  setShowHeat(show: boolean): void;
+  setShowPixelChanges(show: boolean): void;
   setTool(tool: Tool): void;
   setZoom(side: Side, zoom: number): void;
   setActive(side: Side): void;

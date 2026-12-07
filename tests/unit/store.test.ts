@@ -11,8 +11,8 @@ describe("compare store", () => {
 
   it("records, toggles and clears review decisions by stable key", () => {
     const row: Row = {
-      old: item("o", "Total £9"),
-      new: item("n", "Total £12"),
+      before: item("o", "Total £9"),
+      after: item("n", "Total £12"),
       status: "changed",
       score: 0.8,
     };
@@ -25,21 +25,21 @@ describe("compare store", () => {
   });
 
   it("switching to a single-viewer mode makes After active and leaves a Before focus", () => {
-    store().setFocus("old");
+    store().setFocus("before");
     store().setView("swipe");
-    expect(store()).toMatchObject({ view: "swipe", active: "new", focus: null });
+    expect(store()).toMatchObject({ view: "swipe", active: "after", focus: null });
     store().setView("side");
-    expect(store().active).toBe("new");
+    expect(store().active).toBe("after");
   });
 
   it("linking zoom copies the active viewer's zoom to both", () => {
-    store().setZoom("old", 1.5);
-    store().setZoom("new", 0.5);
-    store().setActive("old");
+    store().setZoom("before", 1.5);
+    store().setZoom("after", 0.5);
+    store().setActive("before");
     store().toggleLinkedZoom();
-    expect(store().zoom).toEqual({ old: 1.5, new: 1.5 });
-    store().setZoom("new", 2);
-    expect(store().zoom).toEqual({ old: 2, new: 2 });
+    expect(store().zoom).toEqual({ before: 1.5, after: 1.5 });
+    store().setZoom("after", 2);
+    expect(store().zoom).toEqual({ before: 2, after: 2 });
   });
 
   it("filters toggle and reset to differences only", () => {
@@ -68,12 +68,12 @@ describe("compare store", () => {
 
   it("commands and selection are one-shot counters", () => {
     const before = store().command.n;
-    store().select("old-1:new-1");
+    store().select("before-1:after-1");
     expect(store().command).toMatchObject({ n: before + 1, kind: "center" });
-    store().select("old-2:new-2", false);
+    store().select("before-2:after-2", false);
     expect(store().command.n).toBe(before + 1);
-    store().sendCommand("fit-width", "new");
-    expect(store().command).toMatchObject({ n: before + 2, kind: "fit-width", side: "new" });
+    store().sendCommand("fit-width", "after");
+    expect(store().command).toMatchObject({ n: before + 2, kind: "fit-width", side: "after" });
   });
 
   it("compare without both screenshots explains what is missing", async () => {

@@ -23,14 +23,14 @@ export function useResult(): ComparisonResult | null {
     })),
   );
   return useMemo(() => {
-    const { old: before, new: after } = images;
+    const { before, after } = images;
     if (!before || !after) return null;
-    const oldLines = ocr[ocrKey(before, language)];
-    const newLines = ocr[ocrKey(after, language)];
-    if (!oldLines || !newLines) return null;
+    const beforeLines = ocr[ocrKey(before, language)];
+    const afterLines = ocr[ocrKey(after, language)];
+    if (!beforeLines || !afterLines) return null;
     return compareText({
-      lines: { old: oldLines, new: newLines },
-      sizes: { old: before, new: after },
+      lines: { before: beforeLines, after: afterLines },
+      sizes: { before, after },
       options,
       ignoreRegions: regions,
       pixelDelta: (a, b) => regionDelta(before, after, a, b),

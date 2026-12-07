@@ -3,11 +3,22 @@
  * Worker, in the browser and in unit tests.
  */
 
+/** Half-width of the window used for the local mean brightness, at 1× scale. */
+const LOCAL_MEAN_RADIUS = 15;
+/** Levels above the local mean a pixel must be to count as light text. */
+const BRIGHTNESS_MARGIN = 30;
+/** Taller connected regions are icons or shapes, not text (at 1× scale). */
+const MAX_TEXT_HEIGHT = 34;
+/** Mask values: background, light pixel not yet visited, kept text pixel. */
+const BACKGROUND = 0;
+const CANDIDATE = 1;
+const TEXT = 2;
+
 /**
  * Finds light text on dark backgrounds (buttons, banners) that Tesseract
- * misses: pixels at least 30 levels brighter than their local mean become
- * black-on-white. Connected regions taller than a text line are dropped.
- * Returns 0 = background, 2 = kept text pixel.
+ * misses: pixels at least BRIGHTNESS_MARGIN levels brighter than their local
+ * mean are candidates, and connected regions taller than a text line are
+ * dropped. Returns BACKGROUND (0) or TEXT (2) per pixel.
  */
 export function brightMask(
   rgba: Uint8ClampedArray,
@@ -16,61 +27,67 @@ export function brightMask(
   scale: number,
 ): Uint8Array {
   const count = width * height;
-  const lum = new Uint8Array(count);
+  const luminance = new Uint8Array(count);
   const stride = width + 1;
   const integral = new Float64Array(stride * (height + 1));
   for (let y = 0; y < height; y++) {
     let sum = 0;
     for (let x = 0; x < width; x++) {
-      const i = y * width + x;
-      const k = i * 4;
-      lum[i] = Math.round(0.299 * rgba[k] + 0.587 * rgba[k + 1] + 0.114 * rgba[k + 2]);
-      sum += lum[i];
+      const index = y * width + x;
+      const offset = index * 4;
+      // ITU-R BT.601 luma weights.
+      luminance[index] = Math.round(
+        0.299 * rgba[offset] + 0.587 * rgba[offset + 1] + 0.114 * rgba[offset + 2],
+      );
+      sum += luminance[index];
       integral[(y + 1) * stride + x + 1] = integral[y * stride + x + 1] + sum;
     }
   }
   const mask = new Uint8Array(count);
-  const r = 15 * scale;
+  const radius = LOCAL_MEAN_RADIUS * scale;
   for (let y = 0; y < height; y++) {
-    const y0 = Math.max(0, y - r);
-    const y1 = Math.min(height, y + r + 1);
+    const y0 = Math.max(0, y - radius);
+    const y1 = Math.min(height, y + radius + 1);
     for (let x = 0; x < width; x++) {
-      const x0 = Math.max(0, x - r);
-      const x1 = Math.min(width, x + r + 1);
+      const x0 = Math.max(0, x - radius);
+      const x1 = Math.min(width, x + radius + 1);
       const sum =
         integral[y1 * stride + x1] -
         integral[y0 * stride + x1] -
         integral[y1 * stride + x0] +
         integral[y0 * stride + x0];
-      if (lum[y * width + x] > sum / ((x1 - x0) * (y1 - y0)) + 30) mask[y * width + x] = 1;
+      const mean = sum / ((x1 - x0) * (y1 - y0));
+      if (luminance[y * width + x] > mean + BRIGHTNESS_MARGIN) mask[y * width + x] = CANDIDATE;
     }
   }
   const queue = new Int32Array(count);
-  for (let i = 0; i < count; i++) {
-    if (mask[i] !== 1) continue;
+  // Flood-fill each candidate region and drop it if it is too tall to be text.
+  for (let start = 0; start < count; start++) {
+    if (mask[start] !== CANDIDATE) continue;
     let head = 0;
     let tail = 0;
     let minY = height;
     let maxY = 0;
-    queue[tail++] = i;
-    mask[i] = 2;
+    queue[tail++] = start;
+    mask[start] = TEXT;
     while (head < tail) {
-      const p = queue[head++];
-      const x = p % width;
-      const y = Math.floor(p / width);
+      const pixel = queue[head++];
+      const x = pixel % width;
+      const y = Math.floor(pixel / width);
       minY = Math.min(minY, y);
       maxY = Math.max(maxY, y);
-      const visit = (q: number) => {
-        if (mask[q] !== 1) return;
-        mask[q] = 2;
-        queue[tail++] = q;
+      const visit = (neighbour: number) => {
+        if (mask[neighbour] !== CANDIDATE) return;
+        mask[neighbour] = TEXT;
+        queue[tail++] = neighbour;
       };
-      if (x > 0) visit(p - 1);
-      if (x + 1 < width) visit(p + 1);
-      if (y > 0) visit(p - width);
-      if (y + 1 < height) visit(p + width);
+      if (x > 0) visit(pixel - 1);
+      if (x + 1 < width) visit(pixel + 1);
+      if (y > 0) visit(pixel - width);
+      if (y + 1 < height) visit(pixel + width);
     }
-    if (maxY - minY + 1 > 34 * scale) for (let k = 0; k < tail; k++) mask[queue[k]] = 0;
+    if (maxY - minY + 1 > MAX_TEXT_HEIGHT * scale)
+      for (let i = 0; i < tail; i++) mask[queue[i]] = BACKGROUND;
   }
   return mask;
 }
@@ -79,14 +96,27 @@ export function brightMask(
 export function maskToRgba(mask: Uint8Array, rgba: Uint8ClampedArray): void {
   for (let i = 0; i < mask.length; i++) {
     const value = mask[i] ? 0 : 255;
-    const o = i * 4;
-    rgba[o] = rgba[o + 1] = rgba[o + 2] = value;
-    rgba[o + 3] = 255;
+    const offset = i * 4;
+    rgba[offset] = rgba[offset + 1] = rgba[offset + 2] = value;
+    rgba[offset + 3] = 255;
   }
 }
 
 /** Largest per-channel difference that still counts as "unchanged". */
 const PIXEL_TOLERANCE = 40;
+/** Stricter "clearly different" level used when verifying OCR text boxes. */
+const CLEAR_DIFFERENCE = 60;
+/** Changed pixels are painted magenta (the --pixel-change colour), semi-transparent. */
+const TINT = [255, 45, 120, 150] as const;
+
+/** Largest difference across the red, green and blue channels at `offset`. */
+function channelDifference(a: Uint8ClampedArray, b: Uint8ClampedArray, offset: number): number {
+  return Math.max(
+    Math.abs(a[offset] - b[offset]),
+    Math.abs(a[offset + 1] - b[offset + 1]),
+    Math.abs(a[offset + 2] - b[offset + 2]),
+  );
+}
 
 /** A rectangle in fractions of the image (0–1), as stored for ignore regions. */
 export interface FractionRect {
@@ -114,48 +144,32 @@ export function diffPixels(
 ): { tint: Uint8ClampedArray; ratio: number } {
   const tint = new Uint8ClampedArray(width * height * 4);
   const skip = new Uint8Array(width * height);
-  for (const r of ignore) {
-    const x0 = Math.max(0, Math.floor(r.x * width));
-    const x1 = Math.min(width, Math.ceil((r.x + r.width) * width));
-    const y0 = Math.max(0, Math.floor(r.y * height));
-    const y1 = Math.min(height, Math.ceil((r.y + r.height) * height));
+  for (const rect of ignore) {
+    const x0 = Math.max(0, Math.floor(rect.x * width));
+    const x1 = Math.min(width, Math.ceil((rect.x + rect.width) * width));
+    const y0 = Math.max(0, Math.floor(rect.y * height));
+    const y1 = Math.min(height, Math.ceil((rect.y + rect.height) * height));
     for (let y = y0; y < y1; y++) skip.fill(1, y * width + x0, y * width + x1);
   }
   const limit = Math.min(height, beforeRows) * width;
   let changed = 0;
   let compared = 0;
-  for (let p = 0, i = 0; p < width * height; p++, i += 4) {
-    if (skip[p]) continue;
+  for (let pixel = 0, offset = 0; pixel < width * height; pixel++, offset += 4) {
+    if (skip[pixel]) continue;
     compared++;
-    const differs =
-      p >= limit ||
-      Math.max(
-        Math.abs(after[i] - before[i]),
-        Math.abs(after[i + 1] - before[i + 1]),
-        Math.abs(after[i + 2] - before[i + 2]),
-      ) > tolerance;
+    const differs = pixel >= limit || channelDifference(after, before, offset) > tolerance;
     if (!differs) continue;
     changed++;
-    tint[i] = 255;
-    tint[i + 1] = 45;
-    tint[i + 2] = 120;
-    tint[i + 3] = 150;
+    tint.set(TINT, offset);
   }
   return { tint, ratio: compared ? changed / compared : 0 };
 }
 
-/** Share of pixels that clearly differ (any channel off by more than 60). */
+/** Share of pixels that clearly differ (any channel off by more than CLEAR_DIFFERENCE). */
 export function regionDifference(a: Uint8ClampedArray, b: Uint8ClampedArray): number {
   if (a.length !== b.length || !a.length) return 1;
   let different = 0;
-  for (let i = 0; i < a.length; i += 4)
-    if (
-      Math.max(
-        Math.abs(a[i] - b[i]),
-        Math.abs(a[i + 1] - b[i + 1]),
-        Math.abs(a[i + 2] - b[i + 2]),
-      ) > 60
-    )
-      different++;
+  for (let offset = 0; offset < a.length; offset += 4)
+    if (channelDifference(a, b, offset) > CLEAR_DIFFERENCE) different++;
   return different / (a.length / 4);
 }

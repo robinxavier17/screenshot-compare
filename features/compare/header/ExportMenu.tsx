@@ -7,7 +7,7 @@ import type { ComparisonResult } from "@/lib/core/pipeline";
 import { EXPORTERS, type Exporter } from "@/lib/export";
 import { cropToDataUrl } from "@/lib/image/probe";
 import { useCompareStore } from "@/store/compare";
-import type { Summary } from "@/store/selectors";
+import { formatPixelChange, type Summary } from "@/store/selectors";
 
 /** How long the object URL lives after the download starts. */
 const REVOKE_DELAY_MS = 1000;
@@ -34,17 +34,17 @@ export function ExportMenu({
   result: ComparisonResult | null;
   summary: Summary;
 }) {
-  const { images, reviews, regions, heat, toast } = useCompareStore(
+  const { images, reviews, regions, pixelChanges, toast } = useCompareStore(
     useShallow((s) => ({
       images: s.images,
       reviews: s.reviews,
       regions: s.regions,
-      heat: s.heat,
+      pixelChanges: s.pixelChanges,
       toast: s.toast,
     })),
   );
   const run = async (exporter: Exporter) => {
-    if (!result || !images.old || !images.new) {
+    if (!result || !images.before || !images.after) {
       toast("Compare two screenshots before exporting.", "error");
       return;
     }
@@ -52,10 +52,10 @@ export function ExportMenu({
     const content = exporter.build({
       rows,
       reviews,
-      names: { old: images.old.name, new: images.new.name },
+      names: { before: images.before.name, after: images.after.name },
       summary: {
         matched: `${summary.matched}% matched`,
-        pixelChange: heat ? `${(heat.layer.ratio * 100).toFixed(1)}% of pixels changed` : null,
+        pixelChange: pixelChanges ? formatPixelChange(pixelChanges.layer.ratio) : null,
         ignoredRegions: regions.length,
       },
       crop: (side, box) => cropToDataUrl(images[side]!, box),
@@ -65,12 +65,12 @@ export function ExportMenu({
         await navigator.clipboard.writeText(content);
         toast("Markdown table copied.", "success");
       } catch {
-        download(`screen-compare.${exporter.extension}`, exporter.mime, content);
+        download(`screenshot-compare.${exporter.extension}`, exporter.mime, content);
         toast("Clipboard unavailable, so the report was downloaded instead.");
       }
       return;
     }
-    download(`screen-compare-report.${exporter.extension}`, exporter.mime, content);
+    download(`screenshot-compare-report.${exporter.extension}`, exporter.mime, content);
     toast(`${exporter.extension.toUpperCase()} report downloaded.`, "success");
   };
 

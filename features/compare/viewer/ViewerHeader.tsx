@@ -38,7 +38,7 @@ export function ViewerHeader({
     <header className="flex min-h-11 items-center gap-2 border-b border-line px-2.5 py-1">
       <h2
         className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-bold tracking-wider ${
-          side === "new" ? "bg-accent-soft text-accent" : "bg-raised text-ink"
+          side === "after" ? "bg-accent-soft text-accent" : "bg-raised text-ink"
         }`}
       >
         {title}

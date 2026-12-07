@@ -4,7 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 import { RegionIcon } from "@/components/ui/icons";
 import { ToggleButton } from "@/components/ui/ToggleButton";
 import { nextZoom } from "@/lib/view/zoom";
-import { isOverlayView, type ViewMode } from "@/lib/core/types";
+import { SIDES, isOverlayView, type ViewMode } from "@/lib/core/types";
 import { useCompareStore } from "@/store/compare";
 import type { StatusLine } from "@/store/selectors";
 
@@ -17,11 +17,33 @@ const VIEWS: { mode: ViewMode; label: string; title: string }[] = [
 
 /** View mode, pixel and ignore-area tools, zoom, sync toggles and status. */
 export function Toolbar({ status }: { status: StatusLine }) {
-  const s = useCompareStore(
+  const {
+    view,
+    mix,
+    showPixelChanges,
+    tool,
+    regions,
+    zoom,
+    active,
+    hasActive,
+    hasSelection,
+    linkedZoom,
+    linkedScroll,
+    sideProgress,
+    setView,
+    setMix,
+    setShowPixelChanges,
+    setTool,
+    clearRegions,
+    setZoom,
+    sendCommand,
+    toggleLinkedZoom,
+    toggleLinkedScroll,
+  } = useCompareStore(
     useShallow((state) => ({
       view: state.view,
       mix: state.mix,
-      showHeat: state.showHeat,
+      showPixelChanges: state.showPixelChanges,
       tool: state.tool,
       regions: state.regions.length,
       zoom: state.zoom[state.active],
@@ -30,10 +52,10 @@ export function Toolbar({ status }: { status: StatusLine }) {
       hasSelection: !!state.selectedKey,
       linkedZoom: state.linkedZoom,
       linkedScroll: state.linkedScroll,
-      progress: state.progress,
+      sideProgress: state.progress,
       setView: state.setView,
       setMix: state.setMix,
-      setShowHeat: state.setShowHeat,
+      setShowPixelChanges: state.setShowPixelChanges,
       setTool: state.setTool,
       clearRegions: state.clearRegions,
       setZoom: state.setZoom,
@@ -42,11 +64,12 @@ export function Toolbar({ status }: { status: StatusLine }) {
       toggleLinkedScroll: state.toggleLinkedScroll,
     })),
   );
-  const single = isOverlayView(s.view);
-  const zoomBy = (direction: 1 | -1) => s.setZoom(s.active, nextZoom(s.zoom, direction));
-  const sides = (["old", "new"] as const).filter((side) => s.progress[side] !== null);
-  const progress = sides.length
-    ? sides.reduce((sum, side) => sum + s.progress[side]!, 0) / sides.length
+  const single = isOverlayView(view);
+  const zoomBy = (direction: 1 | -1) => setZoom(active, nextZoom(zoom, direction));
+  // Average OCR progress over the sides still being read.
+  const reading = SIDES.filter((side) => sideProgress[side] !== null);
+  const progress = reading.length
+    ? reading.reduce((sum, side) => sum + sideProgress[side]!, 0) / reading.length
     : null;
 
   return (
@@ -56,9 +79,9 @@ export function Toolbar({ status }: { status: StatusLine }) {
           {VIEWS.map(({ mode, label, title }) => (
             <ToggleButton
               key={mode}
-              pressed={s.view === mode}
+              pressed={view === mode}
               title={title}
-              onClick={() => s.setView(mode)}
+              onClick={() => setView(mode)}
             >
               {label}
             </ToggleButton>
@@ -69,10 +92,10 @@ export function Toolbar({ status }: { status: StatusLine }) {
             type="range"
             min={0}
             max={100}
-            value={s.mix}
-            onChange={(e) => s.setMix(Number(e.target.value))}
+            value={mix}
+            onChange={(event) => setMix(Number(event.target.value))}
             aria-label={
-              s.view === "blend"
+              view === "blend"
                 ? "Blend from Before to After"
                 : "Swipe position between Before and After"
             }
@@ -83,26 +106,26 @@ export function Toolbar({ status }: { status: StatusLine }) {
 
       <div className="flex items-center gap-1.5">
         <label
-          className="btn btn-sm cursor-pointer has-[:checked]:border-heat/50 has-[:checked]:bg-heat/10"
+          className="btn btn-sm cursor-pointer has-[:checked]:border-pixel-change/50 has-[:checked]:bg-pixel-change/10"
           title="Tint every pixel that differs between the screenshots"
         >
           <input
             type="checkbox"
             className="size-[14px]"
-            checked={s.showHeat}
-            onChange={(e) => s.setShowHeat(e.target.checked)}
+            checked={showPixelChanges}
+            onChange={(event) => setShowPixelChanges(event.target.checked)}
           />
           Pixel changes
         </label>
         <ToggleButton
-          pressed={s.tool === "region"}
-          onClick={() => s.setTool(s.tool === "region" ? "inspect" : "region")}
+          pressed={tool === "region"}
+          onClick={() => setTool(tool === "region" ? "inspect" : "region")}
           title="Draw rectangles over dynamic areas (clocks, ads) to leave them out (R)"
         >
-          <RegionIcon size={15} /> Ignore area{s.regions ? ` (${s.regions})` : ""}
+          <RegionIcon size={15} /> Ignore area{regions ? ` (${regions})` : ""}
         </ToggleButton>
-        {s.regions > 0 && (
-          <button type="button" className="btn btn-sm btn-ghost" onClick={s.clearRegions}>
+        {regions > 0 && (
+          <button type="button" className="btn btn-sm btn-ghost" onClick={clearRegions}>
             Clear
           </button>
         )}
@@ -113,7 +136,7 @@ export function Toolbar({ status }: { status: StatusLine }) {
           <button
             type="button"
             className="btn btn-sm"
-            disabled={!s.hasActive}
+            disabled={!hasActive}
             onClick={() => zoomBy(-1)}
             aria-label="Zoom out"
           >
@@ -122,16 +145,16 @@ export function Toolbar({ status }: { status: StatusLine }) {
           <button
             type="button"
             className="btn btn-sm min-w-14 tabular-nums"
-            disabled={!s.hasActive}
-            onClick={() => s.setZoom(s.active, 1)}
+            disabled={!hasActive}
+            onClick={() => setZoom(active, 1)}
             title="Actual pixels"
           >
-            {Math.round(s.zoom * 100)}%
+            {Math.round(zoom * 100)}%
           </button>
           <button
             type="button"
             className="btn btn-sm"
-            disabled={!s.hasActive}
+            disabled={!hasActive}
             onClick={() => zoomBy(1)}
             aria-label="Zoom in"
           >
@@ -141,26 +164,26 @@ export function Toolbar({ status }: { status: StatusLine }) {
         <button
           type="button"
           className="btn btn-sm"
-          disabled={!s.hasActive}
-          onClick={() => s.sendCommand("fit-width")}
+          disabled={!hasActive}
+          onClick={() => sendCommand("fit-width")}
         >
           Fit width
         </button>
         <button
           type="button"
           className="btn btn-sm"
-          disabled={!s.hasSelection}
-          onClick={() => s.sendCommand("fit-selection")}
+          disabled={!hasSelection}
+          onClick={() => sendCommand("fit-selection")}
         >
           Fit selection
         </button>
       </div>
 
       <div className="flex items-center gap-1" role="group" aria-label="Viewer synchronisation">
-        <ToggleButton pressed={s.linkedZoom} onClick={s.toggleLinkedZoom}>
+        <ToggleButton pressed={linkedZoom} onClick={toggleLinkedZoom}>
           Link zoom
         </ToggleButton>
-        <ToggleButton pressed={s.linkedScroll} onClick={s.toggleLinkedScroll}>
+        <ToggleButton pressed={linkedScroll} onClick={toggleLinkedScroll}>
           Link scroll
         </ToggleButton>
       </div>

@@ -34,7 +34,7 @@ export function HelpDialog() {
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id="help-title" className="text-lg font-bold">
-          How to use Screen Compare
+          How to use Screenshot Compare
         </h2>
         <button type="button" className="btn btn-sm" onClick={() => setHelpOpen(false)}>
           Close

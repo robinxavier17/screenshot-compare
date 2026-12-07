@@ -25,14 +25,20 @@ export function useShortcuts(navigate: (direction: 1 | -1) => void, selected: Ro
   useEffect(() => {
     const store = useCompareStore.getState;
     const onKeyDown = (event: KeyboardEvent) => {
-      const s = store();
+      const state = store();
       if (event.key === "Escape") {
-        if (s.helpOpen) return;
-        if (s.tool === "region") s.setTool("inspect");
-        else s.setFocus(null);
+        if (state.helpOpen) return;
+        if (state.tool === "region") state.setTool("inspect");
+        else state.setFocus(null);
         return;
       }
-      if (s.helpOpen || isEditing(event.target) || event.ctrlKey || event.metaKey || event.altKey)
+      if (
+        state.helpOpen ||
+        isEditing(event.target) ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
         return;
       if (event.code === "Space") {
         const target = event.target as HTMLElement | null;
@@ -47,15 +53,18 @@ export function useShortcuts(navigate: (direction: 1 | -1) => void, selected: Ro
       const actions: Record<string, () => void> = {
         n: () => go(1),
         p: () => go(-1),
-        v: () => s.setView(VIEW_ORDER[(VIEW_ORDER.indexOf(s.view) + 1) % VIEW_ORDER.length]),
-        r: () => s.setTool(s.tool === "region" ? "inspect" : "region"),
+        v: () =>
+          state.setView(VIEW_ORDER[(VIEW_ORDER.indexOf(state.view) + 1) % VIEW_ORDER.length]),
+        r: () => state.setTool(state.tool === "region" ? "inspect" : "region"),
         e: () =>
           row &&
           row.status !== "same" &&
-          s.setReview(row, review(row) === "expected" ? null : "expected"),
+          state.setReview(row, review(row) === "expected" ? null : "expected"),
         b: () =>
-          row && row.status !== "same" && s.setReview(row, review(row) === "bug" ? null : "bug"),
-        "?": () => s.setHelpOpen(true),
+          row &&
+          row.status !== "same" &&
+          state.setReview(row, review(row) === "bug" ? null : "bug"),
+        "?": () => state.setHelpOpen(true),
       };
       const action = actions[event.key === "?" ? "?" : key];
       if (!action) return;
@@ -76,14 +85,14 @@ export function useShortcuts(navigate: (direction: 1 | -1) => void, selected: Ro
         return;
       }
       event.preventDefault();
-      const s = store();
+      const state = store();
       const focused = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(
         "[data-side]",
       );
       const side =
         (focused?.dataset.side as Side | undefined) ??
-        (!s.images.old ? "old" : !s.images.new ? "new" : s.active);
-      void s.loadFiles({ [side]: file });
+        (!state.images.before ? "before" : !state.images.after ? "after" : state.active);
+      void state.loadFiles({ [side]: file });
     };
     const onStrayDrop = (event: DragEvent) => {
       if (event.defaultPrevented || !event.dataTransfer?.types.includes("Files")) return;

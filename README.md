@@ -1,8 +1,8 @@
-# Screen Compare
+# Screenshot Compare
 
 **Find, review and report every text and visual change between two screenshots, entirely in the browser.**
 
-Screen Compare reads the text in a Before and an After screenshot with OCR, matches it up, and shows what changed, disappeared or appeared, word by word, on both images. A pixel diff catches everything that isn't text. Reviewers step through changes with the keyboard, mark each one **Expected** or **Bug**, and export a report.
+Screenshot Compare reads the text in a Before and an After screenshot with OCR, matches it up, and shows what changed, disappeared or appeared, word by word, on both images. A pixel diff catches everything that isn't text. Reviewers step through changes with the keyboard, mark each one **Expected** or **Bug**, and export a report.
 
 It's built for QA engineers, product owners, content and localisation reviewers, and anyone signing off a UI release. Screenshots never leave the device: the OCR engine ships with the app.
 
@@ -125,10 +125,10 @@ flowchart LR
 
 ```
 app/                        Next.js entry, global styles, design tokens (light-dark())
-features/compare/           Page composition (ScreenCompare), Toolbar, EmptyState, HelpDialog, shortcuts
+features/compare/           Page composition (ScreenshotCompare), Toolbar, EmptyState, HelpDialog, shortcuts
   header/                   Header, FileSlot, ExportMenu, SettingsMenu
   viewer/                   Viewer, ViewerHeader, Layers (highlights, ignore areas, pixel tint),
-                            useViewportZoom, usePointerTools, linkedScroll
+                            useViewportZoom, usePointerTools, linked-scroll
   changes/                  ChangesPanel (virtualised list), ChangeFilters, ChangeCard
 components/ui/              Reusable primitives: Menu, Toasts, ToggleButton, icons, useFileInput
 store/                      useCompareStore, types, derive (pure), selectors (hooks)
@@ -136,7 +136,7 @@ store/                      useCompareStore, types, derive (pure), selectors (ho
 lib/core/                   Framework-free domain: types, text, strategies, pipeline, regions
 lib/view/                   Highlight geometry, link index, zoom and scroll maths
 lib/ocr/                    OcrProvider interface, Tesseract adapter, OCR output parsing
-lib/image/                  Loading, shared canvas reads, pixel routines, worker client, heat, probe
+lib/image/                  Loading, shared canvas reads, pixel routines, worker client, pixel changes, probe
 lib/export/                 Exporter registry: HTML, CSV, JSON, Markdown
 workers/                    Image Web Worker
 tests/unit, tests/e2e       Vitest and Playwright suites
@@ -152,13 +152,14 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-| Command                              | What it does                                                           |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| `npm run build` / `npm start`        | Static export to `out/`, then serve it                                 |
-| `npm test` / `npm run test:coverage` | Unit tests                                                             |
-| `npm run test:e2e`                   | End-to-end tests (`npx playwright install chromium` once; build first) |
-| `npm run lint` / `npm run typecheck` | Static checks                                                          |
-| `npm run bench`                      | Matching benchmark                                                     |
+| Command                              | What it does                                                                |
+| ------------------------------------ | --------------------------------------------------------------------------- |
+| `npm run build` / `npm start`        | Static export to `out/`, then serve it                                      |
+| `npm test` / `npm run test:coverage` | Unit tests                                                                  |
+| `npm run test:e2e`                   | End-to-end tests (`npx playwright install chromium` once; build first)      |
+| `npm run lint` / `npm run typecheck` | Static checks                                                               |
+| `npm run verify`                     | Everything CI checks: types, lint, unit tests and build. Run before pushing |
+| `npm run bench`                      | Matching benchmark                                                          |
 
 `predev` and `prebuild` copy the Tesseract worker, WebAssembly core and English model into `public/ocr/`, which is git-ignored. To regenerate the example screenshots: `pip install Pillow && python3 scripts/generate-samples.py`.
 

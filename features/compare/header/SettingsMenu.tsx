@@ -3,7 +3,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { Menu } from "@/components/ui/Menu";
 import { SettingsIcon } from "@/components/ui/icons";
-import { COMPARE_MODES, type GroupMode } from "@/lib/core/strategies";
+import { COMPARE_MODES, type CompareModeId } from "@/lib/core/strategies";
 import { OCR_LANGUAGES } from "@/lib/ocr/provider";
 import { useCompareStore } from "@/store/compare";
 
@@ -41,7 +41,7 @@ export function SettingsMenu() {
             <select
               className="btn mt-1 w-full justify-start"
               value={options.mode}
-              onChange={(e) => setOptions({ mode: e.target.value as GroupMode })}
+              onChange={(event) => setOptions({ mode: event.target.value as CompareModeId })}
             >
               {Object.entries(COMPARE_MODES).map(([id, m]) => (
                 <option key={id} value={id}>
@@ -65,7 +65,7 @@ export function SettingsMenu() {
               max={100}
               value={options.threshold}
               disabled={!mode.matching.usesThreshold}
-              onChange={(e) => setOptions({ threshold: Number(e.target.value) })}
+              onChange={(event) => setOptions({ threshold: Number(event.target.value) })}
               className="mt-1 w-full disabled:opacity-50"
               aria-label="Match at"
             />
@@ -83,7 +83,7 @@ export function SettingsMenu() {
                   type="checkbox"
                   className="mt-1 size-[15px]"
                   checked={options[key]}
-                  onChange={(e) => setOptions({ [key]: e.target.checked })}
+                  onChange={(event) => setOptions({ [key]: event.target.checked })}
                   aria-label={`Ignore ${label.toLowerCase()}`}
                 />
                 <span>
@@ -98,7 +98,7 @@ export function SettingsMenu() {
             <select
               className="btn mt-1 w-full justify-start"
               value={language}
-              onChange={(e) => setLanguage(e.target.value)}
+              onChange={(event) => setLanguage(event.target.value)}
             >
               {OCR_LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>

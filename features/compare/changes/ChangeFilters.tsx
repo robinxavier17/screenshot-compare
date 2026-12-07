@@ -22,12 +22,21 @@ export function ChangeFilters({
   result: ComparisonResult | null;
   summary: Summary;
 }) {
-  const s = useCompareStore(
+  const {
+    statusFilter,
+    reviewFilter,
+    search,
+    pixelRatio,
+    toggleStatus,
+    setDifferencesOnly,
+    setReviewFilter,
+    setSearch,
+  } = useCompareStore(
     useShallow((state) => ({
       statusFilter: state.statusFilter,
       reviewFilter: state.reviewFilter,
       search: state.search,
-      pixelRatio: state.heat?.layer.ratio ?? null,
+      pixelRatio: state.pixelChanges?.layer.ratio ?? null,
       toggleStatus: state.toggleStatus,
       setDifferencesOnly: state.setDifferencesOnly,
       setReviewFilter: state.setReviewFilter,
@@ -41,10 +50,7 @@ export function ChangeFilters({
     bug: summary.bugs,
   };
   const onlyDifferences =
-    !s.statusFilter.same &&
-    s.statusFilter.changed &&
-    s.statusFilter.removed &&
-    s.statusFilter.added;
+    !statusFilter.same && statusFilter.changed && statusFilter.removed && statusFilter.added;
 
   return (
     <div className="space-y-2.5 border-b border-line px-3.5 pt-3 pb-2.5">
@@ -58,13 +64,13 @@ export function ChangeFilters({
           </span>
         )}
       </div>
-      {s.pixelRatio !== null && (
+      {pixelRatio !== null && (
         <span
           data-testid="pixel-stat"
-          className="inline-flex items-center gap-1.5 rounded-full bg-heat/10 px-2.5 py-0.5 text-xs tabular-nums before:size-2 before:rounded-sm before:bg-heat"
+          className="inline-flex items-center gap-1.5 rounded-full bg-pixel-change/10 px-2.5 py-0.5 text-xs tabular-nums before:size-2 before:rounded-sm before:bg-pixel-change"
           title="Share of pixels that differ, outside ignored areas"
         >
-          {formatPixelChange(s.pixelRatio)}
+          {formatPixelChange(pixelRatio)}
         </span>
       )}
       <div
@@ -77,10 +83,10 @@ export function ChangeFilters({
           <button
             key={status}
             type="button"
-            aria-pressed={s.statusFilter[status]}
-            onClick={() => s.toggleStatus(status)}
+            aria-pressed={statusFilter[status]}
+            onClick={() => toggleStatus(status)}
             className={`status-${status} inline-flex min-h-7 items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-2 text-xs font-semibold before:size-2 before:rounded-full ${
-              s.statusFilter[status]
+              statusFilter[status]
                 ? "border-[color-mix(in_srgb,var(--c)_35%,transparent)] bg-[color-mix(in_srgb,var(--c)_9%,var(--panel))] text-[var(--c)] before:bg-[var(--c)]"
                 : "border-line text-muted before:shadow-[inset_0_0_0_1.5px_var(--muted)]"
             }`}
@@ -88,7 +94,7 @@ export function ChangeFilters({
             <span className="text-[13px] font-extrabold tabular-nums">
               {summary.counts[status]}
             </span>
-            <span className={s.statusFilter[status] ? "" : "line-through"}>
+            <span className={statusFilter[status] ? "" : "line-through"}>
               {STATUS_LABEL[status]}
             </span>
           </button>
@@ -97,7 +103,7 @@ export function ChangeFilters({
           type="button"
           className="btn btn-sm min-h-7 rounded-full text-xs"
           aria-pressed={onlyDifferences}
-          onClick={() => s.setDifferencesOnly(!onlyDifferences)}
+          onClick={() => setDifferencesOnly(!onlyDifferences)}
         >
           Differences only
         </button>
@@ -108,8 +114,8 @@ export function ChangeFilters({
             key={id}
             type="button"
             className="btn btn-sm min-h-7 flex-1 px-1.5 text-xs"
-            aria-pressed={s.reviewFilter === id}
-            onClick={() => s.setReviewFilter(id)}
+            aria-pressed={reviewFilter === id}
+            onClick={() => setReviewFilter(id)}
           >
             {label} <span className="tabular-nums opacity-70">{reviewCounts[id]}</span>
           </button>
@@ -138,8 +144,8 @@ export function ChangeFilters({
         </span>
         <input
           type="search"
-          value={s.search}
-          onChange={(e) => s.setSearch(e.target.value)}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
           placeholder="Filter by text…"
           className="min-h-8 w-full rounded-lg border border-line bg-panel pr-2.5 pl-8 text-ink"
         />
