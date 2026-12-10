@@ -5,12 +5,54 @@ Read this first at the start of every session (project instructions, "Session co
 |                |                                                                                                                            |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Active phase   | **Phase 1, Trustworthy results: in progress**                                                                              |
-| Active feature | ACC-05, ENG-02, ENG-03 (approved after the [Phase 1 review](phase-reports/PHASE_1.md)); D1 fixed                           |
+| Active feature | ACC-05, ENG-02, ENG-03 done locally; awaiting the first CI run after the push                                              |
 | Last updated   | 10 December 2026                                                                                                           |
 | Branch         | `feature/REL-02-03-visual-changes`: REL-02 + REL-03 (`cfc191e`), decisions (`293ae06`), REL-06 (`0c1b558`). Nothing pushed |
 | Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                      |
 
 ## Phase 1
+
+### ACC-05, ENG-02, ENG-03: CI gates and README
+
+Status: **implemented and passing locally, 10 December 2026. ACC-05 and ENG-02 await their first CI run** (their acceptance criteria require one; nothing has been pushed yet). ENG-03 is done. Approved by the product owner after the [Phase 1 review](phase-reports/PHASE_1.md). Refined acceptance criteria were written in [BACKLOG.md](BACKLOG.md#acc-05) before the code; the gate's tests were written first and failed (module missing).
+
+What changed:
+
+- `benchmarks/accuracy/thresholds.json` (new): the one thresholds file, taken from `accuracy-2026-12-10-rel06.json`: at least 34 cases, strict recall ≥ 68.3 %, strict precision ≥ 54.9 %, control false alarms ≤ 1, no failed Visual check (known misses allowed), identical repeated runs.
+- `benchmarks/accuracy/gate-check.mjs` (new, pure) and `gate.mjs` (new, CLI): `npm run accuracy:gate` prints each metric against its threshold and exits 1 on any breach or a missing results file.
+- `package.json`: every gate is a script with pinned tools (`format:check`, `lint` with no warnings allowed, `deadcode` = knip 6.55.0, `duplication` = jscpd 4.3.0 failing on any clone, `accuracy:gate`); `verify` = format, lint, types, unused code, duplication, unit tests with coverage, build.
+- `.github/workflows/ci.yml`: `checks` runs the same scripts as `verify` (without the build); new `accuracy` job (build, corpus twice, gate, results uploaded as an artifact whether or not the gate passes); runs on pushes to `main`, `feature/**` and `phase-*/**` and on pull requests. `deploy.yml` unchanged: `main` only.
+- README (ENG-03): measured figures with their machine, current test counts and E2E list, a new Accuracy section, the exact contents of `verify` and each CI job, updated limitations. TEST_STRATEGY.md: the gate table now uses the scripts and shows what `verify` and each CI job run.
+
+Acceptance criteria:
+
+| Item   | AC                                      | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ACC-05 | 1. One thresholds file                  | `thresholds.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ACC-05 | 2. Gate, pure decision, unit-tested     | `accuracy-gate.test.ts`: passes at baseline; each of strict recall, strict precision, control false alarms and case count, made worse alone, fails with one named failure; a failed Visual check fails and names the case; a known miss passes; non-deterministic or single runs fail; better results pass. Locally: the gate **failed** on a stale one-case result (cases 1 < 34; repeat 1) and **passed** on today's full run (34 cases, 68.3 %, 54.9 %, 1, 0 failed, deterministic) |
+| ACC-05 | 3. Thresholds only with a baseline      | `accuracy-gate.test.ts` "match the baseline they name"                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ACC-05 | 4. CI job                               | `ci.yml` job `accuracy`; YAML parsed and checked (jobs `checks`, `e2e`, `accuracy`)                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ACC-05 | 5. Passes locally and in CI             | Locally: passed. **CI: pending** (first push)                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ENG-02 | 1. One script per gate, pinned          | `package.json`; `duplication` proven to exit 1 on a single clone and 0 without (scratch folder)                                                                                                                                                                                                                                                                                                                                                                                        |
+| ENG-02 | 2. `verify` = CI `checks` + build       | `npm run verify` from a clean state: exit 0                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ENG-02 | 3. CI runs the same, on work branches   | `ci.yml`. **CI: pending** (first push)                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ENG-02 | 4. README and TEST_STRATEGY describe it | README "Getting started" and "Testing"; TEST_STRATEGY "Quality gates per change"                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ENG-03 | 1–5. README facts                       | 214.9 KB measured; bench 9.8–10.3× (two runs); 259 unit and 17 E2E tests; CI sentence; Accuracy section; limitations                                                                                                                                                                                                                                                                                                                                                                   |
+
+Quality gates (run 10 December 2026, after D1 and these changes):
+
+| Gate                                                                                                              | Result                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `npm run verify` (format, lint with 0 warnings, types, knip, jscpd, unit tests with coverage, build), clean state | Pass. **259 tests** (was 249: 10 new). jscpd 0 clones. Coverage: all files 80.3 % lines |
+| E2E                                                                                                               | **17 passed**                                                                           |
+| Accuracy, `--repeat 2`, then `accuracy:gate`                                                                      | Identical to the REL-06 baseline in every case; deterministic; gate passed              |
+| Performance                                                                                                       | Alignment search after D1: 41–53 ms worst case (unchanged); harness median 2,848 ms     |
+| Security and privacy                                                                                              | No app code change apart from D1; privacy E2E passes                                    |
+
+Known limitations:
+
+- The first CI run may read some text differently from the measuring container (different CPU, possibly a different WebAssembly variant). If the gate fails there, the difference will be investigated and reported before any threshold changes.
+- `deadcode` and `duplication` download their pinned tools with `npx` at run time, so they need network access (as before).
 
 ### REL-06: Fixes from the independent review
 
@@ -340,7 +382,7 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 1. Phase 1 quality review done on 10 December 2026: not ready for approval ([report](phase-reports/PHASE_1.md)). Product owner decisions the same day: the delivered items (REL-01, FR-103, REL-02, REL-03, REL-06) are **accepted as increments**; finishing D1, ACC-05, ENG-02 and ENG-03 is **approved**; pushing the stacked branches is **approved** (no deployment, no merge into `main`).
 2. D1 fixed on `feature/REL-02-03-visual-changes` (duplication: 0 clones).
 3. Earlier decisions: ADR-0007 accepted; Phase 0 signed off; FR-103 interpretation confirmed; ACC-02 decided as option (b), "Minor" (Phase 2); knock-on Visual rows accepted until REL-05. Still open: ADR-0005, corpus sources for ACC-06.
-4. In progress: ACC-05, ENG-02, ENG-03 on `feature/ACC-05-ENG-02-03-ci-gates`.
+4. ACC-05, ENG-02, ENG-03 done locally on `feature/ACC-05-ENG-02-03-ci-gates`. To finish Phase 1: push the branches (approved), confirm the first CI run (all three jobs), then the phase can be put up for approval.
 
 ## History
 
@@ -355,3 +397,4 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 | 10 Dec 2026 | 1     | Independent review (2 high, 4 medium, 3 low findings) and REL-06 fixes. 249 unit, 17 E2E; text metrics unchanged; Visual checks 8 of 8 plus 1 known miss.                                          |
 | 10 Dec 2026 | 1     | Phase 1 quality review: all gates re-run (249 unit, 17 E2E, build, audit); accuracy identical to the REL-06 baseline; 1 duplication finding; not ready for approval (ACC-05, ENG-02, ENG-03 open). |
 | 10 Dec 2026 | 1     | Decisions: delivered items accepted as increments; D1, ACC-05, ENG-02, ENG-03 and pushing approved. D1 fixed (0 clones).                                                                           |
+| 10 Dec 2026 | 1     | ACC-05, ENG-02, ENG-03: accuracy gate, CI parity, README. 259 unit, 17 E2E, gate passed locally; awaiting the first CI run.                                                                        |

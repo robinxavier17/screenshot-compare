@@ -8,7 +8,7 @@
 | Unit                      | Vitest                                             | `tests/unit`                 | Pure logic: core pipeline, text, strategies, exporters, pixel routines, view maths, store slices and derivations, accuracy scoring | `npm test`, CI                                                                             |
 | Component and integration | Vitest with fakes                                  | `tests/unit/session.test.ts` | Store flows with the image, OCR and pixel modules faked: loading, stale runs, failures, swap, caching                              | `npm test`, CI                                                                             |
 | End-to-end                | Playwright (Chromium)                              | `tests/e2e`                  | Real OCR in a real browser against the production build: every user flow, exports, privacy                                         | `npm run test:e2e` (after build), CI                                                       |
-| Accuracy                  | Playwright-driven harness                          | `benchmarks/accuracy`        | Comparison quality against labelled ground truth, by category, plus timing and determinism                                         | `npm run accuracy` (after build). CI gate planned (ACC-05).                                |
+| Accuracy                  | Playwright-driven harness                          | `benchmarks/accuracy`        | Comparison quality against labelled ground truth, by category, plus timing and determinism                                         | `npm run accuracy` (after build); `npm run accuracy:gate` in CI (ACC-05).                  |
 | Performance               | `benchmarks/matching.ts`, harness timings          | `benchmarks/`                | Matching speed, end-to-end time per pair                                                                                           | `npm run bench`, `npm run accuracy`                                                        |
 
 ## Accuracy
@@ -36,20 +36,23 @@
 
 ## Quality gates per change
 
-As required by the project instructions. Record actual results; never record a check as passed if it wasn't run.
+As required by the project instructions. Record actual results; never record a check as passed if it wasn't run. Run each gate with its npm script, never with ad-hoc settings: the scripts pin the tools and settings (ENG-02, after finding D2 in the [Phase 1 review](phase-reports/PHASE_1.md)).
 
-| Gate                          | Command                                                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| Type checking                 | `npm run typecheck`                                                                         |
-| Linting                       | `npm run lint`                                                                              |
-| Formatting                    | `npx prettier --check .`                                                                    |
-| Unit and integration          | `npm test` (`npm run test:coverage` for coverage)                                           |
-| E2E                           | `npm run build && npm run test:e2e`                                                         |
-| Accuracy (comparison changes) | `npm run build && npm run accuracy`                                                         |
-| Production build              | `npm run build`                                                                             |
-| Unused code and duplication   | `npm run deadcode`, `npx jscpd@4 --min-tokens 50 app components features lib store workers` |
-| Security                      | `npm audit`, privacy E2E test                                                               |
-| Performance (if relevant)     | `npm run bench`, harness timings, bundle size from the build                                |
+| Gate                                          | Command                                                                    | In `verify` | In CI job         |
+| --------------------------------------------- | -------------------------------------------------------------------------- | ----------- | ----------------- |
+| Formatting                                    | `npm run format:check`                                                     | Yes         | `checks`          |
+| Linting (no warnings allowed)                 | `npm run lint`                                                             | Yes         | `checks`          |
+| Type checking                                 | `npm run typecheck`                                                        | Yes         | `checks`          |
+| Unused code (knip 6.55.0)                     | `npm run deadcode`                                                         | Yes         | `checks`          |
+| Duplication (jscpd 4.3.0, fails on any clone) | `npm run duplication`                                                      | Yes         | `checks`          |
+| Unit and integration                          | `npm run test:coverage`                                                    | Yes         | `checks`          |
+| Production build                              | `npm run build`                                                            | Yes         | `e2e`, `accuracy` |
+| E2E                                           | `npm run build && npm run test:e2e`                                        | No          | `e2e`             |
+| Accuracy (comparison changes)                 | `npm run build && npm run accuracy -- --repeat 2 && npm run accuracy:gate` | No          | `accuracy`        |
+| Security                                      | `npm audit`, privacy E2E test                                              | No          | Privacy E2E only  |
+| Performance (if relevant)                     | `npm run bench`, harness timings, bundle size from the build               | No          | No                |
+
+`npm run verify` is everything the CI `checks` job runs, plus the build. The accuracy gate's thresholds are in `benchmarks/accuracy/thresholds.json`; they equal the baseline they name, a unit test keeps them in step, and they change only together with a new baseline in `docs/baselines/`.
 
 ## Coverage expectations
 

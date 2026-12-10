@@ -1,0 +1,9 @@
+{
+  "baseline": "accuracy-2026-12-10-rel06.json",
+  "minCases": 34,
+  "minStrictRecall": 68.3,
+  "minStrictPrecision": 54.9,
+  "maxControlFalseAlarms": 1,
+  "maxFailedVisualChecks": 0,
+  "requireDeterministic": true
+}

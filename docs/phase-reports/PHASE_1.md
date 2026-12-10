@@ -156,6 +156,8 @@ Documentation only; no code changed.
 
 The product owner approved all three requests: the delivered items are accepted as increments; finishing D1, ACC-05, ENG-02 and ENG-03 is approved; pushing the stacked branches to GitHub is approved (no deployment, no merge into `main`).
 
+Progress the same day: D1 fixed; ACC-05, ENG-02 and ENG-03 implemented and passing locally ([status](../IMPLEMENTATION_STATUS.md#acc-05-eng-02-eng-03-ci-gates-and-readme)). Remaining before the phase can be approved: the first CI run on GitHub after the push.
+
 ## 13. Recommendation
 
 **Not ready for phase approval.** The work delivered so far (REL-01, FR-103, REL-02, REL-03, REL-06) meets its acceptance criteria and passes every gate except one small duplication finding. It can be accepted as delivered increments. But the phase's own exit criterion "accuracy gate runs in CI" is unmet, and two more roadmap items are open.

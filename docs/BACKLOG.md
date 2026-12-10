@@ -13,8 +13,8 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 | [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03        | Done (10 Dec 2026) |
 | [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21                | Done (10 Dec 2026) |
 | [REL-06](#rel-06) | Fixes from the independent review of REL-02 + REL-03                    | P0       | 1     | NFR-03, FR-17, FR-21 | Done (10 Dec 2026) |
-| [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05               | Not started        |
-| [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10               | Not started        |
+| [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05               | Awaiting CI run    |
+| [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10               | Awaiting CI run    |
 | [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12         | Not started        |
 | [ACC-02](#acc-02) | Review the default text options (case and punctuation)                  | P1       | 2     | FR-13                | Not started        |
 | [ACC-03](#acc-03) | Record the active options in exports                                    | P1       | 2     | FR-13                | Not started        |
@@ -36,7 +36,7 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 | [ENG-07](#eng-07) | Automated accessibility checks (axe) in E2E                             | P2       | 5     | NFR-08               | Not started        |
 | [ENG-08](#eng-08) | Performance on tall pages and large batches                             | P3       | 5     | NFR-06               | Not started        |
 | [ENG-05](#eng-05) | Dependency updates                                                      | P3       | any   | —                    | Not started        |
-| [ENG-03](#eng-03) | README accuracy fixes                                                   | P3       | 1     | —                    | Not started        |
+| [ENG-03](#eng-03) | README accuracy fixes                                                   | P3       | 1     | —                    | Done (10 Dec 2026) |
 
 ---
 
@@ -221,6 +221,8 @@ Tests, written before the code: `grid.test.ts` (cells, regions, merge distance);
 
 ### ACC-05
 
+**Status: implemented and passing locally, 10 December 2026; awaiting the first CI run** (AC 5). Evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#acc-05-eng-02-eng-03-ci-gates-and-readme).
+
 **Accuracy gate in CI.** Evidence: until Phase 0 no accuracy measurement existed ([ADR-0006](adr/0006-labelled-accuracy-corpus.md)).
 
 Acceptance criteria:
@@ -229,7 +231,17 @@ Acceptance criteria:
 - The job uploads `latest.json` as an artifact.
 - Thresholds live in one file and change only together with an updated baseline.
 
+Acceptance criteria, refined 10 December 2026 before implementation (approved after the [Phase 1 review](phase-reports/PHASE_1.md)), delivered together with ENG-02 and ENG-03 on `feature/ACC-05-ENG-02-03-ci-gates`:
+
+1. **One thresholds file**, `benchmarks/accuracy/thresholds.json`: the baseline it was taken from, minimum strict recall and strict precision, maximum control false alarms, minimum number of cases (so the corpus can't shrink silently), zero failed Visual checks (known misses allowed), and determinism across repeated runs.
+2. **Gate**: `npm run accuracy:gate` reads `benchmarks/accuracy/results/latest.json`, prints each metric with its threshold, and exits 1 on any breach or when the results file is missing. The decision is a pure function, unit-tested: passes at the baseline values; fails for each metric made worse on its own; fails on a failed Visual check but not on a known miss; fails on non-deterministic runs and on fewer cases.
+3. **Thresholds change only with a baseline**: a unit test checks that every threshold equals the matching figure in the referenced `docs/baselines/` file.
+4. **CI job** `accuracy`: install, Chromium, build, `npm run accuracy -- --repeat 2`, `npm run accuracy:gate`, and upload `latest.json` as an artifact whether the gate passes or not.
+5. **Evidence**: the gate passes on today's run locally and on the first CI run. A GitHub runner may read some text differently from the measuring container; if the first CI run differs, the difference is investigated and reported before any threshold changes. Thresholds are never lowered silently.
+
 ### ENG-02
+
+**Status: implemented and passing locally, 10 December 2026; awaiting the first CI run** (AC 3).
 
 **CI parity.** Evidence: CI runs lint, typecheck, unit and E2E tests, but not `prettier --check` or knip. `npm run verify` runs types, lint, unit tests and build, but not E2E. The README says `verify` covers "everything CI checks", which isn't accurate.
 
@@ -238,7 +250,16 @@ Acceptance criteria:
 - CI adds `prettier --check` and knip.
 - The README describes exactly what `verify` and CI each run.
 
+Acceptance criteria, refined 10 December 2026 before implementation:
+
+1. **One command per gate**, as npm scripts with pinned tool versions: `format:check` (Prettier), `lint` (ESLint, 0 warnings allowed), `typecheck`, `deadcode` (knip 6.55.0), `duplication` (jscpd 4.3.0 with the documented settings, failing on any clone: the root cause of finding D2), `test:coverage`, `build`, `test:e2e`, `accuracy` and `accuracy:gate`.
+2. **`npm run verify` = the CI `checks` job plus the build**: format, lint, types, unused code, duplication, unit tests with coverage, build. E2E and accuracy need a browser and stay separate scripts and CI jobs.
+3. **CI** runs: `checks` (the same scripts as `verify`, without the build), `e2e`, and `accuracy` (ACC-05). It runs on pull requests and on pushes to `main`, `feature/**` and `phase-*/**`, so pushed work branches are checked. Deployment stays limited to `main`.
+4. The README and TEST_STRATEGY.md describe exactly what `verify` and each CI job run, using these script names.
+
 ### ENG-03
+
+**Status: Done, 10 December 2026.**
 
 **README accuracy fixes** found in Phase 0 validation:
 
@@ -246,6 +267,14 @@ Acceptance criteria:
 - the `verify` description (see ENG-02)
 - the benchmark range: 9.5–10.5× on the Phase 0 machine (README: 8.8–9.3×, still true as a lower bound; state the machine)
 - an Accuracy section linking to the baseline
+
+Acceptance criteria, refined 10 December 2026 (the Phase 1 review found more stale statements):
+
+1. Every figure in the README is measured on 10 December 2026 and names its machine: first-load JavaScript (214.9 KB gzipped), matching benchmark (9.8–10.3×, 2-vCPU container), end-to-end time.
+2. The test counts are current (249 unit and integration tests, 17 E2E tests), and the E2E list names the Phase 1 tests (Visual changes, shifted pages, taller Before).
+3. The CI sentence matches the workflow after ENG-02.
+4. A new Accuracy section gives today's corpus figures and links the baseline, the harness and the gate.
+5. "Limitations" no longer says there is no alignment: small vertical offsets are aligned (REL-06); larger and horizontal moves are not (REL-05).
 
 ## Phase 2: Comparison accuracy
 

@@ -4,6 +4,17 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Added (ACC-05, ENG-02, ENG-03: CI gates and README)
+
+- CI now fails if accuracy drops below the committed baseline: a new `accuracy` job builds the app, runs the labelled corpus twice and runs `npm run accuracy:gate`, keeping the results as an artifact. Thresholds: `benchmarks/accuracy/thresholds.json`, kept equal to the baseline they name by a unit test.
+- Every quality gate is an npm script with pinned tools: `format:check`, `lint` (now fails on any warning), `typecheck`, `deadcode` (knip 6.55.0), `duplication` (jscpd 4.3.0, fails on any clone), `test:coverage`, `build`, `test:e2e`, `accuracy`, `accuracy:gate`. `npm run verify` runs everything the CI `checks` job runs, plus the build.
+- CI also runs on pushes to `feature/**` and `phase-*/**` branches. Deployment still happens only from `main`.
+- README: current figures (215 KB first load, 9.8–10.3× matching speed-up, 259 unit and 17 E2E tests), an Accuracy section, the exact contents of `verify` and of each CI job, and updated limitations.
+
+### Changed (Phase 1 review, D1)
+
+- `lib/image/pixels.ts`: one shared row loop and one offset-ranking helper replace duplicated code (no behaviour change; alignment search speed unchanged).
+
 ### Fixed (REL-06, fixes from the independent review of REL-02 + REL-03)
 
 - Screenshots captured 1–3 px apart vertically no longer produce a page full of false Visual changes. The pixel diff aligns them first, and the pixel figure says so: "Pixels identical (aligned by 1 px)". JSON: `summary.pixelOffset` (After px; added field).
