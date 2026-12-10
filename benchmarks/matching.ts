@@ -1,5 +1,5 @@
 /**
- * Benchmark for the matcher: `npx tsx scripts/bench-match.ts`.
+ * Benchmark for the matcher: `npx tsx benchmarks/matching.ts`.
  * Compares the banded, early-exit edit distance with the full table on a
  * synthetic page of UI labels (most pairs are clearly different).
  */

@@ -1,5 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["scripts/*.{mjs,ts}"],
+  "entry": ["scripts/*.{mjs,ts}", "benchmarks/**/*.{mjs,ts}"],
   "ignoreDependencies": ["@tesseract.js-data/eng"]
 }

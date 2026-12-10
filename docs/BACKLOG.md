@@ -1,0 +1,248 @@
+# Backlog
+
+Every item has an ID to reference in branches, commits and status updates, a priority, the evidence that motivates it, and acceptance criteria. Acceptance criteria are refined before work starts (project rule: "define acceptance criteria before implementation").
+
+Priority: **P0** must happen before new features (correctness or honesty of results) · **P1** core value · **P2** platform growth · **P3** polish.
+
+Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)).
+
+| ID                | Title                                                                   | Priority | Phase | Requirement     | Status      |
+| ----------------- | ----------------------------------------------------------------------- | -------- | ----- | --------------- | ----------- |
+| [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03          | Not started |
+| [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03   | Not started |
+| [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21           | Not started |
+| [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05          | Not started |
+| [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10          | Not started |
+| [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12    | Not started |
+| [ACC-02](#acc-02) | Review the default text options (case and punctuation)                  | P1       | 2     | FR-13           | Not started |
+| [ACC-03](#acc-03) | Record the active options in exports                                    | P1       | 2     | FR-13           | Not started |
+| [ACC-04](#acc-04) | OCR robustness: bordered controls and low-contrast text                 | P1       | 2     | FR-10           | Not started |
+| [REL-04](#rel-04) | Pixel tolerance and resolution that catch real colour changes           | P1       | 2     | FR-22           | Not started |
+| [REL-05](#rel-05) | Alignment-tolerant pixel diff for shifted content                       | P1       | 2     | FR-23           | Not started |
+| [ACC-06](#acc-06) | Grow the corpus: real screenshots, languages, mobile, dark mode         | P1       | 2     | NFR-05          | Not started |
+| [SEC-01](#sec-01) | Content-Security-Policy that enforces local-first                       | P1       | 2     | NFR-02          | Not started |
+| [SEC-02](#sec-02) | Least-privilege CI token and pinned actions                             | P1       | 2     | NFR-02          | Not started |
+| [ENG-01](#eng-01) | Raise coverage of the OCR and image adapters and store hooks            | P1       | 2     | NFR-10          | Not started |
+| [ENG-06](#eng-06) | Lint rule enforcing layer boundaries                                    | P1       | 3     | Architecture §2 | Not started |
+| [VRT-01](#vrt-01) | Node.js adapters and a shared orchestration module                      | P2       | 3     | FR-40           | Not started |
+| [VRT-02](#vrt-02) | CLI: compare pairs, JSON and JUnit output, exit codes                   | P2       | 3     | FR-40           | Not started |
+| [VRT-06](#vrt-06) | Save and reopen a review session (local file)                           | P2       | 3     | FR-33           | Not started |
+| [VRT-03](#vrt-03) | Baselines: approve and compare against stored screenshots               | P2       | 4     | FR-41           | Not started |
+| [VRT-04](#vrt-04) | Batch comparison with a summary                                         | P2       | 4     | FR-42           | Not started |
+| [VRT-05](#vrt-05) | GitHub Action                                                           | P2       | 4     | FR-43           | Not started |
+| [ENG-04](#eng-04) | Cross-browser E2E and determinism (Firefox, WebKit)                     | P2       | 5     | NFR-04, NFR-09  | Not started |
+| [ENG-07](#eng-07) | Automated accessibility checks (axe) in E2E                             | P2       | 5     | NFR-08          | Not started |
+| [ENG-08](#eng-08) | Performance on tall pages and large batches                             | P3       | 5     | NFR-06          | Not started |
+| [ENG-05](#eng-05) | Dependency updates                                                      | P3       | any   | —               | Not started |
+| [ENG-03](#eng-03) | README accuracy fixes                                                   | P3       | 1     | —               | Not started |
+
+---
+
+## Phase 1: Trustworthy results
+
+### REL-01
+
+**Surface degraded comparisons.** Evidence: in `store/slices/session.ts` a pixel-layer failure is caught and dropped (`.catch(() => undefined)`), and an empty side reports "No text found" with an info tone. Implements [ADR-0007](adr/0007-results-declare-completeness.md).
+
+Acceptance criteria:
+
+- Pixel-layer failure shows a visible warning, and the JSON export says `pixels: "failed"`.
+- A side with no OCR text is shown as a warning, not as info.
+- OCR failure on either side still ends in the error state (unchanged).
+- Unit tests cover each degraded path. One E2E test forces a pixel-layer failure.
+- No change to results when nothing is degraded (accuracy harness unchanged).
+
+### REL-02
+
+**Flag changed areas that OCR could not read.** Evidence: OCR never read the "Cancel" button on either side, so "Cancel" → "Discard" produced "No text differences found" while the pixel layer showed a change.
+
+Acceptance criteria:
+
+- Connected regions of changed pixels that no OCR box overlaps are listed as "Unread change" items (new kind, separate from Changed, Removed and Added), with their location.
+- The `edit-button` corpus case reports an Unread change at the button.
+- The no-change controls report none.
+- Exports include them, and the status line counts them.
+
+### REL-03
+
+**Count pixel-only changes.** Evidence: the button, punctuation and case edits (`edit-button`, `subtle-punctuation`, `subtle-case`) report "No text differences found" while the pixel layer reports changes.
+
+Acceptance criteria:
+
+- The headline distinguishes "No differences" from "No text differences, N pixel changes".
+- Pixel-only regions are reviewable (Expected or Bug) like text changes.
+- Builds on REL-02's region detection. Delivered together.
+
+### ACC-05
+
+**Accuracy gate in CI.** Evidence: until Phase 0 no accuracy measurement existed ([ADR-0006](adr/0006-labelled-accuracy-corpus.md)).
+
+Acceptance criteria:
+
+- A CI job builds, runs `npm run accuracy`, and fails if strict recall, strict precision or control false alarms are worse than the committed baseline in `docs/baselines/`.
+- The job uploads `latest.json` as an artifact.
+- Thresholds live in one file and change only together with an updated baseline.
+
+### ENG-02
+
+**CI parity.** Evidence: CI runs lint, typecheck, unit and E2E tests, but not `prettier --check` or knip. `npm run verify` runs types, lint, unit tests and build, but not E2E. The README says `verify` covers "everything CI checks", which isn't accurate.
+
+Acceptance criteria:
+
+- CI adds `prettier --check` and knip.
+- The README describes exactly what `verify` and CI each run.
+
+### ENG-03
+
+**README accuracy fixes** found in Phase 0 validation:
+
+- first-load JavaScript is 215 KB gzipped (README: "about 209 KB")
+- the `verify` description (see ENG-02)
+- the benchmark range: 9.5–10.5× on the Phase 0 machine (README: 8.8–9.3×, still true as a lower bound; state the machine)
+- an Accuracy section linking to the baseline
+
+## Phase 2: Comparison accuracy
+
+### ACC-01
+
+**Position-aware matching.** Evidence: 8 of the 13 strict misses in the baseline are edits reported as Removed + Added, because the matcher pairs only texts at least 75 % similar and ignores position ("Account settings" → "Profile settings" is 56 % similar).
+
+Acceptance criteria:
+
+- New match strategy, added to the registry: after the similarity pass, unmatched Before and After items that overlap in normalised position (same row, overlapping horizontal extent, after correcting for a global vertical shift) are paired as Changed, with the word diff.
+- Unit tests: in-place edits, moved and edited items, real removals next to real additions (must stay unpaired), shifted pages.
+- Accuracy harness: strict recall rises from 63.9 % with no new false alarms on controls. Expected effect: up to 8 recovered changes (strict recall up to about 86 %).
+- The default mode switches only if the harness and E2E agree, recorded in a new ADR.
+
+### ACC-02
+
+**Default text options.** Evidence: `DEFAULT_OPTIONS` ignores case and punctuation, so "Save changes" → "Save Changes" and a removed comma are not reported (2 strict misses).
+
+Acceptance criteria:
+
+- Decision recorded in an ADR. Options:
+  - (a) strict defaults
+  - (b) keep the current defaults but report case and punctuation edits as a "Minor" severity
+  - (c) presets ("Copy review: strict" / "Functional: lenient")
+- Recommendation: (b). Product owner decides.
+- Corpus expectations updated to the decided behaviour.
+
+### ACC-03
+
+**Options in exports.** The JSON export records names, summary and changes, but not threshold, ignore options, mode, language or ignore areas. A result can't be reproduced from the export.
+
+Acceptance criteria: the JSON and HTML exports include the options. The JSON stays backward compatible (an added field only).
+
+### ACC-04
+
+**OCR robustness.** Evidence: text inside a bordered white button was not read on either side, and 13 px light grey text produced 6 false alarms.
+
+Acceptance criteria:
+
+- Investigate preprocessing (contrast normalisation, border-line removal, a re-read of small regions at a higher scale) and record the findings.
+- Adopt only changes that improve the harness without slowing the median by more than 20 %.
+- Cases `edit-button` and `render-low-contrast` pass, or the residual risk is documented with REL-02 covering it.
+
+### REL-04
+
+**Pixel sensitivity.** Evidence: per-channel tolerance 40 at no more than 1,200 px width. A real ink change (`#111827` → `#1f2937`) reported "Pixels identical".
+
+Acceptance criteria:
+
+- Tolerance is configurable with a sensible default, chosen using perceptual colour difference (ΔE) or a lower channel threshold plus a minimum region size, validated on corpus controls (antialiasing must not raise false alarms).
+- The layer resolution is no longer capped at 1,200 px when the device can afford it.
+
+### REL-05
+
+**Alignment-tolerant pixel diff.** Evidence: a 40 px vertical shift with no text change marks 3.1 % of pixels changed.
+
+Acceptance criteria: estimate a global (and later per-band) vertical offset from matched text positions, and diff after aligning. The `control-shift-down` case reports under 0.1 %.
+
+### ACC-06
+
+**Grow the corpus**: real product screenshots (anonymised, with permission), mobile sizes, dark-mode UIs, two non-English languages, tables, long tall pages. Each new weakness becomes a case before it's fixed.
+
+### SEC-01
+
+**Content-Security-Policy.** The static export can carry a `<meta http-equiv="Content-Security-Policy">` with `connect-src 'self' https://cdn.jsdelivr.net` (needed for non-English models), `worker-src 'self' blob:` and `script-src 'self' 'wasm-unsafe-eval'` (plus a hash for the inline theme script).
+
+Acceptance criteria: the privacy E2E test passes, plus a new test that shows a cross-origin `fetch` from the page is blocked.
+
+### SEC-02
+
+**CI hardening.** Evidence: `ci.yml` declares no `permissions:`, so it gets the repository's default token permissions. All workflows pin actions by major tag (`@v5`), not commit SHA. Details: [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md#3-threats-and-controls).
+
+Acceptance criteria:
+
+- `ci.yml` sets `permissions: contents: read`.
+- Actions are pinned to full commit SHAs, with a version comment, and Dependabot keeps them updated.
+- CI and deploy still pass.
+
+### ENG-01
+
+**Coverage.** Unit coverage today: `lib/ocr` 41 %, `lib/image` 52 %, `store` (hooks) 62 %. These modules are exercised by E2E, but regressions there are slow to diagnose.
+
+Acceptance criteria: test the OCR adapter's strip logic and second pass with a fake worker, the image adapter with fake canvases, and the selector hooks with React Testing Library (or by extracting more pure logic). Each folder reaches at least 80 % lines.
+
+## Phase 3: Platform foundations
+
+### ENG-06
+
+**Layer-boundary lint.** ESLint `no-restricted-imports` per folder so `lib/core`, `lib/export`, `lib/view` and `lib/image/pixels.ts` can't import React, the store, the DOM or Node built-ins. CI fails on violations.
+
+### VRT-01
+
+**Node adapters** per [ADR-0005](adr/0005-node-adapters-behind-shared-interfaces.md).
+
+Acceptance criteria:
+
+- the same `compareText` output for the corpus in Node and in the browser, given identical OCR input
+- OCR parity measured and documented
+- no change to the browser app
+
+### VRT-02
+
+**CLI**: `screenshot-compare before.png after.png --format json|junit --fail-on changed,removed,added` (exact interface defined first). Runs fully offline for English. Exit codes: 0 no unexpected changes, 1 changes, 2 incomplete comparison (per ADR-0007).
+
+### VRT-06
+
+**Review sessions**: save options, ignore areas and review marks (not the screenshots, unless the user chooses to) to a local JSON file, and reload them.
+
+## Phase 4: Visual regression workflow
+
+### VRT-03
+
+**Baselines** on disk (CLI) and in the browser (file-based import and export, no server): approve a screenshot as the baseline, compare against it, and update it with review.
+
+### VRT-04
+
+**Batch comparison**: match files by name across two folders, compare all of them, and summarise with the worst status first.
+
+### VRT-05
+
+**GitHub Action** wrapping the CLI, posting a summary to the job and attaching the HTML report as an artifact. Screenshots never leave the runner.
+
+## Phase 5: Hardening
+
+### ENG-04
+
+Playwright projects for Firefox and WebKit. Run the accuracy harness in each and record result differences (WebAssembly core variants may differ).
+
+### ENG-07
+
+`@axe-core/playwright` checks on the start screen, review screen and dialogs, with zero serious violations.
+
+### ENG-08
+
+Profile the tall page (7.9 s for 1280 × 3200 against 2.6 s for 1280 × 800) and a 50-pair batch. Budget: a tall page under 2× the time of its area-equivalent.
+
+## Any time
+
+### ENG-05
+
+**Dependency updates.** As of 10 December 2026:
+
+- patch updates: `next` 16.5.1, `eslint-config-next` 16.5.1, `@tanstack/react-virtual` 3.14.33, the fonts 5.3.1
+- minor updates: `tailwindcss` and `@tailwindcss/turbopack` 4.3.5
+- major updates: `typescript` 7, `@types/node` 26. Each major update is a separate, tested change.
+- `npm audit`: 0 vulnerabilities.

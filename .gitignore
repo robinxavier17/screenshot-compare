@@ -49,3 +49,6 @@ next-env.d.ts
 
 # Written by `next dev` for coding agents
 AGENTS.md
+
+# Accuracy harness output (accepted baselines are copied into docs/baselines/)
+/benchmarks/accuracy/results/

@@ -1,0 +1,59 @@
+# Changelog
+
+User-visible and developer-relevant changes, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There are no release tags yet. Entries are grouped by date and reference commits, and each backlog item adds its own entry when it lands.
+
+## Unreleased
+
+### Changed (documentation)
+
+- Repository layout for documentation and tooling, after Phase 0:
+  - project rules moved to `CLAUDE.md`
+  - the accuracy harness moved to `benchmarks/accuracy/`, its screenshots to `fixtures/accuracy/`, and the matching benchmark to `benchmarks/matching.ts`
+  - new `docs/REPOSITORY_ASSESSMENT.md`, `PERFORMANCE_BASELINE.md`, `SECURITY_PRIVACY.md`, this changelog, and `docs/phase-reports/`
+- Corrected the end-to-end median for a 1280 × 800 pair to 2.6 s. The 2.8 s first reported was the median across all 26 cases, including the tall and HiDPI ones.
+
+## 2026-12-10: Phase 0 baseline (`1ed150f`)
+
+### Added
+
+- Accuracy harness: 26 labelled screenshot pairs, a scoring module with unit tests, and a runner that drives the production build. Baseline: strict recall 63.9 %, strict precision 50.0 %, deterministic across runs.
+- Governing documents: requirements, architecture, roadmap, backlog, test strategy, implementation status, requirements traceability, and ADRs 0001–0007.
+- `npm run accuracy`.
+
+No app behaviour changed.
+
+## 2026-12-07: Screenshot Compare (`cb4dc19`, `2628f6a`, `9da1a75`)
+
+### Changed
+
+- Renamed the product to Screenshot Compare, and the package to `screenshot-compare`. The repository moved to `robinxavier17/screenshot-compare`, and the site to `/screenshot-compare/`.
+- Code now uses the UI's words:
+  - `before`/`after` instead of `old`/`new`, including in JSON export fields and the example file names
+  - "pixel changes" instead of "heat"
+- Export file names are now `screenshot-compare-report.*`.
+- Exported reports format the pixel percentage the same way as the side panel.
+
+### Added
+
+- `npm run verify`: type check, lint, unit tests and build in one command.
+
+## 2026-12-06: First public version (`e9e011e` … `069076b`)
+
+### Added
+
+- OCR text comparison of two screenshots: Same, Changed, Removed and Added, with a word-level diff on both images.
+- Pixel-change layer; Side by side, Stacked, Swipe and Blend views; linked zoom and scroll.
+- Pixel-verified OCR, ignore case, punctuation and numbers, a light-on-dark second pass, and ignore areas.
+- Keyboard review (Expected or Bug), filters, and exports to HTML, CSV, JSON and Markdown.
+- 12 OCR languages, with English bundled.
+- Privacy section and a network privacy test (`8741fa5`).
+- Screenshots fit the viewer on load, layout is chosen from their shape, and the example screenshots are realistic (`f0f0875`).
+
+### Fixed
+
+- A change inside text that OCR split differently on each side was shown as Same, for example a price change (`f0f0875`).
+
+### Changed
+
+- GitHub Actions updated to Node 24 versions (`20acc50`).
+- Refactored into focused modules, deduplicated, and added store and view tests (`069076b`).
