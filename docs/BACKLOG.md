@@ -6,37 +6,41 @@ Priority: **P0** must happen before new features (correctness or honesty of resu
 
 Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)).
 
-| ID                | Title                                                                   | Priority | Phase | Requirement          | Status             |
-| ----------------- | ----------------------------------------------------------------------- | -------- | ----- | -------------------- | ------------------ |
-| [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03               | Done (10 Dec 2026) |
-| [FR-103](#fr-103) | Strict numeric and punctuation validation                               | P0       | 1     | FR-103, FR-13        | Done (10 Dec 2026) |
-| [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03        | Done (10 Dec 2026) |
-| [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21                | Done (10 Dec 2026) |
-| [REL-06](#rel-06) | Fixes from the independent review of REL-02 + REL-03                    | P0       | 1     | NFR-03, FR-17, FR-21 | Done (10 Dec 2026) |
-| [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05               | Awaiting CI run    |
-| [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10               | Awaiting CI run    |
-| [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12         | Not started        |
-| [ACC-02](#acc-02) | Review the default text options (case and punctuation)                  | P1       | 2     | FR-13                | Not started        |
-| [ACC-03](#acc-03) | Record the active options in exports                                    | P1       | 2     | FR-13                | Not started        |
-| [ACC-04](#acc-04) | OCR robustness: bordered controls and low-contrast text                 | P1       | 2     | FR-10                | Not started        |
-| [REL-04](#rel-04) | Pixel tolerance and resolution that catch real colour changes           | P1       | 2     | FR-22                | Not started        |
-| [REL-05](#rel-05) | Alignment-tolerant pixel diff for shifted content                       | P1       | 2     | FR-23                | Not started        |
-| [ACC-06](#acc-06) | Grow the corpus: real screenshots, languages, mobile, dark mode         | P1       | 2     | NFR-05               | Not started        |
-| [SEC-01](#sec-01) | Content-Security-Policy that enforces local-first                       | P1       | 2     | NFR-02               | Not started        |
-| [SEC-02](#sec-02) | Least-privilege CI token and pinned actions                             | P1       | 2     | NFR-02               | Not started        |
-| [ENG-01](#eng-01) | Raise coverage of the OCR and image adapters and store hooks            | P1       | 2     | NFR-10               | Not started        |
-| [ENG-06](#eng-06) | Lint rule enforcing layer boundaries                                    | P1       | 3     | Architecture §2      | Not started        |
-| [VRT-01](#vrt-01) | Node.js adapters and a shared orchestration module                      | P2       | 3     | FR-40                | Not started        |
-| [VRT-02](#vrt-02) | CLI: compare pairs, JSON and JUnit output, exit codes                   | P2       | 3     | FR-40                | Not started        |
-| [VRT-06](#vrt-06) | Save and reopen a review session (local file)                           | P2       | 3     | FR-33                | Not started        |
-| [VRT-03](#vrt-03) | Baselines: approve and compare against stored screenshots               | P2       | 4     | FR-41                | Not started        |
-| [VRT-04](#vrt-04) | Batch comparison with a summary                                         | P2       | 4     | FR-42                | Not started        |
-| [VRT-05](#vrt-05) | GitHub Action                                                           | P2       | 4     | FR-43                | Not started        |
-| [ENG-04](#eng-04) | Cross-browser E2E and determinism (Firefox, WebKit)                     | P2       | 5     | NFR-04, NFR-09       | Not started        |
-| [ENG-07](#eng-07) | Automated accessibility checks (axe) in E2E                             | P2       | 5     | NFR-08               | Not started        |
-| [ENG-08](#eng-08) | Performance on tall pages and large batches                             | P3       | 5     | NFR-06               | Not started        |
-| [ENG-05](#eng-05) | Dependency updates                                                      | P3       | any   | —                    | Not started        |
-| [ENG-03](#eng-03) | README accuracy fixes                                                   | P3       | 1     | —                    | Done (10 Dec 2026) |
+| ID                | Title                                                                   | Priority | Phase | Requirement          | Status                              |
+| ----------------- | ----------------------------------------------------------------------- | -------- | ----- | -------------------- | ----------------------------------- |
+| [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03               | Done (10 Dec 2026)                  |
+| [FR-103](#fr-103) | Strict numeric and punctuation validation                               | P0       | 1     | FR-103, FR-13        | Done (10 Dec 2026)                  |
+| [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03        | Done (10 Dec 2026)                  |
+| [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21                | Done; rework in REL-07              |
+| [REL-06](#rel-06) | Fixes from the independent review of REL-02 + REL-03                    | P0       | 1     | NFR-03, FR-17, FR-21 | Done (10 Dec 2026)                  |
+| [REL-07](#rel-07) | Report content reordered between rows (audit A1)                        | P0       | 1     | FR-11, FR-21, NFR-03 | Proposed (audit)                    |
+| [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05               | Done (10 Dec 2026)                  |
+| [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10               | Done (10 Dec 2026)                  |
+| [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12         | Not started                         |
+| [ACC-02](#acc-02) | Review the default text options (case and punctuation)                  | P1       | 2     | FR-13                | Not started                         |
+| [ACC-03](#acc-03) | Record the active options in exports                                    | P1       | 2     | FR-13                | Not started                         |
+| [ACC-04](#acc-04) | OCR robustness: bordered controls and low-contrast text                 | P1       | 2     | FR-10                | Not started                         |
+| [REL-04](#rel-04) | Pixel tolerance and resolution that catch real colour changes           | P1       | 2     | FR-22                | Not started                         |
+| [REL-05](#rel-05) | Alignment-tolerant pixel diff for shifted content                       | P1       | 2     | FR-23                | Not started                         |
+| [ACC-06](#acc-06) | Grow the corpus: real screenshots, languages, mobile, dark mode         | P1       | 2     | NFR-05               | Not started                         |
+| [SEC-01](#sec-01) | Content-Security-Policy that enforces local-first                       | P1       | 2     | NFR-02               | Not started                         |
+| [SEC-02](#sec-02) | Least-privilege CI token and pinned actions                             | P1       | 2     | NFR-02               | Not started                         |
+| [ENG-01](#eng-01) | Raise coverage of the OCR and image adapters and store hooks            | P1       | 2     | NFR-10               | Not started                         |
+| [ACC-07](#acc-07) | Compression and rendering-noise controls (audit A2)                     | P1       | 2     | NFR-05               | Proposed (audit)                    |
+| [ENG-09](#eng-09) | Versioned result schema and contract tests (audit A4)                   | P1       | 2     | FR-32, FR-40         | Proposed (audit)                    |
+| [ARC-01](#arc-01) | Headless comparison function (first part of VRT-01)                     | P1       | 2     | FR-40, FR-42         | Proposed (audit)                    |
+| [ENG-06](#eng-06) | Lint rule enforcing layer boundaries                                    | P1       | 3     | Architecture §2      | Not started                         |
+| [VRT-01](#vrt-01) | Node.js adapters and a shared orchestration module                      | P2       | 3     | FR-40                | Not started                         |
+| [VRT-02](#vrt-02) | CLI: compare pairs, JSON and JUnit output, exit codes                   | P2       | 3     | FR-40                | Not started                         |
+| [VRT-06](#vrt-06) | Save and reopen a review session (local file)                           | P2       | 3     | FR-33                | Not started                         |
+| [VRT-03](#vrt-03) | Baselines: approve and compare against stored screenshots               | P2       | 4     | FR-41                | Not started                         |
+| [VRT-04](#vrt-04) | Batch comparison with a summary                                         | P2       | 4     | FR-42                | Not started                         |
+| [VRT-05](#vrt-05) | GitHub Action                                                           | P2       | 4     | FR-43                | Not started                         |
+| [ENG-04](#eng-04) | Cross-browser E2E and determinism (Firefox, WebKit)                     | P2       | 5     | NFR-04, NFR-09       | Not started                         |
+| [ENG-07](#eng-07) | Automated accessibility checks (axe) in E2E                             | P2       | 5     | NFR-08               | Not started                         |
+| [ENG-08](#eng-08) | Performance on tall pages and large batches                             | P3       | 5     | NFR-06               | Not started                         |
+| [ENG-05](#eng-05) | Dependency updates                                                      | P3       | any   | —                    | Not started                         |
+| [ENG-03](#eng-03) | README accuracy fixes                                                   | P3       | 1     | —                    | Done (range corrected by the audit) |
 
 ---
 
@@ -221,7 +225,7 @@ Tests, written before the code: `grid.test.ts` (cells, regions, merge distance);
 
 ### ACC-05
 
-**Status: implemented and passing locally, 10 December 2026; awaiting the first CI run** (AC 5). Evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#acc-05-eng-02-eng-03-ci-gates-and-readme).
+**Status: Done, 10 December 2026.** The gate passed locally and in GitHub CI (on the feature branch, the pull requests and `main`). Evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#acc-05-eng-02-eng-03-ci-gates-and-readme).
 
 **Accuracy gate in CI.** Evidence: until Phase 0 no accuracy measurement existed ([ADR-0006](adr/0006-labelled-accuracy-corpus.md)).
 
@@ -241,7 +245,7 @@ Acceptance criteria, refined 10 December 2026 before implementation (approved af
 
 ### ENG-02
 
-**Status: implemented and passing locally, 10 December 2026; awaiting the first CI run** (AC 3).
+**Status: Done, 10 December 2026.** Every gate ran green in GitHub CI.
 
 **CI parity.** Evidence: CI runs lint, typecheck, unit and E2E tests, but not `prettier --check` or knip. `npm run verify` runs types, lint, unit tests and build, but not E2E. The README says `verify` covers "everything CI checks", which isn't accurate.
 
@@ -275,6 +279,18 @@ Acceptance criteria, refined 10 December 2026 (the Phase 1 review found more sta
 3. The CI sentence matches the workflow after ENG-02.
 4. A new Accuracy section gives today's corpus figures and links the baseline, the harness and the gate.
 5. "Limitations" no longer says there is no alignment: small vertical offsets are aligned (REL-06); larger and horizontal moves are not (REL-05).
+
+### REL-07
+
+**Report content reordered between rows.** Proposed by the [implementation audit](IMPLEMENTATION_AUDIT.md) (finding A1, high), 10 December 2026. Evidence: two prices swapped between table rows (Basic £10 ↔ Pro £20) give "No text differences found." with no listed change. Matching pairs identical text wherever it sits, and a moved Same row explains its own pixel change (`lib/core/visual.ts`).
+
+Acceptance criteria (proposed; to be confirmed before implementation):
+
+1. In a table of three rows, swapping the prices of rows 1 and 2 reports two changes, each at the right row: Changed, or a new status "Moved" if the ADR chooses it.
+2. A consistent block move (a page shift, or rows moved up after a removal) still produces no extra rows.
+3. A moved Same row explains pixel regions only when its block moved together.
+4. Corpus: new case `struct-swapped-values` is found; no existing case gets worse; the accuracy gate passes.
+5. An ADR records the model chosen.
 
 ## Phase 2: Comparison accuracy
 
@@ -360,6 +376,24 @@ Acceptance criteria:
 **Coverage.** Unit coverage today: `lib/ocr` 41 %, `lib/image` 52 %, `store` (hooks) 62 %. These modules are exercised by E2E, but regressions there are slow to diagnose.
 
 Acceptance criteria: test the OCR adapter's strip logic and second pass with a fake worker, the image adapter with fake canvases, and the selector hooks with React Testing Library (or by extracting more pure logic). Each folder reaches at least 80 % lines.
+
+### ACC-07
+
+**Compression and rendering-noise controls.** Proposed by the audit (A2): an unchanged page recompressed as JPEG (quality 75) gives 1 text and 2 Visual false alarms.
+
+Acceptance criteria (proposed): new controls for JPEG at quality 75 and 90 and for a font-hinting difference; false alarms measured, then reduced to 0 on these controls (with REL-04), with no loss of recall.
+
+### ENG-09
+
+**Versioned result schema and contract tests.** Proposed by the audit (A4): the JSON export has no format version and no contract test, which every CI consumer will depend on.
+
+Acceptance criteria (proposed): JSON gains `formatVersion` and the active options (with ACC-03); a JSON Schema file in the repository; a contract test validates exporter output against it; any shape change bumps the version, with a changelog entry.
+
+### ARC-01
+
+**Headless comparison function.** Proposed by the audit (§6): the end-to-end comparison is split across the session slice and React hooks, which blocks a CLI, SDK, batch comparison and an MCP server.
+
+Acceptance criteria (proposed): `compareScreenshots(inputs, adapters, options)` in `lib/core` returns the result and its completeness without React or Zustand; the store uses it; all E2E tests and the accuracy gate pass unchanged; a unit test runs it with fake adapters.
 
 ## Phase 3: Platform foundations
 

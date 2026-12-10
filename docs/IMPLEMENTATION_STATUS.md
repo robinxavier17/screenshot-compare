@@ -2,13 +2,13 @@
 
 Read this first at the start of every session (project instructions, "Session continuity").
 
-|                |                                                                                                                            |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                              |
-| Active feature | ACC-05, ENG-02, ENG-03 done locally; awaiting the first CI run after the push                                              |
-| Last updated   | 10 December 2026                                                                                                           |
-| Branch         | `feature/REL-02-03-visual-changes`: REL-02 + REL-03 (`cfc191e`), decisions (`293ae06`), REL-06 (`0c1b558`). Nothing pushed |
-| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                      |
+|                |                                                                                                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                                                                        |
+| Active feature | None. [Implementation audit](IMPLEMENTATION_AUDIT.md) done 10 Dec 2026: Phase 1 exit criteria met, merged and deployed; one new P0 (REL-07) proposed before approval |
+| Last updated   | 10 December 2026                                                                                                                                                     |
+| Branch         | `main` at `ee299c7`: Phase 0 and Phase 1 merged (pull requests #5 and #3) and deployed to GitHub Pages; CI green                                                     |
+| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                                                                |
 
 ## Phase 1
 
@@ -379,10 +379,11 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 
 ## Next steps
 
-1. Phase 1 quality review done on 10 December 2026: not ready for approval ([report](phase-reports/PHASE_1.md)). Product owner decisions the same day: the delivered items (REL-01, FR-103, REL-02, REL-03, REL-06) are **accepted as increments**; finishing D1, ACC-05, ENG-02 and ENG-03 is **approved**; pushing the stacked branches is **approved** (no deployment, no merge into `main`).
-2. D1 fixed on `feature/REL-02-03-visual-changes` (duplication: 0 clones).
-3. Earlier decisions: ADR-0007 accepted; Phase 0 signed off; FR-103 interpretation confirmed; ACC-02 decided as option (b), "Minor" (Phase 2); knock-on Visual rows accepted until REL-05. Still open: ADR-0005, corpus sources for ACC-06.
-4. ACC-05, ENG-02, ENG-03 done locally on `feature/ACC-05-ENG-02-03-ci-gates`. To finish Phase 1: push the branches (approved), confirm the first CI run (all three jobs), then the phase can be put up for approval.
+1. **Implementation audit, 10 December 2026** ([IMPLEMENTATION_AUDIT.md](IMPLEMENTATION_AUDIT.md)). Every check re-run on `main` (`ee299c7`): 259 unit and integration tests, 17 E2E tests, build, lint, types, formatting, knip, jscpd, `npm audit` all pass; the accuracy gate passes, identical to baseline. GitHub CI is green on the branch, the pull requests and `main`; the site is deployed.
+2. ACC-05 and ENG-02 are **Done**: their last criterion, a green CI run, was met on GitHub.
+3. **Phase 1 is not genuinely complete**: the audit found that content swapped between rows is hidden (A1, high). Proposed: **REL-07**, then put Phase 1 up for approval.
+4. Next ten tasks, with acceptance criteria: [audit §8](IMPLEMENTATION_AUDIT.md#8-next-implementation-plan). Recommended next phase: Phase 2, with three foundations added (ENG-09, ARC-01, ACC-07 proposed in the backlog).
+5. Product-owner decisions requested: approve REL-07 as the Phase 1 close-out; accept the audit's proposed backlog items; decide whether to add the capabilities in audit §6 (region categories, business rules, SDK and Playwright integration, MCP server) to the roadmap; corpus sources for ACC-06 and ADR-0005 are still open.
 
 ## History
 
@@ -398,3 +399,4 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 | 10 Dec 2026 | 1     | Phase 1 quality review: all gates re-run (249 unit, 17 E2E, build, audit); accuracy identical to the REL-06 baseline; 1 duplication finding; not ready for approval (ACC-05, ENG-02, ENG-03 open). |
 | 10 Dec 2026 | 1     | Decisions: delivered items accepted as increments; D1, ACC-05, ENG-02, ENG-03 and pushing approved. D1 fixed (0 clones).                                                                           |
 | 10 Dec 2026 | 1     | ACC-05, ENG-02, ENG-03: accuracy gate, CI parity, README. 259 unit, 17 E2E, gate passed locally; awaiting the first CI run.                                                                        |
+| 10 Dec 2026 | 1     | Merged into `main` (pull requests #5, #3) and deployed; CI green. Implementation audit: all checks pass; new findings A1–A10; REL-07 proposed.                                                     |

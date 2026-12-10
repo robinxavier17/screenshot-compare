@@ -4,6 +4,12 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Documentation (implementation audit, 10 December 2026)
+
+- New `docs/IMPLEMENTATION_AUDIT.md`: every backlog item and requirement verified against source, tests and the running build; every check re-run; scorecard; architectural readiness; next ten tasks.
+- Statuses brought up to date: ACC-05 and ENG-02 done (green in GitHub CI); NFR-03 and FR-21 partial because content swapped between rows is hidden (REL-07 proposed); FR-01, FR-02 and FR-16 under-tested; ADR-0006's CI gate implemented. README benchmark range widened to what repeated runs show (8.2–10.3×).
+- Proposed backlog items: REL-07, ACC-07, ENG-09, ARC-01.
+
 ### Added (ACC-05, ENG-02, ENG-03: CI gates and README)
 
 - CI now fails if accuracy drops below the committed baseline: a new `accuracy` job builds the app, runs the labelled corpus twice and runs `npm run accuracy:gate`, keeping the results as an artifact. Thresholds: `benchmarks/accuracy/thresholds.json`, kept equal to the baseline they name by a unit test.
