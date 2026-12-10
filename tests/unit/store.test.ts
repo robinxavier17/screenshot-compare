@@ -92,6 +92,17 @@ describe("compare store", () => {
   });
 });
 
+describe("strict numbers option (FR-103)", () => {
+  it("is on by default, can be turned off, and comes back on reset", () => {
+    const store = useCompareStore.getState;
+    expect(store().options.strictNumbers).toBe(true);
+    store().setOptions({ strictNumbers: false });
+    expect(store().options).toMatchObject({ strictNumbers: false, ignorePunctuation: true });
+    store().reset();
+    expect(store().options.strictNumbers).toBe(true);
+  });
+});
+
 describe("layout", () => {
   beforeEach(() => store().reset());
 

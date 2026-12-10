@@ -1,0 +1,877 @@
+{
+  "appCommit": "6f5d279 + FR-103 (uncommitted at measurement)",
+  "previousBaseline": "accuracy-2026-12-10.json (26 cases); 5 strict-number cases added",
+  "measuredAt": "2026-12-10T11:22:06.446Z",
+  "environment": {
+    "node": "v22.23.5",
+    "platform": "linux-x64",
+    "chromium": "chromium",
+    "machine": "Cloud Linux container, 2 vCPU, headless Chromium (Playwright)"
+  },
+  "repeat": 2,
+  "deterministic": true,
+  "summary": {
+    "cases": 31,
+    "perfectCases": 21,
+    "recall": 68.3,
+    "precision": 54.9,
+    "lenientRecall": 87.8,
+    "lenientPrecision": 86.3,
+    "expected": 41,
+    "reported": 51,
+    "falseAlarms": 23,
+    "controlFalseAlarms": 1,
+    "timeMs": {
+      "median": 2856,
+      "max": 7934,
+      "first": 3389
+    },
+    "byCategory": {
+      "control": {
+        "cases": 3,
+        "expected": 0,
+        "found": 0,
+        "detected": 0,
+        "reported": 1,
+        "correct": 0,
+        "explained": 0,
+        "falseAlarms": 1,
+        "recall": null,
+        "precision": 0,
+        "lenientRecall": null,
+        "lenientPrecision": 0
+      },
+      "word edit": {
+        "cases": 3,
+        "expected": 3,
+        "found": 0,
+        "detected": 2,
+        "reported": 4,
+        "correct": 0,
+        "explained": 4,
+        "falseAlarms": 4,
+        "recall": 0,
+        "precision": 0,
+        "lenientRecall": 66.7,
+        "lenientPrecision": 100
+      },
+      "numbers": {
+        "cases": 3,
+        "expected": 4,
+        "found": 4,
+        "detected": 4,
+        "reported": 4,
+        "correct": 4,
+        "explained": 4,
+        "falseAlarms": 0,
+        "recall": 100,
+        "precision": 100,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "subtle": {
+        "cases": 4,
+        "expected": 4,
+        "found": 2,
+        "detected": 2,
+        "reported": 2,
+        "correct": 2,
+        "explained": 2,
+        "falseAlarms": 0,
+        "recall": 50,
+        "precision": 100,
+        "lenientRecall": 50,
+        "lenientPrecision": 100
+      },
+      "added/removed": {
+        "cases": 3,
+        "expected": 5,
+        "found": 5,
+        "detected": 5,
+        "reported": 5,
+        "correct": 5,
+        "explained": 5,
+        "falseAlarms": 0,
+        "recall": 100,
+        "precision": 100,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "small text": {
+        "cases": 1,
+        "expected": 1,
+        "found": 1,
+        "detected": 1,
+        "reported": 1,
+        "correct": 1,
+        "explained": 1,
+        "falseAlarms": 0,
+        "recall": 100,
+        "precision": 100,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "light on dark": {
+        "cases": 2,
+        "expected": 2,
+        "found": 1,
+        "detected": 2,
+        "reported": 3,
+        "correct": 1,
+        "explained": 3,
+        "falseAlarms": 2,
+        "recall": 50,
+        "precision": 33.3,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "low contrast": {
+        "cases": 1,
+        "expected": 1,
+        "found": 0,
+        "detected": 0,
+        "reported": 6,
+        "correct": 0,
+        "explained": 0,
+        "falseAlarms": 6,
+        "recall": 0,
+        "precision": 0,
+        "lenientRecall": 0,
+        "lenientPrecision": 0
+      },
+      "fonts": {
+        "cases": 2,
+        "expected": 2,
+        "found": 1,
+        "detected": 2,
+        "reported": 3,
+        "correct": 1,
+        "explained": 3,
+        "falseAlarms": 2,
+        "recall": 50,
+        "precision": 33.3,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "hidpi": {
+        "cases": 1,
+        "expected": 1,
+        "found": 1,
+        "detected": 1,
+        "reported": 1,
+        "correct": 1,
+        "explained": 1,
+        "falseAlarms": 0,
+        "recall": 100,
+        "precision": 100,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "layout shift": {
+        "cases": 1,
+        "expected": 1,
+        "found": 1,
+        "detected": 1,
+        "reported": 1,
+        "correct": 1,
+        "explained": 1,
+        "falseAlarms": 0,
+        "recall": 100,
+        "precision": 100,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "strict numbers": {
+        "cases": 5,
+        "expected": 5,
+        "found": 5,
+        "detected": 5,
+        "reported": 5,
+        "correct": 5,
+        "explained": 5,
+        "falseAlarms": 0,
+        "recall": 100,
+        "precision": 100,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "dense": {
+        "cases": 2,
+        "expected": 12,
+        "found": 7,
+        "detected": 11,
+        "reported": 15,
+        "correct": 7,
+        "explained": 15,
+        "falseAlarms": 8,
+        "recall": 58.3,
+        "precision": 46.7,
+        "lenientRecall": 91.7,
+        "lenientPrecision": 100
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "control-identical",
+      "category": "control",
+      "ms": 3389,
+      "status": "No text differences found.",
+      "pixelChange": "Pixels identical",
+      "detected": 0,
+      "explained": 0,
+      "expected": 0,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "control-colour-only",
+      "category": "control",
+      "ms": 2857,
+      "status": "1 difference found.",
+      "pixelChange": "Pixels identical",
+      "detected": 0,
+      "explained": 0,
+      "expected": 0,
+      "found": 0,
+      "reported": 1,
+      "correct": 0,
+      "missed": [],
+      "falseAlarms": [
+        {
+          "status": "added",
+          "before": null,
+          "after": "Cancel"
+        }
+      ]
+    },
+    {
+      "id": "control-shift-down",
+      "category": "control",
+      "ms": 3362,
+      "status": "No text differences found.",
+      "pixelChange": "3.1% of pixels changed",
+      "detected": 0,
+      "explained": 0,
+      "expected": 0,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "edit-word",
+      "category": "word edit",
+      "ms": 2379,
+      "status": "2 differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 2,
+      "expected": 1,
+      "found": 0,
+      "reported": 2,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "billed monthly",
+          "after": "billed annually"
+        }
+      ],
+      "falseAlarms": [
+        {
+          "status": "removed",
+          "before": "Pro, billed monthly",
+          "after": null
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "Pro, billed annually"
+        }
+      ]
+    },
+    {
+      "id": "edit-title",
+      "category": "word edit",
+      "ms": 2865,
+      "status": "2 differences found.",
+      "pixelChange": "0.2% of pixels changed",
+      "detected": 1,
+      "explained": 2,
+      "expected": 1,
+      "found": 0,
+      "reported": 2,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "Account settings",
+          "after": "Profile settings"
+        }
+      ],
+      "falseAlarms": [
+        {
+          "status": "removed",
+          "before": "Account settings",
+          "after": null
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "Profile settings"
+        }
+      ]
+    },
+    {
+      "id": "edit-button",
+      "category": "word edit",
+      "ms": 2844,
+      "status": "No text differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 0,
+      "explained": 0,
+      "expected": 1,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "Cancel",
+          "after": "Discard"
+        }
+      ],
+      "falseAlarms": []
+    },
+    {
+      "id": "number-price",
+      "category": "numbers",
+      "ms": 2847,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "number-date-year",
+      "category": "numbers",
+      "ms": 2853,
+      "status": "2 differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 2,
+      "explained": 2,
+      "expected": 2,
+      "found": 2,
+      "reported": 2,
+      "correct": 2,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "number-count",
+      "category": "numbers",
+      "ms": 3347,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "subtle-one-letter",
+      "category": "subtle",
+      "ms": 3368,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "subtle-punctuation",
+      "category": "subtle",
+      "ms": 3870,
+      "status": "No text differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 0,
+      "explained": 0,
+      "expected": 1,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "Pro, billed",
+          "after": "Pro billed"
+        }
+      ],
+      "falseAlarms": []
+    },
+    {
+      "id": "subtle-case",
+      "category": "subtle",
+      "ms": 2835,
+      "status": "No text differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 0,
+      "explained": 0,
+      "expected": 1,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "Save changes",
+          "after": "Save Changes"
+        }
+      ],
+      "falseAlarms": []
+    },
+    {
+      "id": "subtle-email",
+      "category": "subtle",
+      "ms": 3345,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "struct-removed-row",
+      "category": "added/removed",
+      "ms": 2860,
+      "status": "2 differences found.",
+      "pixelChange": "1.9% of pixels changed",
+      "detected": 2,
+      "explained": 2,
+      "expected": 2,
+      "found": 2,
+      "reported": 2,
+      "correct": 2,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "struct-added-row",
+      "category": "added/removed",
+      "ms": 2899,
+      "status": "2 differences found.",
+      "pixelChange": "1.9% of pixels changed",
+      "detected": 2,
+      "explained": 2,
+      "expected": 2,
+      "found": 2,
+      "reported": 2,
+      "correct": 2,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "struct-nav-item",
+      "category": "added/removed",
+      "ms": 2843,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "render-small-text",
+      "category": "small text",
+      "ms": 2328,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "render-light-on-dark",
+      "category": "light on dark",
+      "ms": 2859,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "render-button-on-dark",
+      "category": "light on dark",
+      "ms": 2336,
+      "status": "2 differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 2,
+      "expected": 1,
+      "found": 0,
+      "reported": 2,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "Save changes",
+          "after": "Update profile"
+        }
+      ],
+      "falseAlarms": [
+        {
+          "status": "removed",
+          "before": "Save changes",
+          "after": null
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "Update profile"
+        }
+      ]
+    },
+    {
+      "id": "render-low-contrast",
+      "category": "low contrast",
+      "ms": 2338,
+      "status": "6 differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 0,
+      "explained": 0,
+      "expected": 1,
+      "found": 0,
+      "reported": 6,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "2025",
+          "after": "2026"
+        }
+      ],
+      "falseAlarms": [
+        {
+          "status": "removed",
+          "before": "2S Nortt",
+          "after": null
+        },
+        {
+          "status": "removed",
+          "before": "202",
+          "after": null
+        },
+        {
+          "status": "changed",
+          "before": "d Ltd",
+          "after": "nd Ltd"
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "N"
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "tt"
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "ZUZ0"
+        }
+      ]
+    },
+    {
+      "id": "render-serif",
+      "category": "fonts",
+      "ms": 2872,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "render-mono",
+      "category": "fonts",
+      "ms": 2347,
+      "status": "2 differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 2,
+      "expected": 1,
+      "found": 0,
+      "reported": 2,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "5 of 10",
+          "after": "7 of 10"
+        }
+      ],
+      "falseAlarms": [
+        {
+          "status": "removed",
+          "before": "5",
+          "after": null
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "7"
+        }
+      ]
+    },
+    {
+      "id": "render-hidpi",
+      "category": "hidpi",
+      "ms": 3373,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "shift-with-edit",
+      "category": "layout shift",
+      "ms": 2856,
+      "status": "1 difference found.",
+      "pixelChange": "3.2% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "strict-currency",
+      "category": "strict numbers",
+      "ms": 2380,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "strict-negative",
+      "category": "strict numbers",
+      "ms": 2850,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "strict-percent",
+      "category": "strict numbers",
+      "ms": 2331,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "strict-thousands",
+      "category": "strict numbers",
+      "ms": 2842,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "strict-reference",
+      "category": "strict numbers",
+      "ms": 2348,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "dense-release",
+      "category": "dense",
+      "ms": 2857,
+      "status": "12 differences found.",
+      "pixelChange": "0.6% of pixels changed",
+      "detected": 8,
+      "explained": 12,
+      "expected": 9,
+      "found": 4,
+      "reported": 12,
+      "correct": 4,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "Account settings",
+          "after": "Account"
+        },
+        {
+          "status": "changed",
+          "before": "Pro,",
+          "after": "Business,"
+        },
+        {
+          "status": "changed",
+          "before": "9.99",
+          "after": "24.00"
+        },
+        {
+          "status": "changed",
+          "before": "available",
+          "after": "required"
+        },
+        {
+          "status": "changed",
+          "before": "Cancel",
+          "after": "Discard"
+        }
+      ],
+      "falseAlarms": [
+        {
+          "status": "removed",
+          "before": "Account settings",
+          "after": null
+        },
+        {
+          "status": "removed",
+          "before": "Two-factor sign-in is now available",
+          "after": null
+        },
+        {
+          "status": "removed",
+          "before": "Pro, billed monthly",
+          "after": null
+        },
+        {
+          "status": "removed",
+          "before": "\u00a39.99 per month",
+          "after": null
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "Account"
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "Two-factor sign-in is now required"
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "Business, billed monthly"
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "\u00a324.00 per month"
+        }
+      ]
+    },
+    {
+      "id": "dense-tall",
+      "category": "dense",
+      "ms": 7934,
+      "status": "3 differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "detected": 3,
+      "explained": 3,
+      "expected": 3,
+      "found": 3,
+      "reported": 3,
+      "correct": 3,
+      "missed": [],
+      "falseAlarms": []
+    }
+  ]
+}

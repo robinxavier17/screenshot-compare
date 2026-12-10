@@ -1,5 +1,22 @@
 export type Side = "before" | "after";
-export type Status = "same" | "changed" | "removed" | "added";
+/**
+ * "visual": pixels changed where the text comparison found no difference,
+ * either where no text was read or under text that reads the same (REL-02, REL-03).
+ */
+export type Status = "same" | "changed" | "removed" | "added" | "visual";
+
+/** Why a Visual change was listed. */
+export type VisualKind = "unread" | "same-text";
+
+/** A connected area of changed pixels, in pixel-layer coordinates (end-exclusive). */
+export interface PixelRegion {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  /** Changed pixels inside the area. */
+  pixels: number;
+}
 export type ViewMode = "side" | "stacked" | "swipe" | "blend";
 
 /** Swipe and Blend show Before laid over After in a single viewer. */
@@ -51,6 +68,10 @@ export interface Row {
   score: number | null;
   regrouped?: boolean;
   pixelVerified?: boolean;
+  /** A number in the pair differs: digits, sign, currency, separators or % (FR-103). */
+  numberChanged?: boolean;
+  /** Set on Visual rows only: why the pixel change was listed. */
+  visual?: VisualKind;
 }
 
 /**
@@ -68,22 +89,52 @@ export interface Region {
 export type PerSide<T> = Record<Side, T>;
 
 export const SIDES: readonly Side[] = ["before", "after"];
-export const STATUSES: readonly Status[] = ["changed", "removed", "added", "same"];
+export const STATUSES: readonly Status[] = ["changed", "removed", "added", "visual", "same"];
 
 export const SIDE_NAME: Record<Side, string> = { before: "Before", after: "After" };
+
+/** Whether OCR found any text on a side. */
+type TextReadState = "read" | "empty";
+/** The pixel layer for the current inputs: finished, still running, or failed. */
+export type PixelLayerState = "ok" | "pending" | "failed";
+
+/**
+ * What a comparison result covers (ADR-0007). A result is complete only
+ * when both sides yielded text and the pixel layer finished, so nothing is
+ * presented as a clean result when part of the check did not run.
+ */
+export interface Completeness {
+  complete: boolean;
+  text: PerSide<TextReadState>;
+  pixels: PixelLayerState;
+  /**
+   * Vertical offset (After px) when the whole page moved, so visual changes
+   * outside text could not be checked (REL-02 + REL-03); null otherwise.
+   */
+  layoutShift: number | null;
+  /**
+   * Before px at the bottom of a taller Before that the pixel layer could not
+   * compare (REL-06); null when Before was compared in full.
+   */
+  uncomparedBefore: number | null;
+  /** Visual changes found but not listed because there were too many (REL-06). */
+  visualNotListed: number;
+}
 
 export const STATUS_LABEL: Record<Status, string> = {
   same: "Same",
   changed: "Changed",
   removed: "Removed",
   added: "Added",
+  visual: "Visual",
 };
 
 export const STATUS_ORDER: Record<Status, number> = {
   removed: 0,
   changed: 1,
   added: 2,
-  same: 3,
+  visual: 3,
+  same: 4,
 };
 
 export const REVIEW_LABEL: Record<ReviewState, string> = {

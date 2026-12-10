@@ -14,11 +14,13 @@ test("screenshots and results never leave the browser", async ({ page, context, 
 
   await page.goto("/");
   await page.getByRole("button", { name: "Try it with example screenshots" }).click();
-  await expect(page.getByTestId("status")).toContainText(/differences? found/);
+  await expect(page.getByTestId("status")).toContainText(/(difference|change)s? found/);
   await page
     .getByTestId("before-file")
     .setInputFiles(path.join(__dirname, "..", "..", "public", "samples", "after.png"));
-  await expect(page.getByTestId("status")).toContainText(/differences? found|No text differences/);
+  await expect(page.getByTestId("status")).toContainText(
+    /(difference|change)s? found|No text differences/,
+  );
 
   for (const name of [
     "Download HTML report",

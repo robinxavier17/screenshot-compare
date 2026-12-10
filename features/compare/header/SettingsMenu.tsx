@@ -93,6 +93,24 @@ export function SettingsMenu() {
               </label>
             ))}
           </fieldset>
+          <label className="flex items-start gap-2.5">
+            <input
+              type="checkbox"
+              className="mt-1 size-[15px]"
+              checked={options.strictNumbers && !options.ignoreNumbers}
+              disabled={options.ignoreNumbers}
+              onChange={(event) => setOptions({ strictNumbers: event.target.checked })}
+              aria-label="Strict numbers"
+            />
+            <span>
+              Strict numbers
+              <span className="block text-xs text-muted">
+                {options.ignoreNumbers
+                  ? "Off while numbers are ignored."
+                  : "Signs, currency, decimals, % and reference punctuation must match exactly."}
+              </span>
+            </span>
+          </label>
           <label className="block">
             <span className="label-caps">Text language</span>
             <select

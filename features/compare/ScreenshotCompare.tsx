@@ -10,6 +10,7 @@ import { useCompareStore } from "@/store/compare";
 import {
   useResult,
   useSelection,
+  useCompleteness,
   useStatusLine,
   useSummary,
   useVisibleRows,
@@ -40,7 +41,8 @@ export function ScreenshotCompare() {
   const summary = useSummary(result);
   const rows = useVisibleRows(result);
   const { selected, selectedIds, hoveredIds } = useSelection(result);
-  const status = useStatusLine(result, summary);
+  const completeness = useCompleteness(result);
+  const status = useStatusLine(result, summary, completeness);
 
   const navigate = useCallback(
     (direction: 1 | -1) => {
@@ -84,7 +86,7 @@ export function ScreenshotCompare() {
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
-      <Header result={result} summary={summary} />
+      <Header result={result} summary={summary} completeness={completeness} />
       <Toolbar status={status} />
       <main className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_380px]">
         {showEmpty ? (
@@ -117,6 +119,7 @@ export function ScreenshotCompare() {
               result={result}
               rows={rows}
               summary={summary}
+              completeness={completeness}
               selected={selected}
               hoveredIds={hoveredIds}
               onNavigate={navigate}

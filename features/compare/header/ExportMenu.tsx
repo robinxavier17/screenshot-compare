@@ -4,6 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import { ShareIcon } from "@/components/ui/icons";
 import type { ComparisonResult } from "@/lib/core/pipeline";
+import type { Completeness } from "@/lib/core/types";
 import { EXPORTERS, type Exporter } from "@/lib/export";
 import { cropToDataUrl } from "@/lib/image/probe";
 import { useCompareStore } from "@/store/compare";
@@ -30,16 +31,17 @@ function download(name: string, mime: string, content: string) {
 export function ExportMenu({
   result,
   summary,
+  completeness,
 }: {
   result: ComparisonResult | null;
   summary: Summary;
+  completeness: Completeness | null;
 }) {
-  const { images, reviews, regions, pixelChanges, toast } = useCompareStore(
+  const { images, reviews, regions, toast } = useCompareStore(
     useShallow((s) => ({
       images: s.images,
       reviews: s.reviews,
       regions: s.regions,
-      pixelChanges: s.pixelChanges,
       toast: s.toast,
     })),
   );
@@ -55,9 +57,14 @@ export function ExportMenu({
       names: { before: images.before.name, after: images.after.name },
       summary: {
         matched: `${summary.matched}% matched`,
-        pixelChange: pixelChanges ? formatPixelChange(pixelChanges.layer.ratio) : null,
+        // Only a layer for the current inputs is in the result; a stale one would misreport.
+        pixelChange: result.pixelLayer
+          ? formatPixelChange(result.pixelLayer.ratio, result.pixelLayer.offset)
+          : null,
         ignoredRegions: regions.length,
+        pixelOffset: result.pixelLayer ? Math.round(result.pixelLayer.offset) : null,
       },
+      completeness: completeness ?? undefined,
       crop: (side, box) => cropToDataUrl(images[side]!, box),
     });
     if (exporter.clipboard) {

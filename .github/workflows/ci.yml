@@ -1,8 +1,10 @@
 name: CI
 
+# Pushed work branches are checked too (ENG-02). Deployment is a separate
+# workflow and runs only for main.
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/**", "phase-*/**"]
   pull_request:
 
 concurrency:
@@ -11,7 +13,8 @@ concurrency:
 
 jobs:
   checks:
-    name: Lint, types and unit tests
+    # The same scripts as `npm run verify`, apart from the build (ENG-02).
+    name: Format, lint, types, unused code, duplication and unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -20,8 +23,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run deadcode
+      - run: npm run duplication
       - run: npm run test:coverage
 
   e2e:
@@ -43,3 +49,26 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  accuracy:
+    # ACC-05: fails if accuracy is worse than the committed baseline
+    # (thresholds in benchmarks/accuracy/thresholds.json).
+    name: Accuracy against the baseline (real OCR in Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run accuracy -- --repeat 2
+      - run: npm run accuracy:gate
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: accuracy-results
+          path: benchmarks/accuracy/results/latest.json
+          retention-days: 30

@@ -8,16 +8,19 @@
     "prebuild": "node scripts/copy-ocr-assets.mjs",
     "build": "next build",
     "start": "npx serve@14 out",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
+    "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "format": "prettier --write .",
     "bench": "tsx benchmarks/matching.ts",
-    "deadcode": "npx --yes knip",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run build",
-    "accuracy": "node benchmarks/accuracy/run.mjs"
+    "deadcode": "npx --yes knip@6.55.0",
+    "duplication": "npx --yes jscpd@4.3.0 --min-tokens 50 --threshold 0 app components features lib store workers",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run deadcode && npm run duplication && npm run test:coverage && npm run build",
+    "accuracy": "node benchmarks/accuracy/run.mjs",
+    "accuracy:gate": "node benchmarks/accuracy/gate.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

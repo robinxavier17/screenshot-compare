@@ -3,7 +3,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef } from "react";
 import { reviewKey, rowKey, type ComparisonResult } from "@/lib/core/pipeline";
-import type { Row } from "@/lib/core/types";
+import type { Completeness, Row } from "@/lib/core/types";
 import { useCompareStore } from "@/store/compare";
 import type { Summary } from "@/store/selectors";
 import { ChangeCard } from "./ChangeCard";
@@ -19,6 +19,7 @@ export function ChangesPanel({
   result,
   rows,
   summary,
+  completeness,
   selected,
   hoveredIds,
   onNavigate,
@@ -26,6 +27,7 @@ export function ChangesPanel({
   result: ComparisonResult | null;
   rows: Row[];
   summary: Summary;
+  completeness: Completeness | null;
   selected: Row | null;
   hoveredIds: ReadonlySet<string>;
   onNavigate: (direction: 1 | -1) => void;
@@ -51,7 +53,7 @@ export function ChangesPanel({
 
   return (
     <aside aria-label="Changes" className="flex min-h-0 flex-col border-line bg-bg lg:border-l">
-      <ChangeFilters result={result} summary={summary} />
+      <ChangeFilters result={result} summary={summary} completeness={completeness} />
 
       <div
         ref={scroller}

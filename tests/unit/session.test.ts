@@ -33,10 +33,24 @@ vi.mock("@/lib/image/pixel-changes", () => ({
     width: 1,
     height: 1,
     tint: new Uint8ClampedArray(4),
+    grid: {
+      cell: 8,
+      columns: 1,
+      rows: 1,
+      width: 1,
+      height: 1,
+      counts: new Uint32Array(1),
+      bounds: new Int32Array(4),
+    },
+    offset: 0,
+    croppedBefore: 0,
   })),
 }));
 
 const { useCompareStore, ocrKey } = await import("@/store/compare");
+const { computePixelChanges } = await import("@/lib/image/pixel-changes");
+const { pixelChangesKey } = await import("@/store/derive");
+const pixelLayer = vi.mocked(computePixelChanges);
 const store = useCompareStore.getState;
 const png = (name: string) => new File(["x"], name, { type: "image/png" });
 const line = (text: string): OcrLine => [{ text, confidence: 95, x0: 0, y0: 0, x1: 10, y1: 10 }];
@@ -112,6 +126,48 @@ describe("session slice", () => {
   it("computes the pixel layer once both screenshots are in", async () => {
     await store().loadFiles({ before: png("a.png"), after: png("b.png") });
     await vi.waitFor(() => expect(store().pixelChanges?.layer.ratio).toBe(0.02));
+  });
+
+  // REL-01, AC 2: a pixel-layer failure is kept, not swallowed.
+  it("records a pixel-layer failure with its message for the inputs that failed", async () => {
+    pixelLayer.mockRejectedValueOnce(new Error("canvas unavailable"));
+    await store().loadFiles({ before: png("a.png"), after: png("b.png") });
+    await vi.waitFor(() => expect(store().pixelFailure).not.toBeNull());
+    expect(store().pixelFailure).toEqual({
+      key: pixelChangesKey(store()),
+      message: "canvas unavailable",
+    });
+    expect(store().pixelChanges).toBeNull();
+    // Text comparison is unaffected.
+    expect(store().phase).toBe("ready");
+  });
+
+  it("retries with new inputs, and success clears the failure", async () => {
+    pixelLayer.mockRejectedValueOnce(new Error("canvas unavailable"));
+    await store().loadFiles({ before: png("a.png"), after: png("b.png") });
+    await vi.waitFor(() => expect(store().pixelFailure).not.toBeNull());
+    store().addRegion({ id: "r1", x: 0, y: 0, width: 0.1, height: 0.1 });
+    await vi.waitFor(() => expect(store().pixelChanges?.layer.ratio).toBe(0.02));
+    expect(store().pixelFailure).toBeNull();
+  });
+
+  it("ignores a failure that arrives after the inputs changed", async () => {
+    let fail!: (error: Error) => void;
+    pixelLayer.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    await store().loadFiles({ before: png("a.png"), after: png("b.png") });
+    store().addRegion({ id: "r1", x: 0, y: 0, width: 0.1, height: 0.1 });
+    await vi.waitFor(() => expect(store().pixelChanges).not.toBeNull());
+    fail(new Error("late"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(store().pixelFailure).toBeNull();
+  });
+
+  it("clears a recorded failure on reset", async () => {
+    pixelLayer.mockRejectedValueOnce(new Error("canvas unavailable"));
+    await store().loadFiles({ before: png("a.png"), after: png("b.png") });
+    await vi.waitFor(() => expect(store().pixelFailure).not.toBeNull());
+    store().reset();
+    expect(store().pixelFailure).toBeNull();
   });
 
   it("swap exchanges sides, zoom and keeps the OCR cache", async () => {

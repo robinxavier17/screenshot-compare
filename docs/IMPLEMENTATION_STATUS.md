@@ -2,13 +2,288 @@
 
 Read this first at the start of every session (project instructions, "Session continuity").
 
-|                   |                                                                                                 |
-| ----------------- | ----------------------------------------------------------------------------------------------- |
-| Active phase      | **Phase 0, Baseline: complete, awaiting review**                                                |
-| Active feature    | None. Phase 1 starts after approval.                                                            |
-| Last updated      | 10 December 2026                                                                                |
-| App code baseline | `9da1a75` on `main` (unchanged by Phase 0)                                                      |
-| Phase 0 branch    | `phase-0/baseline`: `1ed150f` (baseline), plus the documentation-layout follow-up (uncommitted) |
+|                |                                                                                                                            |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                              |
+| Active feature | ACC-05, ENG-02, ENG-03 done locally; awaiting the first CI run after the push                                              |
+| Last updated   | 10 December 2026                                                                                                           |
+| Branch         | `feature/REL-02-03-visual-changes`: REL-02 + REL-03 (`cfc191e`), decisions (`293ae06`), REL-06 (`0c1b558`). Nothing pushed |
+| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                      |
+
+## Phase 1
+
+### ACC-05, ENG-02, ENG-03: CI gates and README
+
+Status: **implemented and passing locally, 10 December 2026. ACC-05 and ENG-02 await their first CI run** (their acceptance criteria require one; nothing has been pushed yet). ENG-03 is done. Approved by the product owner after the [Phase 1 review](phase-reports/PHASE_1.md). Refined acceptance criteria were written in [BACKLOG.md](BACKLOG.md#acc-05) before the code; the gate's tests were written first and failed (module missing).
+
+What changed:
+
+- `benchmarks/accuracy/thresholds.json` (new): the one thresholds file, taken from `accuracy-2026-12-10-rel06.json`: at least 34 cases, strict recall ≥ 68.3 %, strict precision ≥ 54.9 %, control false alarms ≤ 1, no failed Visual check (known misses allowed), identical repeated runs.
+- `benchmarks/accuracy/gate-check.mjs` (new, pure) and `gate.mjs` (new, CLI): `npm run accuracy:gate` prints each metric against its threshold and exits 1 on any breach or a missing results file.
+- `package.json`: every gate is a script with pinned tools (`format:check`, `lint` with no warnings allowed, `deadcode` = knip 6.55.0, `duplication` = jscpd 4.3.0 failing on any clone, `accuracy:gate`); `verify` = format, lint, types, unused code, duplication, unit tests with coverage, build.
+- `.github/workflows/ci.yml`: `checks` runs the same scripts as `verify` (without the build); new `accuracy` job (build, corpus twice, gate, results uploaded as an artifact whether or not the gate passes); runs on pushes to `main`, `feature/**` and `phase-*/**` and on pull requests. `deploy.yml` unchanged: `main` only.
+- README (ENG-03): measured figures with their machine, current test counts and E2E list, a new Accuracy section, the exact contents of `verify` and each CI job, updated limitations. TEST_STRATEGY.md: the gate table now uses the scripts and shows what `verify` and each CI job run.
+
+Acceptance criteria:
+
+| Item   | AC                                      | Evidence                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------ | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ACC-05 | 1. One thresholds file                  | `thresholds.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ACC-05 | 2. Gate, pure decision, unit-tested     | `accuracy-gate.test.ts`: passes at baseline; each of strict recall, strict precision, control false alarms and case count, made worse alone, fails with one named failure; a failed Visual check fails and names the case; a known miss passes; non-deterministic or single runs fail; better results pass. Locally: the gate **failed** on a stale one-case result (cases 1 < 34; repeat 1) and **passed** on today's full run (34 cases, 68.3 %, 54.9 %, 1, 0 failed, deterministic) |
+| ACC-05 | 3. Thresholds only with a baseline      | `accuracy-gate.test.ts` "match the baseline they name"                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ACC-05 | 4. CI job                               | `ci.yml` job `accuracy`; YAML parsed and checked (jobs `checks`, `e2e`, `accuracy`)                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ACC-05 | 5. Passes locally and in CI             | Locally: passed. **CI: pending** (first push)                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ENG-02 | 1. One script per gate, pinned          | `package.json`; `duplication` proven to exit 1 on a single clone and 0 without (scratch folder)                                                                                                                                                                                                                                                                                                                                                                                        |
+| ENG-02 | 2. `verify` = CI `checks` + build       | `npm run verify` from a clean state: exit 0                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ENG-02 | 3. CI runs the same, on work branches   | `ci.yml`. **CI: pending** (first push)                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ENG-02 | 4. README and TEST_STRATEGY describe it | README "Getting started" and "Testing"; TEST_STRATEGY "Quality gates per change"                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ENG-03 | 1–5. README facts                       | 214.9 KB measured; bench 9.8–10.3× (two runs); 259 unit and 17 E2E tests; CI sentence; Accuracy section; limitations                                                                                                                                                                                                                                                                                                                                                                   |
+
+Quality gates (run 10 December 2026, after D1 and these changes):
+
+| Gate                                                                                                              | Result                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `npm run verify` (format, lint with 0 warnings, types, knip, jscpd, unit tests with coverage, build), clean state | Pass. **259 tests** (was 249: 10 new). jscpd 0 clones. Coverage: all files 80.3 % lines |
+| E2E                                                                                                               | **17 passed**                                                                           |
+| Accuracy, `--repeat 2`, then `accuracy:gate`                                                                      | Identical to the REL-06 baseline in every case; deterministic; gate passed              |
+| Performance                                                                                                       | Alignment search after D1: 41–53 ms worst case (unchanged); harness median 2,848 ms     |
+| Security and privacy                                                                                              | No app code change apart from D1; privacy E2E passes                                    |
+
+Known limitations:
+
+- The first CI run may read some text differently from the measuring container (different CPU, possibly a different WebAssembly variant). If the gate fails there, the difference will be investigated and reported before any threshold changes.
+- `deadcode` and `duplication` download their pinned tools with `npx` at run time, so they need network access (as before).
+
+### REL-06: Fixes from the independent review
+
+Status: **Done**, 10 December 2026. The product owner asked for an independent review of REL-01, FR-103 and REL-02 + REL-03, then a fix plan, then the fixes. The review is saved in [reviews/2026-12-10-REL-02-03-review.md](reviews/2026-12-10-REL-02-03-review.md); the plan and its eleven acceptance criteria were written in [BACKLOG.md](BACKLOG.md#rel-06) before any code. The tests came next and failed first: 4 test files could not load the missing modules and 6 assertions failed. The 3 new corpus cases failed on the old build (`control-nudge-1` and `control-nudge-2`: 23 false Visual changes each; `height-before-taller`: 4 false Visual changes and no warning).
+
+What changed:
+
+- `lib/core/grid.ts` (new, pure): the change grid (changed pixels and tight bounds per 8 px cell), `markBox`, and `gridRegions`, which grows regions from the cells that are left. The worker sends the grid instead of finished regions.
+- `lib/core/visual.ts`: `classifyChanges` replaces `classifyRegions`. Text rows claim the cells they explain first, then regions are grown from the rest (M3). Before boxes are compared at the layer's alignment offset, and the page-shift check uses what remains after it (H1). At most 200 Visual rows, the largest; the rest are counted (L2).
+- `lib/image/pixels.ts`:
+  - `layerGeometry` draws both screenshots at one exact scale and reports a cropped Before strip (M1, H2).
+  - `alignmentOffset` and `comparePixels` try offsets of up to ±3 After px. On a downscaled layer the offset is fractional, so the best candidate is picked with interpolated rows, then Before is redrawn at that exact offset by the canvas and the offset is kept only if that at least halves the changed pixels (H1). `diffPixels` diffs at the offset, skipping edge rows with no counterpart.
+- `lib/image/canvas.ts`: `readPixels` can draw at a vertical offset. The worker and its fallback pass the redraw; bitmaps are now closed in a `finally`.
+- `lib/core/completeness.ts`: `uncomparedBefore` and `visualNotListed`, with their notes (H2, L2).
+- `lib/core/pipeline.ts`: `ComparisonResult` gains `visualNotListed` and `pixelLayer` (share changed, offset in After px, uncompared Before px). Pixel verification clears `numberChanged` (L1).
+- `store/derive.ts`: `applyPixelLayer` (pure; formerly inside the `useResult` hook) and `resultCompleteness`. The headline says "No differences found." only for a complete result with a pixel share of exactly 0 (M2). Search matches a Visual row's label and kind (L3). `formatPixelChange` adds "(aligned by N px)".
+- UI and exports: the pixel figure shows the alignment; JSON `summary.pixelOffset` (After px; null without a pixel layer).
+- Accuracy harness: `knownVisualMiss` and `expectStatus`; `control-colour-only` now expects a same-text Visual change and is reported as a known miss until REL-04 (M4). New cases `control-nudge-1`, `control-nudge-2` and `height-before-taller` (34 in all); `--render --only <id>` renders one case.
+- Found while implementing: `tsc` also type-checked the copy of the image worker inside the `out/` build folder, so after a source change `npm run verify` failed until the next build. `tsconfig.json` now excludes `out`.
+
+Review probes, re-run on the fixed production build (each pair fed through the app, results read from its JSON export):
+
+| Probe                                                                   | Before REL-06                                                | After REL-06                                                                                                            |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Page moved 1 px / 2 px (1280 wide)                                      | 23 false Visual changes each                                 | "No differences found.", "Pixels identical (aligned by 1 px / 2 px)"                                                    |
+| Page moved 1, 2, 3 px down and 2 px up (2560 wide, layer at 0.47 scale) | not measured                                                 | "No differences found." in all four, aligned by 1, 2, 3 and −2 px                                                       |
+| Before 150 px taller, block in the extra strip (1000 wide)              | "No differences found." and "Pixels identical"               | Warning: "The Before screenshot is 150 px taller than After, so its bottom 150 px were not checked for visual changes." |
+| Before 150 px taller (1280 wide, rounding case)                         | 4 false Visual changes                                       | 0 Visual changes, same warning                                                                                          |
+| 1×1 and 2×2 px change (2560 wide)                                       | "No differences found." next to "<0.1% of pixels changed"    | "No text differences found."                                                                                            |
+| Icon 6 px from a changed price; card background around it               | Not listed                                                   | Listed (unit tests)                                                                                                     |
+| 16,700-region noise pattern (pure functions, 1,000 text rows)           | 16,700 Visual rows; classification 142 ms on the main thread | 200 rows and "16500 more visual changes were not listed."; classification 23 ms                                         |
+
+Acceptance criteria (all met):
+
+| AC                                  | Evidence                                                                                                                                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Small offsets                    | `pixels.test.ts` "alignment" (6 tests); `visual.test.ts` offset tests; corpus `control-nudge-1` and `-2`: no text differences, no Visual rows; probes above; JSON `summary.pixelOffset`; `export.test.ts` |
+| 2. Taller Before                    | `layerGeometry` tests; `completeness.test.ts`; `derive.test.ts`; corpus `height-before-taller` (status note matched); E2E "a taller Before is flagged…"                                                   |
+| 3. Exact scale                      | `layerGeometry` test (890.625, not rounded); `height-before-taller`: 0 Visual rows                                                                                                                        |
+| 4. No false all-clear               | `derive.test.ts` "never says No differences while any pixel changed"; probes dot1, dot2                                                                                                                   |
+| 5. Text explains only its own cells | `visual.test.ts` icon and card tests; `grid.test.ts` merge distance (15 px merge, two cells apart don't); REL-02 + REL-03 AC 1 corrected                                                                  |
+| 6. Honest controls                  | Harness: `control-colour-only` reported as "known miss" (REL-04); controls without `expectVisual` must have 0 Visual rows                                                                                 |
+| 7. Pixel-identical rows             | `pipeline.test.ts` "clears Number changed…"                                                                                                                                                               |
+| 8. Bounded list                     | `visual.test.ts` cap test (250 regions → 200 largest, 50 counted); `completeness.test.ts` note                                                                                                            |
+| 9. Search                           | `derive.test.ts` "finds Visual changes by their label and kind"                                                                                                                                           |
+| 10. Test gaps                       | `applyPixelLayer` unit-tested (scales, offset in After px, uncompared strip in Before px); E2E asserts the example's 2 same-text Visual changes                                                           |
+| 11. No regression                   | Text metrics identical to the FR-103 baseline in all 31 existing cases; deterministic across 2 runs; performance below                                                                                    |
+
+Deliberate changes to existing tests (all others unchanged):
+
+- The 6 region tests moved from `pixels.test.ts` to `grid.test.ts`, because regions are now grown from the grid. Their expectations are unchanged.
+- `visual.test.ts`: the tests call `classifyChanges` with a grid instead of `classifyRegions` with regions; two exact results gain `notListed: 0`; the result fixture gains `visualNotListed` and `pixelLayer`.
+- `derive.test.ts` "says No differences only when the pixel layer finished and found nothing" now supplies a pixel share of 0 (AC 4). Fixtures gain the new fields.
+- Exact completeness objects in `completeness.test.ts`, `export.test.ts` and the E2E "a failed pixel comparison…" gain `uncomparedBefore: null` and `visualNotListed: 0`. The session test's mocked layer gains `grid`, `offset` and `croppedBefore`.
+
+Quality gates (run 10 December 2026; none assumed):
+
+| Gate                                            | Result                                                                                                                                                                                                                                               |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type checking, linting (0 warnings), formatting | Pass                                                                                                                                                                                                                                                 |
+| Unit and integration                            | **249 passed** (was 219: 30 new)                                                                                                                                                                                                                     |
+| Coverage                                        | `lib/core` 100 % lines; all files 80.24 % lines (was 78.15 %)                                                                                                                                                                                        |
+| E2E (real OCR)                                  | **17 passed** (15 existing, one with the change listed above, plus 2 new)                                                                                                                                                                            |
+| Production build                                | Pass                                                                                                                                                                                                                                                 |
+| Unused code (knip), duplication (jscpd)         | knip: 0 findings. jscpd: recorded as "0 clones", but run with non-standard settings; with the documented settings the REL-06 code has 1 clone (6 lines, `lib/image/pixels.ts`). Corrected in the [Phase 1 review](phase-reports/PHASE_1.md) (D1, D2) |
+| Accuracy (34 cases, 2 runs, deterministic)      | Text metrics unchanged: strict recall 68.3 %, precision 54.9 %, control false alarms 1. Visual checks 8 passed, 0 failed, 1 known miss. Baseline `docs/baselines/accuracy-2026-12-10-rel06.json`                                                     |
+| Performance                                     | A/B on the same machine, alignment on against off, twice each: harness median 2,876 and 2,869 ms against 2,855 and 2,860 ms (within noise). Offset search on a 1,200 × 8,000 layer, worst case: 45–56 ms (in the worker)                             |
+| Security and privacy                            | No new network use or storage; privacy E2E passes                                                                                                                                                                                                    |
+
+Known limitations:
+
+- Only vertical offsets are aligned. A page moved 3 px sideways still lists 2 unread Visual changes (probe). REL-05 covers larger and horizontal moves.
+- After alignment, the up to 3 edge rows that have no counterpart are not compared.
+- When a page moved by 1–3 px and nothing else changed, the result is "No differences found." The pixel figure says "aligned by N px" and the JSON records the offset.
+- Knock-on Visual rows (accepted until REL-05): 2 cases gained one each, because merging no longer hides a moved element next to moved text (`struct-removed-row` 4 → 5, `struct-added-row` 3 → 4).
+
+### REL-02 + REL-03: Visual changes
+
+Status: **Done**, 10 December 2026. Delivered together because they share one design. The design, nine acceptance criteria and eleven edge cases were written before the code ([BACKLOG.md](BACKLOG.md#rel-02--rel-03-acceptance-criteria-refined-10-december-2026-before-implementation)). The unit tests were written next and failed first.
+
+Measured before the change: `edit-button`, `subtle-punctuation` and `subtle-case` all said "No text differences found" while the pixel layer showed a change.
+
+What changed:
+
+- `lib/image/pixels.ts`: `changedRegions` groups changed pixels into connected regions (8 px cells, 8-neighbour, specks under 4 px dropped). It runs where the pixel layer runs (worker or fallback); `PixelChangeLayer` carries `regions`.
+- `lib/core/visual.ts` (new, pure): `classifyRegions` decides which regions a text row explains and labels the rest `unread` or `same-text`; it detects a whole-page vertical shift and then lists nothing.
+- `lib/core/pipeline.ts`: `withVisualChanges` merges Visual rows into a result (pure, idempotent); new status `visual` sorted after Added and before Same; `VISUAL_KIND_LABEL` and `VISUAL_DESCRIPTION`; `ComparisonResult.layoutShift`.
+- `lib/core/completeness.ts`: `layoutShift` in the record, with the note "Content moved by about N px, so visual changes outside text were not checked."
+- `store/selectors.ts`: `useResult` adds Visual rows once the pixel layer for the current inputs is ready; `useCompleteness` passes the shift. `store/derive.ts`: `counts.visual`, `textDifferences`, and the new headline. Review filters include Visual.
+- UI: a "Visual" status chip and colour (`--visual`, `--hl-visual`); Visual cards show a description instead of Before and After text and keep Expected and Bug.
+- Exports: JSON `status: "visual"` and `visual: { kind }` (null on text rows), `completeness.layoutShift`; CSV and Markdown show the kind; the HTML report describes the change.
+- Accuracy harness: re-exports until the pixel layer has finished, scores Visual rows separately, and checks `expectVisual` (new in `cases.mjs` for 3 cases) and "no Visual rows" on controls.
+
+Acceptance criteria (all met):
+
+| AC                          | Evidence                                                                                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Region detection         | `pixels.test.ts`: 6 new `changedRegions` tests (single glyph, close glyphs merged, far apart split, specks, ignore areas, empty layer)                                                     |
+| 2. Classification           | `visual.test.ts`: explained by Changed, Removed, Added and moved Same rows; `unread` and `same-text`; different widths through the layer scale; position-based ids                         |
+| 3. Shifted pages            | `visual.test.ts` and `completeness.test.ts`; E2E "a page that moved down is flagged…"; accuracy: `control-shift-down` 40 px and `shift-with-edit` 60 px reported, no Visual rows           |
+| 4. Review like text changes | `derive.test.ts` (filters, summary); E2E: Visual chip count 1, "Unread change" card marked Bug, `review: "bug"` in JSON                                                                    |
+| 5. Headline                 | `derive.test.ts`: both kinds, only visual, "No differences found." versus a pending layer, shift warning; E2E exact text "No text differences found. 1 visual change found."               |
+| 6. Text metrics unchanged   | `derive.test.ts` summary; accuracy text metrics identical to the FR-103 baseline in all 31 cases                                                                                           |
+| 7. Exports                  | `export.test.ts` "Visual changes in exports" (JSON, CSV, Markdown, HTML); E2E JSON `visual.kind` and `completeness.layoutShift`                                                            |
+| 8. Corpus                   | `edit-button` 1 unread; `subtle-punctuation` 1 same-text; `subtle-case` same-text (plus 2 knock-on unread, see limitations); 3 controls 0 Visual rows. Text recall and precision unchanged |
+| 9. No regression            | Every existing test passes. Deliberate test changes, each listed below                                                                                                                     |
+
+Deliberate changes to existing tests (all others unchanged, checked by diffing against `76dfce5`):
+
+- Unit `derive.test.ts` "summarize": the exact summary object gains `counts.visual: 0` and `textDifferences: 3`. Fixtures gain the new typed fields (`visual: true` in the "all" filter, `regions: []` on a pixel layer, `layoutShift: null`); `session.test.ts`, `completeness.test.ts` and `export.test.ts` gain those fields too (additions only).
+- E2E (headline wording, AC 5): five waits for `/differences? found/` now also accept "changes found" (3 in `compare.spec.ts`, 2 in `privacy.spec.ts`).
+- E2E: `openExample` also waits for the pixel figure, because Visual rows arrive with the pixel layer.
+- E2E "keyboard review…": counted differences from rendered cards. The list is virtualised, and the example now has 16 differences (11 text, 5 visual), more than fit, so the test reads the app's own total and checks the "To review" count instead.
+- E2E "a failed pixel comparison…": the exact `completeness` object gains `layoutShift: null`, and a new assertion checks that no Visual rows are listed without a pixel layer (edge case "pending or failed").
+
+The bundled example now shows 5 Visual changes, all real when checked against the screenshots: the "Save changes" button and the "Popular" badge changed colour (same-text), and three are the border of the new banner (unread).
+
+Quality gates (run 10 December 2026; none assumed):
+
+| Gate                                            | Result                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type checking, linting (0 warnings), formatting | Pass                                                                                                                                                                                                                                                                   |
+| Unit and integration                            | **219 passed** (was 189: 30 new)                                                                                                                                                                                                                                       |
+| Coverage                                        | `lib/core` 100 % lines (99.19 % statements); all files 78.15 % lines (was 76.2 %)                                                                                                                                                                                      |
+| E2E (real OCR)                                  | **15 passed** (13 existing, with the changes listed above, plus 2 new)                                                                                                                                                                                                 |
+| Production build                                | Pass                                                                                                                                                                                                                                                                   |
+| Unused code (knip), duplication (jscpd)         | knip: 0 findings. jscpd: recorded as "0 clones", but run with non-standard settings; not re-checkable, as the code has since changed. Corrected in the [Phase 1 review](phase-reports/PHASE_1.md) (D2)                                                                 |
+| Accuracy (31 cases, 2 runs, deterministic)      | Text metrics identical to the FR-103 baseline in every case: strict recall 68.3 %, precision 54.9 %, 21 fully correct cases, control false alarms 1. Visual checks 6 of 6 passed. 16 Visual rows in total. Baseline `docs/baselines/accuracy-2026-12-10-rel02-03.json` |
+| Performance                                     | Harness median 2,840 ms against 2,856 ms for FR-103 (separate runs; within noise). Worst case measured directly: `changedRegions` 26.5 ms on a 1,200 × 8,000 layer with 400 regions (in the worker); `classifyRegions` 2.6 ms for 500 rows                             |
+| Security and privacy                            | No new network use or storage; privacy E2E passes                                                                                                                                                                                                                      |
+
+Known limitations:
+
+- **Knock-on Visual rows.** Without per-band alignment, elements that move with a local shift are listed as unread changes: 12 rows in 4 cases (`struct-removed-row` 4, `struct-added-row` 3, `render-button-on-dark` 3, `subtle-case` 2). They are real pixel changes caused by a reported change, but they add review work. Recorded as evidence for REL-05.
+- An unread change says where pixels changed, not what the words were (OCR still can't read the bordered button; ACC-04).
+- Small colour changes under the per-channel tolerance of 40 are still invisible (`control-colour-only`; REL-04).
+- Visual rows appear only once the pixel layer finishes, so the headline can change shortly after the text result first appears.
+
+### FR-103: Strict numeric and punctuation validation
+
+Status: **Done**, 10 December 2026. Requested by the product owner. Requirement, nine acceptance criteria and an edge-case table were written before the code ([BACKLOG.md](BACKLOG.md#fr-103)). The tests were written next and failed first (a missing module, a missing option, and 22 assertion failures). One more edge case found while designing (sentence punctuation next to a number) was added to the criteria and tests before implementation.
+
+Measured before the change: with default options, 14 of 23 realistic numeric edits were reported as Same through `compareText`. With real OCR, 0 of 5 new corpus cases were found, and every one said "No text differences found".
+
+What changed:
+
+- `lib/core/numeric.ts` (new, runtime-neutral): `numericSignature` and `numbersDiffer`.
+- `lib/core/pipeline.ts`: `checkNumbers` runs after matching and before pixel verification. A new option, `strictNumbers`, is on by default. `Row.numberChanged` is new.
+- UI: a "Strict numbers" setting (disabled while "Ignore numbers" is on) and a "Number changed" tag on change cards.
+- JSON export: `numberChanged` per change (an added field only).
+- Accuracy corpus: 5 `strict-*` cases (31 in total) and a new baseline file.
+
+Acceptance criteria (all met):
+
+| AC                                                                                | Evidence                                                                                            |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 1. Every evidence edit is reported, with `numberChanged`                          | Integration: 14 `it.each` cases in `pipeline.test.ts`; real OCR: 5 of 5 `strict-*` cases found      |
+| 2. Representation, not value (`1.50`→`1.5`)                                       | `numeric.test.ts` "trailing zero"                                                                   |
+| 3. Case follows "Ignore letter case"                                              | Unit and integration tests for both settings                                                        |
+| 4. Spacing, dash variants, full-width forms and sentence punctuation not reported | 8 unit "does not report" cases; integration "keeps … as Same"                                       |
+| 5. Prose punctuation unaffected                                                   | Unit and integration "Save changes!"                                                                |
+| 6. "Ignore numbers" wins                                                          | Integration test; E2E (toggle disabled, no difference)                                              |
+| 7. Option on by default; off restores old behaviour                               | Integration "restores the earlier behaviour exactly"; `store.test.ts`; E2E                          |
+| 8. JSON `numberChanged`; card tag                                                 | `export.test.ts`; E2E checks the tag                                                                |
+| 9. No regression                                                                  | Existing unit and E2E pass unchanged; harness: the original 26 cases identical, no new false alarms |
+
+Quality gates (run 10 December 2026; none assumed):
+
+| Gate                                            | Result                                                                                                                                                                                                                    |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type checking, linting (0 warnings), formatting | Pass                                                                                                                                                                                                                      |
+| Unit and integration                            | **189 passed** (was 120: 69 new)                                                                                                                                                                                          |
+| Coverage                                        | `lib/core` 100 % lines (99.35 % statements); all files 76.2 % lines                                                                                                                                                       |
+| E2E (real OCR)                                  | **13 passed** (12 existing, unchanged, plus 1 new)                                                                                                                                                                        |
+| Production build                                | Pass                                                                                                                                                                                                                      |
+| Unused code, duplication                        | 0 findings, 0 %                                                                                                                                                                                                           |
+| Accuracy (31 cases, 2 runs, deterministic)      | Strict recall 56.1 % → **68.3 %**, precision 50.0 % → **54.9 %**, fully correct cases 16 → **21**, false alarms 23 → 23, control false alarms 1 → 1. The only cases that changed are the 5 `strict-*` (0 → 1 found each). |
+| Performance                                     | Harness median 2,857 → 2,853 ms per 1280 × 800 pair (no measurable impact)                                                                                                                                                |
+| Security and privacy                            | No new network use or storage; privacy E2E passes                                                                                                                                                                         |
+
+Known limitations:
+
+- Numbers that differ only by a space (`1 2`→`12`) aren't reported. This is deliberate, to tolerate OCR spacing, and documented and tested.
+- Short numeric edits below the similarity threshold are still labelled Removed + Added rather than Changed (the `edit-title` style; ACC-01).
+- Prose punctuation follows "Ignore punctuation", whose default is the open decision ACC-02.
+
+### REL-01: Surface degraded comparisons
+
+Status: **Done**, 10 December 2026. Acceptance criteria and tests were written before the code ([BACKLOG.md](BACKLOG.md#rel-01)). The new unit tests failed first (4 assertion failures and 3 files that couldn't load), then passed.
+
+What changed:
+
+- `lib/core/completeness.ts` (new, runtime-neutral): `completenessOf` and `incompletenessNotes`. `Completeness` and `PixelLayerState` types are in `lib/core/types.ts`. `ComparisonResult` gains `emptySides`; `empty` is kept.
+- `store/slices/session.ts`: a pixel-layer failure is stored as `pixelFailure` (with the key of the inputs and the message) instead of being swallowed. Stale failures are ignored; success, new files, swap and reset clear it.
+- `store/derive.ts`: `pixelChangesKey` (moved from the session slice) and `pixelLayerState`. The status line gains a `warning` tone and appends the incompleteness notes, keeping the differences count. A pixel layer that is still running isn't announced.
+- UI:
+  - the status line has an amber warning tone and a `data-tone` attribute
+  - the changes panel shows "Pixel check failed"
+  - the pixel figure and the exported pixel figure appear only when they match the current inputs (this fixes a stale figure shown just after drawing an ignore area)
+- Exports: JSON `completeness` field (backward compatible); HTML and Markdown "Incomplete comparison" note; CSV unchanged.
+
+Acceptance criteria (all met):
+
+| AC                                                   | Evidence                                                                                                                                                                                        |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Completeness record                               | `completeness.test.ts` (every combination)                                                                                                                                                      |
+| 2. Failure recorded, stale ignored, cleared, retried | `session.test.ts`: 4 new tests                                                                                                                                                                  |
+| 3. Visible warning tone and wording                  | `derive.test.ts`: 5 new tests; E2E checks the text, `data-tone="warning"` and the pill                                                                                                          |
+| 4. OCR failure still ends in the error state         | Existing test "an OCR failure is reported and the worker is discarded" passes unchanged                                                                                                         |
+| 5. Exports                                           | `export.test.ts`: 5 new tests (JSON field and backward compatibility, HTML and Markdown notes, no change when complete, CSV unchanged); E2E JSON assertion                                      |
+| 6. No change when nothing is degraded                | Accuracy harness: per-case results identical to the baseline for all 26 cases; deterministic across 2 runs. One unit test deliberately updated (old empty-side wording), as recorded in the AC. |
+
+Quality gates (run 10 December 2026; none assumed):
+
+| Gate                                    | Result                                                                                                                                                                                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Type checking                           | Pass                                                                                                                                                                                                                                                   |
+| Linting                                 | Pass (0 warnings)                                                                                                                                                                                                                                      |
+| Formatting                              | Pass                                                                                                                                                                                                                                                   |
+| Unit and integration                    | **120 passed** (was 100: 20 new; 1 rewritten as recorded in AC 6)                                                                                                                                                                                      |
+| E2E (real OCR)                          | **12 passed** (11 existing, unchanged, plus 1 new)                                                                                                                                                                                                     |
+| Production build                        | Pass                                                                                                                                                                                                                                                   |
+| Unused code (knip), duplication (jscpd) | 0 findings; 0 %                                                                                                                                                                                                                                        |
+| Regression: accuracy harness            | Identical to the baseline in every case (strict recall 63.9 %, precision 50.0 %)                                                                                                                                                                       |
+| Performance                             | A/B on the same machine, baseline and REL-01 builds run alternately twice: mean 2,635 ms against 2,706 ms per 1280 × 800 pair. The medians range from 2.38 to 2.85 s for both builds. No measurable impact: the difference is within run-to-run noise. |
+| Security and privacy                    | No new network requests or storage; privacy E2E passes. The E2E failure stub is test-only (`page.addInitScript`); production code has no test hooks.                                                                                                   |
+
+Known limitations, which remain for REL-02 and REL-03:
+
+- Text that OCR cannot read on either side is still invisible: the `edit-button` case still reads "No text differences found".
+- The headline still doesn't count pixel-only changes.
 
 ## Phase 0: what was done
 
@@ -104,14 +379,22 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 
 ## Next steps
 
-1. **Product owner review** of this assessment, the backlog priorities and the three proposed ADRs (0005, 0006 CI gate, 0007).
-2. **Decision needed**: default handling of case and punctuation (ACC-02).
-3. Commit the documentation-layout follow-up on `phase-0/baseline`. Nothing has been pushed.
-4. After approval: **Phase 1**, starting with **REL-01** (surface degraded comparisons), then REL-02 and REL-03 together, then ACC-05 and ENG-02.
+1. Phase 1 quality review done on 10 December 2026: not ready for approval ([report](phase-reports/PHASE_1.md)). Product owner decisions the same day: the delivered items (REL-01, FR-103, REL-02, REL-03, REL-06) are **accepted as increments**; finishing D1, ACC-05, ENG-02 and ENG-03 is **approved**; pushing the stacked branches is **approved** (no deployment, no merge into `main`).
+2. D1 fixed on `feature/REL-02-03-visual-changes` (duplication: 0 clones).
+3. Earlier decisions: ADR-0007 accepted; Phase 0 signed off; FR-103 interpretation confirmed; ACC-02 decided as option (b), "Minor" (Phase 2); knock-on Visual rows accepted until REL-05. Still open: ADR-0005, corpus sources for ACC-06.
+4. ACC-05, ENG-02, ENG-03 done locally on `feature/ACC-05-ENG-02-03-ci-gates`. To finish Phase 1: push the branches (approved), confirm the first CI run (all three jobs), then the phase can be put up for approval.
 
 ## History
 
-| Date        | Phase | Summary                                                                                                                                       |
-| ----------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 10 Dec 2026 | 0     | Baseline assessment, accuracy harness, governing documents. No product changes.                                                               |
-| 10 Dec 2026 | 0     | Documentation layout reorganised (CLAUDE.md, benchmarks/, fixtures/, performance, security, changelog, phase report). 2.6 s median corrected. |
+| Date        | Phase | Summary                                                                                                                                                                                            |
+| ----------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 10 Dec 2026 | 0     | Baseline assessment, accuracy harness, governing documents. No product changes.                                                                                                                    |
+| 10 Dec 2026 | 0     | Documentation layout reorganised (CLAUDE.md, benchmarks/, fixtures/, performance, security, changelog, phase report). 2.6 s median corrected.                                                      |
+| 10 Dec 2026 | 1     | REL-01 done: degraded comparisons (pixel-layer failure, empty sides) surfaced in the UI and exports. 120 unit, 12 E2E; accuracy unchanged.                                                         |
+| 10 Dec 2026 | 1     | FR-103 done: strict numeric validation. 189 unit, 13 E2E; strict recall 56.1 → 68.3 % on 31 cases; no new false alarms.                                                                            |
+| 10 Dec 2026 | 1     | REL-02 + REL-03 done: Visual changes listed and counted; shifted pages flagged. 219 unit, 15 E2E; text metrics unchanged; Visual checks 6 of 6.                                                    |
+| 10 Dec 2026 | 0, 1  | Product-owner decisions recorded: ADR-0007 accepted, Phase 0 signed off, FR-103 interpretation confirmed, ACC-02 = (b), knock-on Visual rows accepted.                                             |
+| 10 Dec 2026 | 1     | Independent review (2 high, 4 medium, 3 low findings) and REL-06 fixes. 249 unit, 17 E2E; text metrics unchanged; Visual checks 8 of 8 plus 1 known miss.                                          |
+| 10 Dec 2026 | 1     | Phase 1 quality review: all gates re-run (249 unit, 17 E2E, build, audit); accuracy identical to the REL-06 baseline; 1 duplication finding; not ready for approval (ACC-05, ENG-02, ENG-03 open). |
+| 10 Dec 2026 | 1     | Decisions: delivered items accepted as increments; D1, ACC-05, ENG-02, ENG-03 and pushing approved. D1 fixed (0 clones).                                                                           |
+| 10 Dec 2026 | 1     | ACC-05, ENG-02, ENG-03: accuracy gate, CI parity, README. 259 unit, 17 E2E, gate passed locally; awaiting the first CI run.                                                                        |

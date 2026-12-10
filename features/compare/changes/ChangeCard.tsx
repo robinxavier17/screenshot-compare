@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import { BugIcon, CheckIcon } from "@/components/ui/icons";
-import { matchType, rowKey } from "@/lib/core/pipeline";
+import { VISUAL_DESCRIPTION, matchType, rowKey } from "@/lib/core/pipeline";
 import { STATUS_LABEL, type ReviewState, type Row } from "@/lib/core/types";
 import { useCompareStore } from "@/store/compare";
 import { DiffText } from "../DiffText";
@@ -62,7 +62,11 @@ export const ChangeCard = memo(function ChangeCard({
             event.stopPropagation();
             select(key);
           }}
-          aria-label={`${STATUS_LABEL[row.status]}: ${row.before?.text ?? ""} ${row.after ? `to ${row.after.text}` : ""}`}
+          aria-label={
+            row.visual
+              ? `${STATUS_LABEL[row.status]}: ${VISUAL_DESCRIPTION[row.visual]}`
+              : `${STATUS_LABEL[row.status]}: ${row.before?.text ?? ""} ${row.after ? `to ${row.after.text}` : ""}`
+          }
         >
           {STATUS_LABEL[row.status]}
         </button>
@@ -70,6 +74,15 @@ export const ChangeCard = memo(function ChangeCard({
           {matchType(row)}
           {row.score !== null && row.status !== "same" ? ` · ${Math.round(row.score * 100)}%` : ""}
         </span>
+        {row.numberChanged && (
+          <span
+            data-testid="number-changed"
+            className="rounded-full bg-changed/10 px-2 py-px text-[11px] font-semibold text-changed"
+            title="A number's digits, sign, currency, separators or % sign changed"
+          >
+            Number changed
+          </span>
+        )}
         {review && (
           <span
             className={`ml-auto rounded-full px-2 py-px text-[11px] font-bold ${
@@ -80,16 +93,22 @@ export const ChangeCard = memo(function ChangeCard({
           </span>
         )}
       </div>
-      <div className="mt-1.5 grid grid-cols-[42px_minmax(0,1fr)] gap-x-2 gap-y-0.5 leading-snug">
-        <span className="pt-px text-[10.5px] font-bold tracking-wider text-muted">BEFORE</span>
-        <span className="break-words">
-          <DiffText row={row} side="before" />
-        </span>
-        <span className="pt-px text-[10.5px] font-bold tracking-wider text-accent">AFTER</span>
-        <span className="break-words">
-          <DiffText row={row} side="after" />
-        </span>
-      </div>
+      {row.visual ? (
+        <p data-testid="visual-description" className="mt-1.5 leading-snug text-muted">
+          {VISUAL_DESCRIPTION[row.visual]} Check the highlighted area.
+        </p>
+      ) : (
+        <div className="mt-1.5 grid grid-cols-[42px_minmax(0,1fr)] gap-x-2 gap-y-0.5 leading-snug">
+          <span className="pt-px text-[10.5px] font-bold tracking-wider text-muted">BEFORE</span>
+          <span className="break-words">
+            <DiffText row={row} side="before" />
+          </span>
+          <span className="pt-px text-[10.5px] font-bold tracking-wider text-accent">AFTER</span>
+          <span className="break-words">
+            <DiffText row={row} side="after" />
+          </span>
+        </div>
+      )}
       {confidence < LOW_CONFIDENCE && (
         <p className="mt-1 text-[11.5px] font-semibold text-changed">
           Low OCR confidence ({Math.round(confidence)}%): check the screenshot.

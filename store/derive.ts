@@ -3,16 +3,29 @@
  * is unit-tested directly. The hooks in selectors.ts wrap them with
  * subscriptions and memoisation.
  */
-import { reviewKey, type ComparisonResult } from "@/lib/core/pipeline";
+import { completenessOf, incompletenessNotes } from "@/lib/core/completeness";
+import {
+  VISUAL_KIND_LABEL,
+  reviewKey,
+  withVisualChanges,
+  type ComparisonResult,
+} from "@/lib/core/pipeline";
 import {
   SIDES,
   SIDE_NAME,
+  STATUS_LABEL,
+  type Completeness,
   type PerSide,
+  type PixelLayerState,
+  type Region,
   type ReviewState,
   type Row,
+  type Size,
   type Status,
 } from "@/lib/core/types";
-import type { Phase, ReviewFilter } from "./types";
+import type { LoadedImage } from "@/lib/image/load";
+import type { PixelChangeLayer } from "@/lib/image/pixel-changes";
+import type { CompareStore, Phase, ReviewFilter } from "./types";
 
 export interface Summary {
   counts: Record<Status, number>;
@@ -20,7 +33,10 @@ export interface Summary {
   matched: number;
   found: number;
   total: number;
+  /** Everything to review: text differences plus Visual changes. */
   differences: number;
+  /** Changed, Removed and Added rows only. */
+  textDifferences: number;
   reviewed: number;
   expected: number;
   bugs: number;
@@ -28,7 +44,8 @@ export interface Summary {
 
 export interface StatusLine {
   text: string;
-  tone: "info" | "error";
+  /** "warning" marks a usable but incomplete result (ADR-0007). */
+  tone: "info" | "warning" | "error";
   busy: boolean;
 }
 
@@ -45,7 +62,7 @@ export const plural = (count: number, word: string) => `${count} ${word}${count 
 
 /** Counts per status, match rate and review progress. */
 export function summarize(rows: readonly Row[], reviews: Reviews): Summary {
-  const counts: Record<Status, number> = { changed: 0, removed: 0, added: 0, same: 0 };
+  const counts: Record<Status, number> = { changed: 0, removed: 0, added: 0, visual: 0, same: 0 };
   let expected = 0;
   let bugs = 0;
   for (const row of rows) {
@@ -55,15 +72,18 @@ export function summarize(rows: readonly Row[], reviews: Reviews): Summary {
     if (state === "expected") expected++;
     if (state === "bug") bugs++;
   }
-  // Merged rows can share a Before item, so count distinct ids.
-  const total = new Set(rows.filter((r) => r.before).map((r) => r.before!.id)).size;
-  const found = new Set(rows.filter((r) => r.before && r.after).map((r) => r.before!.id)).size;
+  // Merged rows can share a Before item, so count distinct ids. Visual rows
+  // describe pixels, not text, so they stay out of the text match rate.
+  const textRows = rows.filter((r) => r.status !== "visual");
+  const total = new Set(textRows.filter((r) => r.before).map((r) => r.before!.id)).size;
+  const found = new Set(textRows.filter((r) => r.before && r.after).map((r) => r.before!.id)).size;
   return {
     counts,
     total,
     found,
     matched: total ? Math.round((found / total) * 100) : 0,
     differences: rows.length - counts.same,
+    textDifferences: rows.length - counts.same - counts.visual,
     reviewed: expected + bugs,
     expected,
     bugs,
@@ -80,20 +100,99 @@ export function filterRows(rows: readonly Row[], filters: RowFilters, reviews: R
     if (reviewFilter === "unreviewed" && state) return false;
     if ((reviewFilter === "expected" || reviewFilter === "bug") && state !== reviewFilter)
       return false;
-    return (
-      !query ||
-      `${row.before?.text ?? ""} ${row.after?.text ?? ""}`.toLocaleLowerCase().includes(query)
-    );
+    return !query || searchText(row).includes(query);
   });
 }
 
-/** The toolbar status message for the current phase and result. */
+/** What search matches: the text on both sides, or a Visual row's label and kind (REL-06). */
+const searchText = (row: Row) =>
+  (row.visual
+    ? `${STATUS_LABEL.visual} ${VISUAL_KIND_LABEL[row.visual]}`
+    : `${row.before?.text ?? ""} ${row.after?.text ?? ""}`
+  ).toLocaleLowerCase();
+
+/**
+ * Adds what the pixel layer found to a text result (REL-02, REL-03, REL-06):
+ * Visual rows mapped onto each screenshot, the layout shift, and the layer
+ * summary (share changed, alignment offset in After px, uncompared Before px).
+ */
+export function applyPixelLayer(
+  result: ComparisonResult,
+  layer: PixelChangeLayer,
+  sizes: PerSide<Size>,
+): ComparisonResult {
+  const beforeScale = layer.width / sizes.before.width;
+  const afterScale = layer.width / sizes.after.width;
+  const merged = withVisualChanges(result, layer.grid, {
+    width: layer.width,
+    height: layer.height,
+    beforeScale,
+    afterScale,
+    offset: layer.offset,
+  });
+  return {
+    ...merged,
+    pixelLayer: {
+      ratio: layer.ratio,
+      offset: layer.offset / afterScale,
+      uncomparedBefore: layer.croppedBefore > 0 ? layer.croppedBefore / beforeScale : null,
+    },
+  };
+}
+
+/** The completeness record for a result and the pixel layer state (ADR-0007). */
+export function resultCompleteness(
+  result: ComparisonResult,
+  pixels: PixelLayerState,
+): Completeness {
+  return completenessOf(
+    result.emptySides,
+    pixels,
+    result.layoutShift,
+    result.pixelLayer?.uncomparedBefore ?? null,
+    result.visualNotListed,
+  );
+}
+
+/** Identifies the inputs of a pixel diff, or "" when a screenshot is missing. */
+export const pixelChangesKey = ({
+  images,
+  regions,
+}: {
+  images: PerSide<LoadedImage | null>;
+  regions: readonly Region[];
+}) =>
+  images.before && images.after
+    ? `${images.before.id}:${images.after.id}:${JSON.stringify(regions)}`
+    : "";
+
+/**
+ * State of the pixel layer for the current inputs. A layer or failure that
+ * belongs to older inputs doesn't count: the current one is still pending.
+ */
+export function pixelLayerState(
+  currentKey: string,
+  pixelChanges: CompareStore["pixelChanges"],
+  pixelFailure: CompareStore["pixelFailure"],
+): PixelLayerState {
+  if (pixelChanges?.key === currentKey) return "ok";
+  if (pixelFailure?.key === currentKey) return "failed";
+  return "pending";
+}
+
+/**
+ * The toolbar status message for the current phase and result. When the
+ * result is incomplete the gaps are appended and the tone is "warning", so
+ * it never reads as a clean result. A pixel layer that is still running is
+ * transient and not announced here (it is recorded in exports).
+ */
 export function statusLine(
   phase: Phase,
   message: string,
   progress: PerSide<number | null>,
   result: ComparisonResult | null,
   summary: Summary,
+  completeness?: Completeness,
 ): StatusLine {
   const infoLine = (text: string, busy = false): StatusLine => ({ text, tone: "info", busy });
   switch (phase) {
@@ -116,19 +215,40 @@ export function statusLine(
       tone: "error",
       busy: false,
     };
-  if (result.empty) return infoLine("No text found in one or both screenshots.");
-  let text = summary.differences
-    ? `${plural(summary.differences, "difference")} found.`
-    : "No text differences found.";
+  // Without a completeness record the pixel layer is unknown: not announced,
+  // and never "No differences". Empty sides still come from the result itself.
+  const known = completeness ?? resultCompleteness(result, "pending");
+  const visual = summary.counts.visual;
+  const textDifferences = summary.textDifferences;
+  let text: string;
+  if (textDifferences && visual)
+    text = `${plural(textDifferences, "text difference")} and ${plural(visual, "visual change")} found.`;
+  else if (visual) text = `No text differences found. ${plural(visual, "visual change")} found.`;
+  else if (textDifferences) text = `${plural(textDifferences, "difference")} found.`;
+  // REL-06, AC 4: "No differences" needs a complete result whose pixels didn't change at all.
+  else
+    text =
+      known.complete && result.pixelLayer?.ratio === 0
+        ? "No differences found."
+        : "No text differences found.";
   if (result.verified)
     text += ` ${plural(result.verified, "OCR misread")} ignored (pixels identical).`;
   if (result.ignored) text += ` ${plural(result.ignored, "text item")} in ignored regions.`;
-  return infoLine(text);
+  const notes = incompletenessNotes({
+    ...known,
+    pixels: known.pixels === "pending" ? "ok" : known.pixels,
+  });
+  if (!notes.length) return infoLine(text);
+  return { text: [text, ...notes].join(" "), tone: "warning", busy: false };
 }
 
-/** "Pixels identical", "<0.1% of pixels changed", "2.4% …" or "35% …". */
-export function formatPixelChange(ratio: number): string {
-  if (ratio === 0) return "Pixels identical";
+/**
+ * "Pixels identical", "<0.1% of pixels changed", "2.4% …" or "35% …", plus
+ * "(aligned by N px)" when the diff was aligned (REL-06).
+ */
+export function formatPixelChange(ratio: number, offset = 0): string {
   const percent = ratio < 0.001 ? "<0.1" : (ratio * 100).toFixed(ratio < 0.1 ? 1 : 0);
-  return `${percent}% of pixels changed`;
+  const text = ratio === 0 ? "Pixels identical" : `${percent}% of pixels changed`;
+  const aligned = Math.round(Math.abs(offset));
+  return aligned ? `${text} (aligned by ${aligned} px)` : text;
 }

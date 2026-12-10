@@ -23,12 +23,17 @@ function detectedBy(e, reported) {
   return removed >= 0 && added >= 0 ? [removed, added] : null;
 }
 
-export function score(expected, reported) {
+export function score(expected, allReported) {
+  // Visual rows (REL-02, REL-03) describe pixels, not text: they are counted
+  // separately and kept out of text recall and precision.
+  const reported = allReported.filter((r) => r.status !== "visual");
+  const visual = allReported.length - reported.length;
   const found = expected.map((e) => reported.some((r) => satisfies(r, e)));
   const correct = reported.map((r) => expected.some((e) => satisfies(r, e)));
   const lenient = expected.map((e) => detectedBy(e, reported));
   const explained = new Set(lenient.flat().filter((i) => i !== null && i !== undefined));
   return {
+    visual,
     detected: lenient.filter(Boolean).length,
     explained: explained.size,
     expected: expected.length,

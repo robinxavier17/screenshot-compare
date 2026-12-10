@@ -21,10 +21,12 @@
   --changed: light-dark(#935700, #f3c25c);
   --removed: light-dark(#be2a35, #ff8f97);
   --added: light-dark(#18793a, #6fd59c);
+  --visual: light-dark(#b0105a, #ff86b5);
   --hl-same: light-dark(#8a94a326, #9ba7b51f);
   --hl-changed: light-dark(#ffbf2e5c, #f3c25c40);
   --hl-removed: light-dark(#ff4d5a40, #ff6b7640);
   --hl-added: light-dark(#2fc06a3d, #4fd18a38);
+  --hl-visual: light-dark(#ff2d7833, #ff2d7838);
   --viewer: light-dark(#e6eaf0, #0a0d11);
   --pixel-change: #ff2d78;
   --shadow: 0 1px 2px light-dark(#1318200f, #0006), 0 8px 24px light-dark(#13182014, #0007);
@@ -54,6 +56,7 @@
   --color-changed: var(--changed);
   --color-removed: var(--removed);
   --color-added: var(--added);
+  --color-visual: var(--visual);
   --color-viewer: var(--viewer);
   --color-pixel-change: var(--pixel-change);
   --shadow-card: var(--shadow);
@@ -80,6 +83,10 @@
 .status-added {
   --c: var(--added);
   --hl: var(--hl-added);
+}
+.status-visual {
+  --c: var(--visual);
+  --hl: var(--hl-visual);
 }
 
 @layer base {

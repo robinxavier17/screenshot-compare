@@ -46,6 +46,8 @@ export interface SessionSlice {
   language: string;
   regions: Region[];
   pixelChanges: { key: string; layer: PixelChangeLayer } | null;
+  /** Why the pixel layer failed for the inputs identified by `key` (REL-01); null when it didn't. */
+  pixelFailure: { key: string; message: string } | null;
 
   loadFiles(files: Partial<PerSide<File | null | undefined>>): Promise<void>;
   loadExample(): Promise<void>;

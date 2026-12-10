@@ -4,6 +4,9 @@ import path from "node:path";
 
 const samples = path.join(__dirname, "..", "..", "public", "samples");
 const status = (page: Page) => page.getByTestId("status");
+// A finished comparison: "N differences found.", "N text differences and M visual
+// changes found." or "No text differences found. M visual changes found." (REL-03).
+const FINISHED = /(difference|change)s? found/;
 const changes = (page: Page) => page.getByTestId("change");
 const chip = (page: Page, label: string) =>
   page.getByTestId("chips").getByRole("button", { name: new RegExp(`^\\d+\\s*${label}$`) });
@@ -13,7 +16,10 @@ const chipCount = async (page: Page, label: string) =>
 async function openExample(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Try it with example screenshots" }).click();
-  await expect(status(page)).toContainText(/differences? found/);
+  await expect(status(page)).toContainText(FINISHED);
+  // Visual changes (REL-02, REL-03) arrive with the pixel layer, so wait for it
+  // (finished or failed) before counting the list.
+  await expect(page.getByTestId("pixel-stat")).toBeVisible();
 }
 
 test("first visit explains the tool and the example finds every kind of change", async ({
@@ -27,7 +33,7 @@ test("first visit explains the tool and the example finds every kind of change",
   await expect(page.getByTestId("after-zone")).toBeVisible();
 
   await page.getByRole("button", { name: "Try it with example screenshots" }).click();
-  await expect(status(page)).toContainText(/differences? found/);
+  await expect(status(page)).toContainText(FINISHED);
   await expect(changes(page).filter({ hasText: "Postal address" })).toHaveAttribute(
     "data-status",
     "removed",
@@ -60,7 +66,13 @@ test("first visit explains the tool and the example finds every kind of change",
 
 test("keyboard review: N moves, E and B triage, filters show what is left", async ({ page }) => {
   await openExample(page);
-  const total = await changes(page).count();
+  // The list is virtualised, so count differences from the app's own total, not
+  // from rendered cards (the example has more cards than fit once Visual
+  // changes are listed, REL-02 + REL-03).
+  const total = Number(
+    (await page.getByTestId("review-progress").textContent())?.match(/of (\d+)/)?.[1],
+  );
+  expect(total).toBeGreaterThan(2);
   const viewport = page.getByTestId("after-viewport");
   await viewport.press("n");
   await expect(page.getByTestId("difference-count")).toHaveText(`1 of ${total}`);
@@ -81,7 +93,11 @@ test("keyboard review: N moves, E and B triage, filters show what is left", asyn
     .getByRole("group", { name: "Review filter" })
     .getByRole("button", { name: /^To review/ })
     .click();
-  await expect(changes(page)).toHaveCount(total - 2);
+  await expect(
+    page.getByRole("group", { name: "Review filter" }).getByRole("button", { name: /^To review/ }),
+  ).toHaveText(new RegExp(`\\s${total - 2}$`));
+  await expect(changes(page).first()).toBeVisible();
+  await expect(page.locator('[data-testid="change"]:not([data-review="none"])')).toHaveCount(0);
 
   // Pressing E again clears the decision.
   await page
@@ -105,6 +121,106 @@ test("settings re-match instantly without reading the text again", async ({ page
   await expect(page.getByTestId("summary")).toHaveText(/% matched/, { timeout: 2_000 });
   await page.keyboard.press("Escape");
   await expect(page.getByLabel("Compare by")).toBeHidden();
+});
+
+// FR-103: a minus sign removed from a balance is reported, with real OCR.
+test("strict numbers report a removed minus sign; turning the check off restores the old result", async ({
+  page,
+}) => {
+  const pair = path.join(__dirname, "..", "..", "fixtures", "accuracy", "strict-negative");
+  await page.goto("/");
+  await page.getByTestId("before-file").setInputFiles(path.join(pair, "before.png"));
+  await expect(status(page)).toContainText("Choose the other screenshot");
+  await page.getByTestId("after-file").setInputFiles(path.join(pair, "after.png"));
+  await expect(status(page)).toContainText("1 difference found.");
+  const card = changes(page).filter({ hasText: "£20.00" });
+  await expect(card).toContainText("Changed");
+  await expect(card.getByTestId("number-changed")).toHaveText("Number changed");
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  const strict = page.getByLabel("Strict numbers");
+  await expect(strict).toBeChecked();
+  await strict.uncheck();
+  await expect(status(page)).toContainText("No text differences found.");
+  // Ignore numbers takes over the check.
+  await strict.check();
+  await page.getByLabel("Ignore numbers").check();
+  await expect(strict).toBeDisabled();
+  await expect(status(page)).toContainText("No text differences found.");
+});
+
+// REL-02 + REL-03: OCR reads neither button label, so only the pixel layer sees "Cancel" → "Discard".
+test("a change OCR could not read is listed as a Visual change and can be reviewed", async ({
+  page,
+}) => {
+  const pair = path.join(__dirname, "..", "..", "fixtures", "accuracy", "edit-button");
+  await page.goto("/");
+  await page.getByTestId("before-file").setInputFiles(path.join(pair, "before.png"));
+  await expect(status(page)).toContainText("Choose the other screenshot");
+  await page.getByTestId("after-file").setInputFiles(path.join(pair, "after.png"));
+  await expect(status(page)).toContainText("No text differences found. 1 visual change found.");
+  await expect(status(page)).not.toHaveAttribute("data-tone", "warning");
+  expect(await chipCount(page, "Visual")).toBe(1);
+
+  const card = changes(page).filter({ hasText: "Unread change" });
+  await expect(card).toHaveAttribute("data-status", "visual");
+  await expect(card.getByTestId("visual-description")).toContainText(
+    "Pixels changed where no text was read.",
+  );
+  await card.getByRole("button", { name: "Bug" }).click();
+  await expect(card).toHaveAttribute("data-review", "bug");
+
+  await page.getByRole("button", { name: "Export" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download JSON" }).click(),
+  ]);
+  const json = JSON.parse(await readFile(await download.path(), "utf8"));
+  const visual = json.changes.filter((c: { status: string }) => c.status === "visual");
+  expect(visual).toHaveLength(1);
+  expect(visual[0]).toMatchObject({ visual: { kind: "unread" }, review: "bug" });
+  expect(json.completeness).toMatchObject({ complete: true, pixels: "ok", layoutShift: null });
+});
+
+// REL-02 + REL-03: a page that moved as a whole is not listed region by region.
+test("a page that moved down is flagged instead of listing every moved pixel", async ({ page }) => {
+  const pair = path.join(__dirname, "..", "..", "fixtures", "accuracy", "control-shift-down");
+  await page.goto("/");
+  await page.getByTestId("before-file").setInputFiles(path.join(pair, "before.png"));
+  await expect(status(page)).toContainText("Choose the other screenshot");
+  await page.getByTestId("after-file").setInputFiles(path.join(pair, "after.png"));
+  await expect(status(page)).toContainText(
+    "Content moved by about 40 px, so visual changes outside text were not checked.",
+  );
+  await expect(status(page)).toHaveAttribute("data-tone", "warning");
+  await expect(status(page)).toContainText("No text differences found.");
+  expect(await chipCount(page, "Visual")).toBe(0);
+});
+
+// REL-06, AC 2: part of a taller Before can't be compared, and the result says so.
+test("a taller Before is flagged instead of reading as no differences", async ({ page }) => {
+  const pair = path.join(__dirname, "..", "..", "fixtures", "accuracy", "height-before-taller");
+  await page.goto("/");
+  await page.getByTestId("before-file").setInputFiles(path.join(pair, "before.png"));
+  await expect(status(page)).toContainText("Choose the other screenshot");
+  await page.getByTestId("after-file").setInputFiles(path.join(pair, "after.png"));
+  await expect(status(page)).toContainText(
+    "The Before screenshot is 150 px taller than After, so its bottom 150 px were not checked for visual changes.",
+  );
+  await expect(status(page)).toHaveAttribute("data-tone", "warning");
+  await expect(status(page)).not.toContainText("No differences found.");
+  expect(await chipCount(page, "Visual")).toBe(0);
+});
+
+// REL-06, AC 10: the example's colour changes are listed as same-text Visual changes.
+test("the example lists its colour changes as Visual changes with the same text", async ({
+  page,
+}) => {
+  await openExample(page);
+  // Same is hidden by default; hide the text statuses to leave only Visual.
+  for (const label of ["Changed", "Removed", "Added"]) await chip(page, label).click();
+  await expect(changes(page).first()).toHaveAttribute("data-status", "visual");
+  await expect(changes(page).filter({ hasText: "Same text, pixels differ" })).toHaveCount(2);
 });
 
 test("drawing an ignore area removes the changes inside it from both screenshots", async ({
@@ -172,7 +288,7 @@ test("reset returns to the start; files can be chosen one at a time", async ({ p
   await page.getByTestId("before-file").setInputFiles(path.join(samples, "before.png"));
   await expect(status(page)).toHaveText("Choose the other screenshot to start comparing.");
   await page.getByTestId("after-file").setInputFiles(path.join(samples, "after.png"));
-  await expect(status(page)).toContainText(/differences? found/);
+  await expect(status(page)).toContainText(FINISHED);
 });
 
 test("rejects files that are not images", async ({ page }) => {
@@ -232,6 +348,50 @@ test("exports: CSV with reviews, a self-contained HTML report and Markdown to th
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     "| Removed | Postal address | — | — | Bug |",
   );
+});
+
+// REL-01: a failed pixel comparison is shown as a warning and recorded in exports,
+// never hidden. The stub only affects copying an existing ImageBitmap, which only the
+// pixel layer does (loading a file passes a Blob), so OCR and text comparison still run.
+test("a failed pixel comparison is shown as a warning and recorded in the JSON export", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = window.createImageBitmap.bind(window);
+    window.createImageBitmap = ((source: ImageBitmapSource, ...rest: unknown[]) =>
+      source instanceof ImageBitmap
+        ? Promise.reject(new Error("Simulated pixel-layer failure"))
+        : (original as (...args: unknown[]) => Promise<ImageBitmap>)(
+            source,
+            ...rest,
+          )) as typeof createImageBitmap;
+  });
+  await openExample(page);
+
+  await expect(status(page)).toContainText(
+    "Pixel comparison failed, so visual changes were not checked.",
+  );
+  await expect(status(page)).toHaveAttribute("data-tone", "warning");
+  // The text result is still there.
+  await expect(status(page)).toContainText(/\d+ differences found/);
+  await expect(page.getByTestId("pixel-stat")).toHaveText("Pixel check failed");
+  // Without a pixel layer there are no Visual changes to list (REL-02 + REL-03).
+  expect(await chipCount(page, "Visual")).toBe(0);
+
+  await page.getByRole("button", { name: "Export" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download JSON" }).click(),
+  ]);
+  const json = JSON.parse(await readFile(await download.path(), "utf8"));
+  expect(json.completeness).toEqual({
+    complete: false,
+    text: { before: "read", after: "read" },
+    pixels: "failed",
+    layoutShift: null,
+    uncomparedBefore: null,
+    visualNotListed: 0,
+  });
 });
 
 test("help opens with ? and the theme survives a reload", async ({ page }) => {

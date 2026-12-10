@@ -6,35 +6,37 @@ Priority: **P0** must happen before new features (correctness or honesty of resu
 
 Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)).
 
-| ID                | Title                                                                   | Priority | Phase | Requirement     | Status      |
-| ----------------- | ----------------------------------------------------------------------- | -------- | ----- | --------------- | ----------- |
-| [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03          | Not started |
-| [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03   | Not started |
-| [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21           | Not started |
-| [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05          | Not started |
-| [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10          | Not started |
-| [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12    | Not started |
-| [ACC-02](#acc-02) | Review the default text options (case and punctuation)                  | P1       | 2     | FR-13           | Not started |
-| [ACC-03](#acc-03) | Record the active options in exports                                    | P1       | 2     | FR-13           | Not started |
-| [ACC-04](#acc-04) | OCR robustness: bordered controls and low-contrast text                 | P1       | 2     | FR-10           | Not started |
-| [REL-04](#rel-04) | Pixel tolerance and resolution that catch real colour changes           | P1       | 2     | FR-22           | Not started |
-| [REL-05](#rel-05) | Alignment-tolerant pixel diff for shifted content                       | P1       | 2     | FR-23           | Not started |
-| [ACC-06](#acc-06) | Grow the corpus: real screenshots, languages, mobile, dark mode         | P1       | 2     | NFR-05          | Not started |
-| [SEC-01](#sec-01) | Content-Security-Policy that enforces local-first                       | P1       | 2     | NFR-02          | Not started |
-| [SEC-02](#sec-02) | Least-privilege CI token and pinned actions                             | P1       | 2     | NFR-02          | Not started |
-| [ENG-01](#eng-01) | Raise coverage of the OCR and image adapters and store hooks            | P1       | 2     | NFR-10          | Not started |
-| [ENG-06](#eng-06) | Lint rule enforcing layer boundaries                                    | P1       | 3     | Architecture §2 | Not started |
-| [VRT-01](#vrt-01) | Node.js adapters and a shared orchestration module                      | P2       | 3     | FR-40           | Not started |
-| [VRT-02](#vrt-02) | CLI: compare pairs, JSON and JUnit output, exit codes                   | P2       | 3     | FR-40           | Not started |
-| [VRT-06](#vrt-06) | Save and reopen a review session (local file)                           | P2       | 3     | FR-33           | Not started |
-| [VRT-03](#vrt-03) | Baselines: approve and compare against stored screenshots               | P2       | 4     | FR-41           | Not started |
-| [VRT-04](#vrt-04) | Batch comparison with a summary                                         | P2       | 4     | FR-42           | Not started |
-| [VRT-05](#vrt-05) | GitHub Action                                                           | P2       | 4     | FR-43           | Not started |
-| [ENG-04](#eng-04) | Cross-browser E2E and determinism (Firefox, WebKit)                     | P2       | 5     | NFR-04, NFR-09  | Not started |
-| [ENG-07](#eng-07) | Automated accessibility checks (axe) in E2E                             | P2       | 5     | NFR-08          | Not started |
-| [ENG-08](#eng-08) | Performance on tall pages and large batches                             | P3       | 5     | NFR-06          | Not started |
-| [ENG-05](#eng-05) | Dependency updates                                                      | P3       | any   | —               | Not started |
-| [ENG-03](#eng-03) | README accuracy fixes                                                   | P3       | 1     | —               | Not started |
+| ID                | Title                                                                   | Priority | Phase | Requirement          | Status             |
+| ----------------- | ----------------------------------------------------------------------- | -------- | ----- | -------------------- | ------------------ |
+| [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03               | Done (10 Dec 2026) |
+| [FR-103](#fr-103) | Strict numeric and punctuation validation                               | P0       | 1     | FR-103, FR-13        | Done (10 Dec 2026) |
+| [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03        | Done (10 Dec 2026) |
+| [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21                | Done (10 Dec 2026) |
+| [REL-06](#rel-06) | Fixes from the independent review of REL-02 + REL-03                    | P0       | 1     | NFR-03, FR-17, FR-21 | Done (10 Dec 2026) |
+| [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05               | Awaiting CI run    |
+| [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10               | Awaiting CI run    |
+| [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12         | Not started        |
+| [ACC-02](#acc-02) | Review the default text options (case and punctuation)                  | P1       | 2     | FR-13                | Not started        |
+| [ACC-03](#acc-03) | Record the active options in exports                                    | P1       | 2     | FR-13                | Not started        |
+| [ACC-04](#acc-04) | OCR robustness: bordered controls and low-contrast text                 | P1       | 2     | FR-10                | Not started        |
+| [REL-04](#rel-04) | Pixel tolerance and resolution that catch real colour changes           | P1       | 2     | FR-22                | Not started        |
+| [REL-05](#rel-05) | Alignment-tolerant pixel diff for shifted content                       | P1       | 2     | FR-23                | Not started        |
+| [ACC-06](#acc-06) | Grow the corpus: real screenshots, languages, mobile, dark mode         | P1       | 2     | NFR-05               | Not started        |
+| [SEC-01](#sec-01) | Content-Security-Policy that enforces local-first                       | P1       | 2     | NFR-02               | Not started        |
+| [SEC-02](#sec-02) | Least-privilege CI token and pinned actions                             | P1       | 2     | NFR-02               | Not started        |
+| [ENG-01](#eng-01) | Raise coverage of the OCR and image adapters and store hooks            | P1       | 2     | NFR-10               | Not started        |
+| [ENG-06](#eng-06) | Lint rule enforcing layer boundaries                                    | P1       | 3     | Architecture §2      | Not started        |
+| [VRT-01](#vrt-01) | Node.js adapters and a shared orchestration module                      | P2       | 3     | FR-40                | Not started        |
+| [VRT-02](#vrt-02) | CLI: compare pairs, JSON and JUnit output, exit codes                   | P2       | 3     | FR-40                | Not started        |
+| [VRT-06](#vrt-06) | Save and reopen a review session (local file)                           | P2       | 3     | FR-33                | Not started        |
+| [VRT-03](#vrt-03) | Baselines: approve and compare against stored screenshots               | P2       | 4     | FR-41                | Not started        |
+| [VRT-04](#vrt-04) | Batch comparison with a summary                                         | P2       | 4     | FR-42                | Not started        |
+| [VRT-05](#vrt-05) | GitHub Action                                                           | P2       | 4     | FR-43                | Not started        |
+| [ENG-04](#eng-04) | Cross-browser E2E and determinism (Firefox, WebKit)                     | P2       | 5     | NFR-04, NFR-09       | Not started        |
+| [ENG-07](#eng-07) | Automated accessibility checks (axe) in E2E                             | P2       | 5     | NFR-08               | Not started        |
+| [ENG-08](#eng-08) | Performance on tall pages and large batches                             | P3       | 5     | NFR-06               | Not started        |
+| [ENG-05](#eng-05) | Dependency updates                                                      | P3       | any   | —                    | Not started        |
+| [ENG-03](#eng-03) | README accuracy fixes                                                   | P3       | 1     | —                    | Done (10 Dec 2026) |
 
 ---
 
@@ -42,38 +44,184 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 
 ### REL-01
 
-**Surface degraded comparisons.** Evidence: in `store/slices/session.ts` a pixel-layer failure is caught and dropped (`.catch(() => undefined)`), and an empty side reports "No text found" with an info tone. Implements [ADR-0007](adr/0007-results-declare-completeness.md).
+**Status: Done, 10 December 2026.** All six acceptance criteria met; evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#rel-01-surface-degraded-comparisons).
 
-Acceptance criteria:
+**Surface degraded comparisons.** Evidence: in `store/slices/session.ts` a pixel-layer failure is caught and dropped (`.catch(() => undefined)`), and an empty side reports "No text found" with an info tone, which also hides the differences count. Implements the first part of [ADR-0007](adr/0007-results-declare-completeness.md) (text read per side, pixel layer state). Unread changed areas follow in REL-02.
 
-- Pixel-layer failure shows a visible warning, and the JSON export says `pixels: "failed"`.
-- A side with no OCR text is shown as a warning, not as info.
-- OCR failure on either side still ends in the error state (unchanged).
-- Unit tests cover each degraded path. One E2E test forces a pixel-layer failure.
-- No change to results when nothing is degraded (accuracy harness unchanged).
+Acceptance criteria (refined 10 December 2026, before implementation):
+
+1. **Completeness record.** A pure function derives `{ complete, text: { before, after }, pixels }` from the result and the pixel-layer state. `text` is `"read"` or `"empty"` per side. `pixels` is `"ok"`, `"pending"` or `"failed"`. `complete` is true only when both sides were read and the pixel layer is ok. The type lives in `lib/core` so the exporters (runtime-neutral) can use it.
+2. **Pixel-layer failure is recorded, not swallowed.** The session keeps the failure and its message for the inputs that failed. A failure for older inputs is ignored. Success clears it. New inputs (swap, new files, ignore areas) retry.
+3. **Visible warning.** A new status tone, `warning`, distinct from info and error, is used when the result is incomplete:
+   - Pixel failure: the status line adds "Pixel comparison failed, so visual changes were not checked." The pixel pill in the changes panel reads "Pixel check failed".
+   - Empty side: "No text was read from the Before screenshot (or After, or either), so the text comparison is incomplete." The differences count is still shown.
+   - While the pixel layer is still running, nothing extra is shown (transient). It is still recorded as `pending` in exports.
+4. **OCR failure still ends in the error state** (unchanged).
+5. **Exports.**
+   - The JSON export gains a `completeness` field. All existing fields are unchanged (backward compatible).
+   - The HTML report and the Markdown show a warning line when the result is incomplete, and nothing extra when it is complete.
+   - CSV is unchanged.
+6. **No change when nothing is degraded.** The accuracy harness gives identical per-case results to the baseline. The existing unit and E2E tests pass unchanged, with one deliberate exception: the unit test that asserts the old empty-side wording ("No text found…") is updated to the new warning from AC 3.
+
+Tests, written before the implementation:
+
+- Unit (`derive`): the completeness record for every combination; the status line for an empty Before, an empty After, both empty, pixel failure, pixel pending, and complete.
+- Unit (session slice): a pixel failure is recorded with its message; a stale failure is ignored; success clears it; new ignore areas retry.
+- Unit (exporters): the JSON `completeness` field; the HTML and Markdown warning when incomplete; no warning when complete.
+- E2E: force the pixel layer to fail (a browser stub that makes copying an `ImageBitmap` fail, used only by the pixel layer). Expect the warning in the status line and the pill, and `pixels: "failed"` in the JSON export.
+
+### FR-103
+
+**Status: Done, 10 December 2026.** All nine acceptance criteria met; evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#fr-103-strict-numeric-and-punctuation-validation).
+
+**Strict numeric and punctuation validation.** Requested by the product owner on 10 December 2026.
+
+**Evidence (measured before the change).** 23 realistic numeric edits were run through `compareText` with default options. **14 were reported as Same**:
+
+- currency swapped (£10.00 → $10.00)
+- minus sign removed (-5 → 5, -£20.00 → £20.00)
+- accounting negative unwrapped ((20.00) → 20.00)
+- plus sign removed (+5% → 5%)
+- percent sign dropped (50% → 50)
+- thousands separator turned into a decimal (1,000 → 1.000), and a locale format flipped (€1.234,56 → €1,234.56)
+- decimal comma (0,5 → 0.5)
+- reference separators changed (INV-2024-001 → INV/2024/001), and an order hash dropped (#10045 → 10045)
+- time and date formats changed (10:30 → 10.30, 01/02/2026 → 01-02-2026)
+- phone + dropped
+
+Cause: `normalize` with "Ignore punctuation" (on by default) turns every character that isn't a letter or digit into a space, and "Same" means the normalised texts are equal (`lib/core/pipeline.ts`).
+
+**Interpretation, confirmed by the product owner on 10 December 2026.** "Punctuation" here means punctuation that belongs to a number or reference: signs, currency symbols, separators, %, #, and the separators inside codes. Prose punctuation ("Save changes!" → "Save changes") stays governed by the existing "Ignore punctuation" option, whose default is the open decision ACC-02.
+
+**Design.**
+
+- A pure module, `lib/core/numeric.ts`, extracts a text's _numeric signature_: the sequence of its significant tokens. A whitespace-separated word is significant if it contains a digit, a currency symbol (`\p{Sc}`) or a percent or per-mille sign. Words are joined without spaces, so OCR spacing ("£ 10" against "£10") doesn't count.
+- After matching, a Same pair whose numeric signatures differ becomes Changed, flagged `numberChanged: true`. A Changed pair whose signatures differ is flagged too.
+- Matching and pairing are unchanged. Pixel verification still applies, so if the pixels are identical, a numeric misread by OCR is still suppressed.
+
+**Acceptance criteria** (defined before implementation):
+
+1. With default options, every edit in the evidence list above is reported as Changed (not Same), with `numberChanged: true`.
+2. The check compares representation, not value: `1.50` → `1.5` is reported. Value-equality tolerance is out of scope.
+3. Case inside a numeric token follows "Ignore letter case". Everything else in the token (digits, signs, currency, separators, %, #) is compared exactly.
+4. Not reported (to avoid OCR false alarms):
+   - spacing alone (`£ 10` → `£10`, `1 000` → `1000`)
+   - dash variants alone (`−5`, U+2212, against `-5`)
+   - full-width or compatibility forms (`１０` → `10`); tokens are NFKC-normalised
+   - sentence punctuation or quotes around a number (`costs £10.` → `costs £10`, `5,` → `5`, `"10"` → `10`). Trailing `. , ; : ! ?` and surrounding quotes are stripped; brackets are kept, because `(20.00)` is a negative amount.
+5. Prose punctuation without digits is unaffected: "Save changes!" → "Save changes" stays Same while "Ignore punctuation" is on.
+6. "Ignore numbers" wins: when it's on, the strict check doesn't run, and the existing behaviour (2019 → 2026 is Same) is unchanged.
+7. A new option, `strictNumbers`, is on by default and shown in Settings as "Strict numbers". It's disabled while "Ignore numbers" is on. Turning it off restores the earlier behaviour exactly.
+8. The JSON export adds `numberChanged` per change (backward compatible: an added field only). The change card shows "Number changed".
+9. No regression: the existing unit tests and E2E pass unchanged. The accuracy harness does as well as or better than the committed baseline, with 0 new false alarms on the controls.
+
+**Edge cases**, each covered by a unit or integration test:
+
+| Area                           | Reported                                                                                                 | Not reported                                                            |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Sign                           | `-5`→`5`, `-£20.00`→`£20.00`, `(20.00)`→`20.00`, `+5%`→`5%`                                              | `−5`→`-5` (dash variant)                                                |
+| Sentence punctuation           | —                                                                                                        | `costs £10.`→`costs £10`, `Items: 5,`→`Items: 5`, `"10"`→`10`           |
+| Currency                       | `£10`→`$10`, `10€`→`€10` (position), `10.00 GBP`→`10.00 USD`                                             | `£ 10`→`£10` (spacing)                                                  |
+| Decimals                       | `9.99`→`9.98`, `1.50`→`1.5`, `0,5`→`0.5`                                                                 | `１０.５`→`10.5` (full width)                                           |
+| Thousands                      | `1,000`→`1.000`, `€1.234,56`→`€1,234.56`                                                                 | `1 000`→`1000` (spacing)                                                |
+| Percent                        | `50%`→`50`, `12.5%`→`12.6%`, `0.5%`→`5%`, `50 %`→`50`                                                    | `50 %`→`50%` (spacing)                                                  |
+| References                     | `INV-2024-001`→`INV/2024/001`, `#10045`→`10045`, `SKU-12-345`→`SKU-12345`, `INV-2024-001`→`INV-2024-002` | `inv-2024-001`→`INV-2024-001` when ignoring case                        |
+| Dates, times, versions, phones | `10:30`→`10.30`, `01/02/2026`→`01-02-2026`, `v2.1.0`→`v2.10`, `+44 20`→`44 20`                           | —                                                                       |
+| Options                        | —                                                                                                        | any numeric edit with "Ignore numbers" on, or with "Strict numbers" off |
+| No numbers                     | —                                                                                                        | `Save changes!`→`Save changes` (prose punctuation, option on)           |
+
+Known limitation (documented): two numbers that differ only by the space between them (`1 2` → `12`) aren't reported, because spacing is ignored to tolerate OCR.
 
 ### REL-02
 
+**Status: Done, 10 December 2026**, together with REL-03. All nine acceptance criteria met; evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#rel-02--rel-03-visual-changes).
+
 **Flag changed areas that OCR could not read.** Evidence: OCR never read the "Cancel" button on either side, so "Cancel" → "Discard" produced "No text differences found" while the pixel layer showed a change.
 
-Acceptance criteria:
-
-- Connected regions of changed pixels that no OCR box overlaps are listed as "Unread change" items (new kind, separate from Changed, Removed and Added), with their location.
-- The `edit-button` corpus case reports an Unread change at the button.
-- The no-change controls report none.
-- Exports include them, and the status line counts them.
+Delivered together with REL-03; the shared acceptance criteria are below.
 
 ### REL-03
 
+**Status: Done, 10 December 2026**, together with REL-02.
+
 **Count pixel-only changes.** Evidence: the button, punctuation and case edits (`edit-button`, `subtle-punctuation`, `subtle-case`) report "No text differences found" while the pixel layer reports changes.
+
+#### REL-02 + REL-03: acceptance criteria (refined 10 December 2026, before implementation)
+
+Design: the pixel layer is split into **changed regions**: connected areas of changed pixels, with nearby glyphs merged. A region that a text change already explains is not listed again. Every other region becomes a reviewable change with the new status **Visual**, in two kinds:
+
+- **unread** (REL-02): no OCR text on either side overlaps it ("Unread change: pixels changed where no text was read").
+- **same text** (REL-03): it overlaps text that reads the same on both sides, for example a case or punctuation edit while those are ignored, or a styling change ("Pixel change: the text reads the same, but its pixels differ").
+
+1. **Region detection** (pure, `lib/image/pixels.ts`): connected regions of changed pixels on a cell grid, merging glyphs closer than one cell, ignoring specks smaller than a minimum pixel count, and respecting ignore areas. It runs where the pixel layer runs (worker or fallback). _Corrected by REL-06: cells that touch, including diagonally, merge, so marks up to about 15 px apart form one region; regions are now grown in `lib/core/grid.ts` after text rows claim their cells._
+2. **Classification** (pure, `lib/core/visual.ts`). A region is _explained_, and not listed, when it overlaps (with a small margin) the box of:
+   - a Changed, Removed or Added row on either side, or
+   - a Same row whose position moved.
+
+   Otherwise it becomes a Visual row of kind `unread` or `same-text`, with boxes on both screenshots.
+
+3. **Shifted pages.** When most Same rows moved by the same vertical offset (at least 3 rows, at least 60 % within ±2 px of the median, median at least 3 px), regions aren't listed, because without alignment (REL-05) they'd be false alarms. The result is marked incomplete instead: "Content moved by about N px, so visual changes outside text were not checked." This is recorded in `completeness.layoutShift` (ADR-0007).
+4. **Review like text changes.** Visual rows appear in the list, the highlights, the status chips ("Visual") and keyboard navigation. They can be marked Expected or Bug, with marks keyed by position.
+5. **Headline** (REL-03):
+   - "N text differences and M visual changes found." when both exist
+   - "No text differences found. M visual changes found." when only visual ones exist
+   - "No differences found." only when there are no text differences, no visual changes, and the pixel layer finished for the current inputs and found nothing (otherwise the earlier wording and the completeness warnings apply)
+6. **Text metrics unchanged.** Visual rows don't count towards "% matched", "Before elements found", or the existing Same, Changed, Removed and Added counts.
+7. **Exports.**
+   - JSON: Visual rows go in `changes` with `status: "visual"` and `visual: { kind }`. Existing statuses and fields are unchanged. `completeness` gains `layoutShift` (px or null).
+   - CSV, Markdown and HTML list them with the label Visual and the kind.
+8. **Corpus.**
+   - `edit-button` reports an unread Visual change.
+   - `subtle-punctuation` and `subtle-case` report a same-text Visual change.
+   - The three no-change controls report **no** Visual rows. `control-shift-down` reports the layout-shift note instead.
+   - Text recall and precision (scored without Visual rows) stay as they are or improve.
+9. **No regression.** The existing unit and E2E tests pass unchanged, except assertions on the headline that AC 5 deliberately changes (each one listed in the status record). Performance stays within run-to-run noise.
+
+Edge cases, each covered by a test:
+
+- a single changed glyph
+- two changes far apart (two regions) against close glyphs (one region)
+- a change touching a changed text box (explained)
+- a moved Same row (explained)
+- a whole-page vertical shift (skipped, with a note)
+- a horizontal-only offset of a single row (explained by the move)
+- ignore areas (no region)
+- an empty pixel layer (no rows)
+- a pixel layer that is pending or failed (no Visual rows; REL-01 notes apply)
+- Before and After of different widths (mapped through the layer's scale)
+- reviews surviving a re-match (keyed by position)
+
+### REL-06
+
+**Status: Done, 10 December 2026.** All eleven acceptance criteria met; evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#rel-06-fixes-from-the-independent-review).
+
+**Fixes from the independent review of REL-02 + REL-03** ([review](reviews/2026-12-10-REL-02-03-review.md), 10 December 2026). Requested by the product owner: fix plan first, then implementation. Delivered on `feature/REL-02-03-visual-changes` before it is merged, because the findings are defects in that feature.
+
+Design:
+
+- The pixel layer stops returning finished regions. It returns a **change grid**: changed-pixel counts and tight bounds per 8 px cell (`lib/core/grid.ts`, pure, shared by the image worker and the core). Regions are grown **after** the text rows have claimed their cells, so a text change can only explain the cells it covers (M3).
+- The pixel layer draws both screenshots with the same exact scale (no separate rounding, M1), tries vertical offsets of up to ±3 layer px between Before and After, and diffs at the offset that clearly fits best (H1). The offset is reported.
+- The part of a taller Before that the layer cannot cover (it is drawn over After) is reported as not compared (H2).
 
 Acceptance criteria:
 
-- The headline distinguishes "No differences" from "No text differences, N pixel changes".
-- Pixel-only regions are reviewable (Expected or Bug) like text changes.
-- Builds on REL-02's region detection. Delivered together.
+1. **Small offsets (H1).** A page moved by 1, 2 or 3 px with no other change lists no Visual changes and no text differences. Offset search: the counts of changed pixels for offsets −3…+3 are compared on a subsample (every row, every 4th column: a vertical offset shows on horizontal edges, so no row may be skipped); a non-zero offset is used only when it at most halves the count at offset 0, ties going to the smaller offset. The text rows are compared to the layer at that offset (a Same row that moved by exactly the offset is not "moved"; the shift check uses the remaining offset). The pixel figure says "aligned by N px" and the JSON export records `summary.pixelOffset` (After px; 0 when not aligned). Corpus: new controls `control-nudge-1` and `control-nudge-2` report no text differences and no Visual rows.
+2. **Taller Before (H2).** When Before, scaled to After's width, is more than 1 layer px taller than After, the result is incomplete: `completeness.uncomparedBefore` gives the height in Before px, and the note reads "The Before screenshot is N px taller than After, so its bottom N px were not checked for visual changes." "No differences found." is never shown then. Text in that strip is still compared by OCR. Corpus: new case `height-before-taller` (Before 950 px tall with a block in the extra strip, After 800 px) reports the note.
+3. **Exact scale (M1).** Before is drawn at its exact scaled height (not rounded). The `height-before-taller` case (scaled height 890.625 px) lists no Visual changes in the compared area.
+4. **No false all-clear (M2).** "No differences found." requires: no text differences, no Visual changes, a complete result, and a pixel share of exactly 0. Otherwise the headline says "No text differences found." A 1×1 or 2×2 px change therefore never reads "No differences found."
+5. **Text explains only its own cells (M3).** A cell is explained when it overlaps (4 px margin) a Changed, Removed or Added box, or a moved Same row. Unexplained changed cells are grown into regions (touching cells, including diagonally, so marks up to about 15 px apart merge). Unit cases: an icon 6 px from a changed price is listed; a card background change around a changed price is listed; changes entirely inside a changed text box are not. The criteria in REL-02 + REL-03 AC 1 are corrected to the real merge distance.
+6. **Honest controls (M4).** The harness requires zero Visual rows only from `control-identical`, `control-shift-down` and the new nudge controls. `control-colour-only` expects a same-text Visual change and is reported as a **known miss** (REL-04) instead of a pass while it isn't found. Cases may also state an expected status note (`expectStatus`).
+7. **Pixel-identical rows (L1).** When pixel verification relabels a pair as Same, `numberChanged` is cleared.
+8. **Bounded list (L2).** At most 200 Visual rows are listed: the largest by changed pixels, in display order. The rest are counted in `completeness.visualNotListed` with the note "N more visual changes were not listed.", and the result is incomplete.
+9. **Search (L3).** Search also matches a Visual row's label and kind ("visual", "unread", "same text").
+10. **Test gaps.** The logic now in `store/selectors.ts` (`useResult`) moves into a pure, unit-tested function in `store/derive.ts`; the hook only wires it. E2E asserts the example's same-text Visual changes and the taller-Before warning.
+11. **No regression.** Existing tests pass, except deliberate changes recorded in the status file. Text metrics in the accuracy corpus are unchanged on the existing 31 cases; Visual results on existing cases change only where these criteria say. Performance stays within noise; the offset search costs at most 60 ms on a 1,200 × 8,000 layer in the worker.
+
+Tests, written before the code: `grid.test.ts` (cells, regions, merge distance); `visual.test.ts` (M3 cases, offset handling, cap); `pixels.test.ts` (offset search, exact-height drawing helper, cropped strip); `pipeline.test.ts` (L1); `derive.test.ts` (headline rules, search, the pure layer merge, notes); `completeness.test.ts` (new fields); `export.test.ts` (`pixelOffset`, new completeness fields); corpus cases above; E2E as in AC 10.
 
 ### ACC-05
+
+**Status: implemented and passing locally, 10 December 2026; awaiting the first CI run** (AC 5). Evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#acc-05-eng-02-eng-03-ci-gates-and-readme).
 
 **Accuracy gate in CI.** Evidence: until Phase 0 no accuracy measurement existed ([ADR-0006](adr/0006-labelled-accuracy-corpus.md)).
 
@@ -83,7 +231,17 @@ Acceptance criteria:
 - The job uploads `latest.json` as an artifact.
 - Thresholds live in one file and change only together with an updated baseline.
 
+Acceptance criteria, refined 10 December 2026 before implementation (approved after the [Phase 1 review](phase-reports/PHASE_1.md)), delivered together with ENG-02 and ENG-03 on `feature/ACC-05-ENG-02-03-ci-gates`:
+
+1. **One thresholds file**, `benchmarks/accuracy/thresholds.json`: the baseline it was taken from, minimum strict recall and strict precision, maximum control false alarms, minimum number of cases (so the corpus can't shrink silently), zero failed Visual checks (known misses allowed), and determinism across repeated runs.
+2. **Gate**: `npm run accuracy:gate` reads `benchmarks/accuracy/results/latest.json`, prints each metric with its threshold, and exits 1 on any breach or when the results file is missing. The decision is a pure function, unit-tested: passes at the baseline values; fails for each metric made worse on its own; fails on a failed Visual check but not on a known miss; fails on non-deterministic runs and on fewer cases.
+3. **Thresholds change only with a baseline**: a unit test checks that every threshold equals the matching figure in the referenced `docs/baselines/` file.
+4. **CI job** `accuracy`: install, Chromium, build, `npm run accuracy -- --repeat 2`, `npm run accuracy:gate`, and upload `latest.json` as an artifact whether the gate passes or not.
+5. **Evidence**: the gate passes on today's run locally and on the first CI run. A GitHub runner may read some text differently from the measuring container; if the first CI run differs, the difference is investigated and reported before any threshold changes. Thresholds are never lowered silently.
+
 ### ENG-02
+
+**Status: implemented and passing locally, 10 December 2026; awaiting the first CI run** (AC 3).
 
 **CI parity.** Evidence: CI runs lint, typecheck, unit and E2E tests, but not `prettier --check` or knip. `npm run verify` runs types, lint, unit tests and build, but not E2E. The README says `verify` covers "everything CI checks", which isn't accurate.
 
@@ -92,7 +250,16 @@ Acceptance criteria:
 - CI adds `prettier --check` and knip.
 - The README describes exactly what `verify` and CI each run.
 
+Acceptance criteria, refined 10 December 2026 before implementation:
+
+1. **One command per gate**, as npm scripts with pinned tool versions: `format:check` (Prettier), `lint` (ESLint, 0 warnings allowed), `typecheck`, `deadcode` (knip 6.55.0), `duplication` (jscpd 4.3.0 with the documented settings, failing on any clone: the root cause of finding D2), `test:coverage`, `build`, `test:e2e`, `accuracy` and `accuracy:gate`.
+2. **`npm run verify` = the CI `checks` job plus the build**: format, lint, types, unused code, duplication, unit tests with coverage, build. E2E and accuracy need a browser and stay separate scripts and CI jobs.
+3. **CI** runs: `checks` (the same scripts as `verify`, without the build), `e2e`, and `accuracy` (ACC-05). It runs on pull requests and on pushes to `main`, `feature/**` and `phase-*/**`, so pushed work branches are checked. Deployment stays limited to `main`.
+4. The README and TEST_STRATEGY.md describe exactly what `verify` and each CI job run, using these script names.
+
 ### ENG-03
+
+**Status: Done, 10 December 2026.**
 
 **README accuracy fixes** found in Phase 0 validation:
 
@@ -100,6 +267,14 @@ Acceptance criteria:
 - the `verify` description (see ENG-02)
 - the benchmark range: 9.5–10.5× on the Phase 0 machine (README: 8.8–9.3×, still true as a lower bound; state the machine)
 - an Accuracy section linking to the baseline
+
+Acceptance criteria, refined 10 December 2026 (the Phase 1 review found more stale statements):
+
+1. Every figure in the README is measured on 10 December 2026 and names its machine: first-load JavaScript (214.9 KB gzipped), matching benchmark (9.8–10.3×, 2-vCPU container), end-to-end time.
+2. The test counts are current (249 unit and integration tests, 17 E2E tests), and the E2E list names the Phase 1 tests (Visual changes, shifted pages, taller Before).
+3. The CI sentence matches the workflow after ENG-02.
+4. A new Accuracy section gives today's corpus figures and links the baseline, the harness and the gate.
+5. "Limitations" no longer says there is no alignment: small vertical offsets are aligned (REL-06); larger and horizontal moves are not (REL-05).
 
 ## Phase 2: Comparison accuracy
 
@@ -124,7 +299,7 @@ Acceptance criteria:
   - (a) strict defaults
   - (b) keep the current defaults but report case and punctuation edits as a "Minor" severity
   - (c) presets ("Copy review: strict" / "Functional: lenient")
-- Recommendation: (b). Product owner decides.
+- Recommendation: (b). **Decided by the product owner on 10 December 2026: (b).** The ADR is written when ACC-02 starts (Phase 2).
 - Corpus expectations updated to the decided behaviour.
 
 ### ACC-03
@@ -157,6 +332,8 @@ Acceptance criteria:
 **Alignment-tolerant pixel diff.** Evidence: a 40 px vertical shift with no text change marks 3.1 % of pixels changed.
 
 Acceptance criteria: estimate a global (and later per-band) vertical offset from matched text positions, and diff after aligning. The `control-shift-down` case reports under 0.1 %.
+
+Added evidence from REL-02 + REL-03 (10 December 2026): without per-band alignment, elements that move with a local shift are listed as unread Visual changes. 12 such knock-on rows appear in 4 corpus cases (`struct-removed-row` 4, `struct-added-row` 3, `render-button-on-dark` 3, `subtle-case` 2): button borders and an unread "Cancel" label pushed by a removed row, an added row or a wider neighbouring button. The product owner accepted these knock-on rows on 10 December 2026 as a known limitation until this item lands. With per-band alignment, these cases should report no knock-on Visual rows, and the whole-page shift note from REL-03 should no longer be needed for `control-shift-down`.
 
 ### ACC-06
 

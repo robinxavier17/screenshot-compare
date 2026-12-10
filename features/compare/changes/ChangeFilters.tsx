@@ -3,7 +3,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { SearchIcon } from "@/components/ui/icons";
 import type { ComparisonResult } from "@/lib/core/pipeline";
-import { STATUSES, STATUS_LABEL } from "@/lib/core/types";
+import { STATUSES, STATUS_LABEL, type Completeness } from "@/lib/core/types";
 import { useCompareStore, type ReviewFilter } from "@/store/compare";
 import { formatPixelChange, type Summary } from "@/store/selectors";
 
@@ -18,15 +18,16 @@ const REVIEW_FILTERS: { id: ReviewFilter; label: string }[] = [
 export function ChangeFilters({
   result,
   summary,
+  completeness,
 }: {
   result: ComparisonResult | null;
   summary: Summary;
+  completeness: Completeness | null;
 }) {
   const {
     statusFilter,
     reviewFilter,
     search,
-    pixelRatio,
     toggleStatus,
     setDifferencesOnly,
     setReviewFilter,
@@ -36,7 +37,6 @@ export function ChangeFilters({
       statusFilter: state.statusFilter,
       reviewFilter: state.reviewFilter,
       search: state.search,
-      pixelRatio: state.pixelChanges?.layer.ratio ?? null,
       toggleStatus: state.toggleStatus,
       setDifferencesOnly: state.setDifferencesOnly,
       setReviewFilter: state.setReviewFilter,
@@ -50,7 +50,11 @@ export function ChangeFilters({
     bug: summary.bugs,
   };
   const onlyDifferences =
-    !statusFilter.same && statusFilter.changed && statusFilter.removed && statusFilter.added;
+    !statusFilter.same &&
+    statusFilter.changed &&
+    statusFilter.removed &&
+    statusFilter.added &&
+    statusFilter.visual;
 
   return (
     <div className="space-y-2.5 border-b border-line px-3.5 pt-3 pb-2.5">
@@ -64,14 +68,27 @@ export function ChangeFilters({
           </span>
         )}
       </div>
-      {pixelRatio !== null && (
+      {completeness?.pixels === "failed" ? (
         <span
           data-testid="pixel-stat"
-          className="inline-flex items-center gap-1.5 rounded-full bg-pixel-change/10 px-2.5 py-0.5 text-xs tabular-nums before:size-2 before:rounded-sm before:bg-pixel-change"
-          title="Share of pixels that differ, outside ignored areas"
+          data-state="failed"
+          className="inline-flex items-center gap-1.5 rounded-full bg-changed/10 px-2.5 py-0.5 text-xs font-semibold text-changed before:size-2 before:rounded-sm before:bg-changed"
+          title="The pixel comparison could not run, so visual changes were not checked"
         >
-          {formatPixelChange(pixelRatio)}
+          Pixel check failed
         </span>
+      ) : (
+        // Only a layer for the current inputs is shown; a stale one would misreport.
+        result?.pixelLayer &&
+        completeness?.pixels === "ok" && (
+          <span
+            data-testid="pixel-stat"
+            className="inline-flex items-center gap-1.5 rounded-full bg-pixel-change/10 px-2.5 py-0.5 text-xs tabular-nums before:size-2 before:rounded-sm before:bg-pixel-change"
+            title="Share of pixels that differ, outside ignored areas"
+          >
+            {formatPixelChange(result.pixelLayer.ratio, result.pixelLayer.offset)}
+          </span>
+        )
       )}
       <div
         className="flex flex-wrap gap-1.5"

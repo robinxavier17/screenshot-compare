@@ -4,6 +4,61 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Added (ACC-05, ENG-02, ENG-03: CI gates and README)
+
+- CI now fails if accuracy drops below the committed baseline: a new `accuracy` job builds the app, runs the labelled corpus twice and runs `npm run accuracy:gate`, keeping the results as an artifact. Thresholds: `benchmarks/accuracy/thresholds.json`, kept equal to the baseline they name by a unit test.
+- Every quality gate is an npm script with pinned tools: `format:check`, `lint` (now fails on any warning), `typecheck`, `deadcode` (knip 6.55.0), `duplication` (jscpd 4.3.0, fails on any clone), `test:coverage`, `build`, `test:e2e`, `accuracy`, `accuracy:gate`. `npm run verify` runs everything the CI `checks` job runs, plus the build.
+- CI also runs on pushes to `feature/**` and `phase-*/**` branches. Deployment still happens only from `main`.
+- README: current figures (215 KB first load, 9.8–10.3× matching speed-up, 259 unit and 17 E2E tests), an Accuracy section, the exact contents of `verify` and of each CI job, and updated limitations.
+
+### Changed (Phase 1 review, D1)
+
+- `lib/image/pixels.ts`: one shared row loop and one offset-ranking helper replace duplicated code (no behaviour change; alignment search speed unchanged).
+
+### Fixed (REL-06, fixes from the independent review of REL-02 + REL-03)
+
+- Screenshots captured 1–3 px apart vertically no longer produce a page full of false Visual changes. The pixel diff aligns them first, and the pixel figure says so: "Pixels identical (aligned by 1 px)". JSON: `summary.pixelOffset` (After px; added field).
+- A Before screenshot taller than After is no longer partly ignored in silence. The result is marked incomplete: "The Before screenshot is 150 px taller than After, so its bottom 150 px were not checked for visual changes." JSON: `completeness.uncomparedBefore` (added field).
+- Screenshots of different heights were drawn at slightly different scales, which could create false Visual changes. Both are now drawn at one exact scale.
+- "No differences found." now needs a complete result with no changed pixels at all; tiny changes no longer read as an all-clear next to "<0.1% of pixels changed".
+- A text change no longer hides a nearby non-text change (an icon next to a changed price, the background of a card around it).
+- At most 200 Visual changes are listed, the largest; the rest are counted: "N more visual changes were not listed." JSON: `completeness.visualNotListed` (added field).
+- Searching the changes list now finds Visual changes by "visual", "unread" or "same text".
+- A row relabelled Same because its pixels are identical no longer keeps the "Number changed" tag.
+- Developer: `tsc` no longer type-checks the `out/` build folder, which made `npm run verify` fail after a source change until the next build.
+- Accuracy harness: three new cases (34 in all); `control-colour-only` now expects a Visual change and is reported as a known miss until REL-04. New baseline `docs/baselines/accuracy-2026-12-10-rel06.json`. Review: `docs/reviews/2026-12-10-REL-02-03-review.md`.
+
+### Added (REL-02 + REL-03, visual changes)
+
+- Pixel changes that no text change explains are now listed as **Visual** changes you can step through, highlight and mark Expected or Bug, with a new "Visual" status chip. Two kinds:
+  - "Unread change": pixels changed where OCR read no text. A button label OCR couldn't read ("Cancel" → "Discard") used to give "No text differences found"; it now gives "No text differences found. 1 visual change found."
+  - "Same text, pixels differ": the text reads the same on both sides but looks different, for example a case or punctuation edit while those are ignored, or a colour change on a button or badge.
+- Headline wording (changed): "N text differences and M visual changes found." when both exist; "No text differences found. M visual changes found." when only visual ones exist; "No differences found." only when the pixel layer has finished and found nothing unexplained. Text-only results still read "N differences found." Scripts that match the old wording should also accept "changes found".
+- When the whole page moved (for example 40 px down), visual changes are not listed one by one, because without alignment they would be false alarms. The status line warns "Content moved by about 40 px, so visual changes outside text were not checked." and the result is marked incomplete.
+- Text metrics are unchanged: Visual rows don't count towards "% matched", "Before elements found", or the Same, Changed, Removed and Added counts.
+- Exports: JSON changes may have the new status `"visual"`, with a new `visual: { kind }` field (`null` on text rows), and `completeness` gains `layoutShift` (px or `null`). Existing statuses and fields are unchanged. CSV and Markdown list Visual rows with their kind; the HTML report describes them.
+- Accuracy corpus: `edit-button`, `subtle-punctuation` and `subtle-case` now report their change as a Visual change (each said "No text differences found" before). Text recall and precision are identical to the FR-103 baseline. New baseline `docs/baselines/accuracy-2026-12-10-rel02-03.json`.
+
+### Fixed (FR-103, strict numeric and punctuation validation)
+
+- Numeric edits hidden by "Ignore punctuation" (on by default) are now reported as Changed and tagged "Number changed". Previously 14 of 23 realistic numeric edits read as Same, including a removed minus sign (-5 → 5), a swapped currency (£10 → $10), a dropped percent sign (50% → 50), a thousands separator turned into a decimal point (1,000 → 1.000), and changed reference separators (INV-2024-001 → INV/2024/001).
+- What counts: digits, signs, currency symbols, decimal and thousands separators, %, #, and the punctuation inside codes, dates, times and phone numbers.
+- What doesn't count, to tolerate OCR: spacing (`£ 10`), dash variants (`−5`), full-width digits, and sentence punctuation or quotes around a number.
+- New "Strict numbers" setting, on by default. Turning it off restores the earlier behaviour; "Ignore numbers" still takes precedence.
+- JSON export: each change gains `numberChanged` (added field only).
+- Accuracy corpus: 5 strict-number cases added (31 in total). Found before: 0 of 5. After: 5 of 5. No change on the other 26 cases and no new false alarms. New baseline `docs/baselines/accuracy-2026-12-10-fr103.json`.
+
+### Added (REL-01, surface degraded comparisons)
+
+- Results now declare their completeness. If the pixel comparison fails, the status line warns "Pixel comparison failed, so visual changes were not checked." and the changes panel shows "Pixel check failed". Previously the failure was silently ignored.
+- If OCR finds no text on a side, the status line warns and names that side, and still shows the differences count. Previously it read "No text found in one or both screenshots." as plain information and hid the count.
+- Exports: JSON gains a `completeness` field (`complete`, `text.before` and `text.after` as `read` or `empty`, `pixels` as `ok`, `pending` or `failed`); all existing fields are unchanged. The HTML report and the Markdown show an "Incomplete comparison" note when it applies.
+- A new amber "warning" tone for the status line, between information and error.
+
+### Fixed
+
+- The pixel figure in the changes panel and in exports could briefly belong to the previous inputs (for example just after drawing an ignore area). It now appears only when it matches the current inputs.
+
 ### Changed (documentation)
 
 - Repository layout for documentation and tooling, after Phase 0:
