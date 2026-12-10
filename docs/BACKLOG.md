@@ -90,7 +90,7 @@ Tests, written before the implementation:
 
 Cause: `normalize` with "Ignore punctuation" (on by default) turns every character that isn't a letter or digit into a space, and "Same" means the normalised texts are equal (`lib/core/pipeline.ts`).
 
-**Interpretation, for product owner confirmation.** "Punctuation" here means punctuation that belongs to a number or reference: signs, currency symbols, separators, %, #, and the separators inside codes. Prose punctuation ("Save changes!" → "Save changes") stays governed by the existing "Ignore punctuation" option, whose default is the open decision ACC-02.
+**Interpretation, confirmed by the product owner on 10 December 2026.** "Punctuation" here means punctuation that belongs to a number or reference: signs, currency symbols, separators, %, #, and the separators inside codes. Prose punctuation ("Save changes!" → "Save changes") stays governed by the existing "Ignore punctuation" option, whose default is the open decision ACC-02.
 
 **Design.**
 
@@ -241,7 +241,7 @@ Acceptance criteria:
   - (a) strict defaults
   - (b) keep the current defaults but report case and punctuation edits as a "Minor" severity
   - (c) presets ("Copy review: strict" / "Functional: lenient")
-- Recommendation: (b). Product owner decides.
+- Recommendation: (b). **Decided by the product owner on 10 December 2026: (b).** The ADR is written when ACC-02 starts (Phase 2).
 - Corpus expectations updated to the decided behaviour.
 
 ### ACC-03
@@ -275,7 +275,7 @@ Acceptance criteria:
 
 Acceptance criteria: estimate a global (and later per-band) vertical offset from matched text positions, and diff after aligning. The `control-shift-down` case reports under 0.1 %.
 
-Added evidence from REL-02 + REL-03 (10 December 2026): without per-band alignment, elements that move with a local shift are listed as unread Visual changes. 12 such knock-on rows appear in 4 corpus cases (`struct-removed-row` 4, `struct-added-row` 3, `render-button-on-dark` 3, `subtle-case` 2): button borders and an unread "Cancel" label pushed by a removed row, an added row or a wider neighbouring button. With per-band alignment, these cases should report no knock-on Visual rows, and the whole-page shift note from REL-03 should no longer be needed for `control-shift-down`.
+Added evidence from REL-02 + REL-03 (10 December 2026): without per-band alignment, elements that move with a local shift are listed as unread Visual changes. 12 such knock-on rows appear in 4 corpus cases (`struct-removed-row` 4, `struct-added-row` 3, `render-button-on-dark` 3, `subtle-case` 2): button borders and an unread "Cancel" label pushed by a removed row, an added row or a wider neighbouring button. The product owner accepted these knock-on rows on 10 December 2026 as a known limitation until this item lands. With per-band alignment, these cases should report no knock-on Visual rows, and the whole-page shift note from REL-03 should no longer be needed for `control-shift-down`.
 
 ### ACC-06
 

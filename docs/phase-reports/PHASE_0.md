@@ -84,6 +84,8 @@ The full plan with acceptance criteria is in [BACKLOG.md](../BACKLOG.md), and th
 
 ## Sign-off
 
-| Role          | Name         | Decision  | Date |
-| ------------- | ------------ | --------- | ---- |
-| Product owner | Robin Xavier | _pending_ |      |
+Approved by the product owner on 10 December 2026: the phase order, and decisions 2 (ACC-02: option (b), "Minor") and 3 for ADR-0007. ADR-0005 stays Proposed until Phase 3 starts, and the corpus sources for ACC-06 (decision 4) are still open.
+
+| Role          | Name         | Decision | Date             |
+| ------------- | ------------ | -------- | ---------------- |
+| Product owner | Robin Xavier | Approved | 10 December 2026 |

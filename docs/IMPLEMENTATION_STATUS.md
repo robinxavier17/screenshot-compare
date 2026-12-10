@@ -2,13 +2,13 @@
 
 Read this first at the start of every session (project instructions, "Session continuity").
 
-|                |                                                                                                                                          |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                                            |
-| Active feature | REL-02 + REL-03 done, uncommitted. Next: ACC-05, then ENG-02                                                                             |
-| Last updated   | 10 December 2026                                                                                                                         |
-| Branch         | FR-103 committed on `feature/FR-103-strict-numbers` (`76dfce5`). REL-02 + REL-03 proposed on `feature/REL-02-03-visual-changes`, from it |
-| Phase 0        | Complete: [phase report](phase-reports/PHASE_0.md), sign-off pending                                                                     |
+|                |                                                                                                                                                       |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                                                         |
+| Active feature | REL-02 + REL-03 done and committed. Next: ACC-05, then ENG-02                                                                                         |
+| Last updated   | 10 December 2026                                                                                                                                      |
+| Branch         | FR-103 committed on `feature/FR-103-strict-numbers` (`76dfce5`). REL-02 + REL-03 committed on `feature/REL-02-03-visual-changes` (`cfc191e`), from it |
+| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                                                 |
 
 ## Phase 1
 
@@ -262,16 +262,17 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 
 ## Next steps
 
-1. Review REL-02 + REL-03, then commit on `feature/REL-02-03-visual-changes` (commands in the completion report). Nothing has been pushed.
-2. Product owner: accept ADR-0007 (now with the Visual-row design); sign off Phase 0; confirm the FR-103 interpretation; decide ACC-02; decide whether the knock-on Visual rows are acceptable until REL-05.
+1. Nothing has been pushed. REL-01, FR-103 and REL-02 + REL-03 are committed on stacked feature branches.
+2. Product-owner decisions recorded on 10 December 2026: ADR-0007 accepted; Phase 0 signed off; FR-103 interpretation confirmed; ACC-02 decided as option (b), "Minor" (implemented in Phase 2); knock-on Visual rows accepted until REL-05. Still open: ADR-0005, corpus sources for ACC-06.
 3. Next feature in Phase 1: **ACC-05** (accuracy harness in CI with a no-regression gate), then ENG-02 and ENG-03.
 
 ## History
 
-| Date        | Phase | Summary                                                                                                                                         |
-| ----------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 10 Dec 2026 | 0     | Baseline assessment, accuracy harness, governing documents. No product changes.                                                                 |
-| 10 Dec 2026 | 0     | Documentation layout reorganised (CLAUDE.md, benchmarks/, fixtures/, performance, security, changelog, phase report). 2.6 s median corrected.   |
-| 10 Dec 2026 | 1     | REL-01 done: degraded comparisons (pixel-layer failure, empty sides) surfaced in the UI and exports. 120 unit, 12 E2E; accuracy unchanged.      |
-| 10 Dec 2026 | 1     | FR-103 done: strict numeric validation. 189 unit, 13 E2E; strict recall 56.1 → 68.3 % on 31 cases; no new false alarms.                         |
-| 10 Dec 2026 | 1     | REL-02 + REL-03 done: Visual changes listed and counted; shifted pages flagged. 219 unit, 15 E2E; text metrics unchanged; Visual checks 6 of 6. |
+| Date        | Phase | Summary                                                                                                                                                |
+| ----------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 10 Dec 2026 | 0     | Baseline assessment, accuracy harness, governing documents. No product changes.                                                                        |
+| 10 Dec 2026 | 0     | Documentation layout reorganised (CLAUDE.md, benchmarks/, fixtures/, performance, security, changelog, phase report). 2.6 s median corrected.          |
+| 10 Dec 2026 | 1     | REL-01 done: degraded comparisons (pixel-layer failure, empty sides) surfaced in the UI and exports. 120 unit, 12 E2E; accuracy unchanged.             |
+| 10 Dec 2026 | 1     | FR-103 done: strict numeric validation. 189 unit, 13 E2E; strict recall 56.1 → 68.3 % on 31 cases; no new false alarms.                                |
+| 10 Dec 2026 | 1     | REL-02 + REL-03 done: Visual changes listed and counted; shifted pages flagged. 219 unit, 15 E2E; text metrics unchanged; Visual checks 6 of 6.        |
+| 10 Dec 2026 | 0, 1  | Product-owner decisions recorded: ADR-0007 accepted, Phase 0 signed off, FR-103 interpretation confirmed, ACC-02 = (b), knock-on Visual rows accepted. |

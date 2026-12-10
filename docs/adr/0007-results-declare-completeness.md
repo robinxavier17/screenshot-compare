@@ -1,6 +1,6 @@
 # ADR-0007: Every result declares its completeness
 
-- Status: Proposed. Implemented by REL-01 (`text` per side and `pixels`) and REL-02 + REL-03 (unread areas and `layoutShift`) on 10 December 2026. Awaiting product-owner acceptance.
+- Status: Accepted by the product owner on 10 December 2026, including the Visual-row design in the implementation notes. Implemented by REL-01 (`text` per side and `pixels`) and REL-02 + REL-03 (unread areas and `layoutShift`).
 - Date: 10 December 2026
 
 ## Context
