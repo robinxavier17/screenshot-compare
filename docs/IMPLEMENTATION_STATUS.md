@@ -2,13 +2,13 @@
 
 Read this first at the start of every session (project instructions, "Session continuity").
 
-|                |                                                                                                                                          |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                                            |
-| Active feature | REL-06 (review fixes) done, uncommitted. Next: ACC-05, then ENG-02                                                                       |
-| Last updated   | 10 December 2026                                                                                                                         |
-| Branch         | `feature/REL-02-03-visual-changes`: REL-02 + REL-03 (`cfc191e`), decisions (`293ae06`); REL-06 proposed on the same branch, before merge |
-| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                                    |
+|                |                                                                                                                            |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                              |
+| Active feature | Phase 1 quality review done ([report](phase-reports/PHASE_1.md)): not ready for approval. Open: ACC-05, ENG-02, ENG-03, D1 |
+| Last updated   | 10 December 2026                                                                                                           |
+| Branch         | `feature/REL-02-03-visual-changes`: REL-02 + REL-03 (`cfc191e`), decisions (`293ae06`), REL-06 (`0c1b558`). Nothing pushed |
+| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                      |
 
 ## Phase 1
 
@@ -68,17 +68,17 @@ Deliberate changes to existing tests (all others unchanged):
 
 Quality gates (run 10 December 2026; none assumed):
 
-| Gate                                            | Result                                                                                                                                                                                                                   |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Type checking, linting (0 warnings), formatting | Pass                                                                                                                                                                                                                     |
-| Unit and integration                            | **249 passed** (was 219: 30 new)                                                                                                                                                                                         |
-| Coverage                                        | `lib/core` 100 % lines; all files 80.24 % lines (was 78.15 %)                                                                                                                                                            |
-| E2E (real OCR)                                  | **17 passed** (15 existing, one with the change listed above, plus 2 new)                                                                                                                                                |
-| Production build                                | Pass                                                                                                                                                                                                                     |
-| Unused code (knip), duplication (jscpd)         | 0 findings; 0 clones                                                                                                                                                                                                     |
-| Accuracy (34 cases, 2 runs, deterministic)      | Text metrics unchanged: strict recall 68.3 %, precision 54.9 %, control false alarms 1. Visual checks 8 passed, 0 failed, 1 known miss. Baseline `docs/baselines/accuracy-2026-12-10-rel06.json`                         |
-| Performance                                     | A/B on the same machine, alignment on against off, twice each: harness median 2,876 and 2,869 ms against 2,855 and 2,860 ms (within noise). Offset search on a 1,200 × 8,000 layer, worst case: 45–56 ms (in the worker) |
-| Security and privacy                            | No new network use or storage; privacy E2E passes                                                                                                                                                                        |
+| Gate                                            | Result                                                                                                                                                                                                                                               |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type checking, linting (0 warnings), formatting | Pass                                                                                                                                                                                                                                                 |
+| Unit and integration                            | **249 passed** (was 219: 30 new)                                                                                                                                                                                                                     |
+| Coverage                                        | `lib/core` 100 % lines; all files 80.24 % lines (was 78.15 %)                                                                                                                                                                                        |
+| E2E (real OCR)                                  | **17 passed** (15 existing, one with the change listed above, plus 2 new)                                                                                                                                                                            |
+| Production build                                | Pass                                                                                                                                                                                                                                                 |
+| Unused code (knip), duplication (jscpd)         | knip: 0 findings. jscpd: recorded as "0 clones", but run with non-standard settings; with the documented settings the REL-06 code has 1 clone (6 lines, `lib/image/pixels.ts`). Corrected in the [Phase 1 review](phase-reports/PHASE_1.md) (D1, D2) |
+| Accuracy (34 cases, 2 runs, deterministic)      | Text metrics unchanged: strict recall 68.3 %, precision 54.9 %, control false alarms 1. Visual checks 8 passed, 0 failed, 1 known miss. Baseline `docs/baselines/accuracy-2026-12-10-rel06.json`                                                     |
+| Performance                                     | A/B on the same machine, alignment on against off, twice each: harness median 2,876 and 2,869 ms against 2,855 and 2,860 ms (within noise). Offset search on a 1,200 × 8,000 layer, worst case: 45–56 ms (in the worker)                             |
+| Security and privacy                            | No new network use or storage; privacy E2E passes                                                                                                                                                                                                    |
 
 Known limitations:
 
@@ -137,7 +137,7 @@ Quality gates (run 10 December 2026; none assumed):
 | Coverage                                        | `lib/core` 100 % lines (99.19 % statements); all files 78.15 % lines (was 76.2 %)                                                                                                                                                                                      |
 | E2E (real OCR)                                  | **15 passed** (13 existing, with the changes listed above, plus 2 new)                                                                                                                                                                                                 |
 | Production build                                | Pass                                                                                                                                                                                                                                                                   |
-| Unused code (knip), duplication (jscpd)         | 0 findings; 0 clones                                                                                                                                                                                                                                                   |
+| Unused code (knip), duplication (jscpd)         | knip: 0 findings. jscpd: recorded as "0 clones", but run with non-standard settings; not re-checkable, as the code has since changed. Corrected in the [Phase 1 review](phase-reports/PHASE_1.md) (D2)                                                                 |
 | Accuracy (31 cases, 2 runs, deterministic)      | Text metrics identical to the FR-103 baseline in every case: strict recall 68.3 %, precision 54.9 %, 21 fully correct cases, control false alarms 1. Visual checks 6 of 6 passed. 16 Visual rows in total. Baseline `docs/baselines/accuracy-2026-12-10-rel02-03.json` |
 | Performance                                     | Harness median 2,840 ms against 2,856 ms for FR-103 (separate runs; within noise). Worst case measured directly: `changedRegions` 26.5 ms on a 1,200 × 8,000 layer with 400 regions (in the worker); `classifyRegions` 2.6 ms for 500 rows                             |
 | Security and privacy                            | No new network use or storage; privacy E2E passes                                                                                                                                                                                                                      |
@@ -337,18 +337,20 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 
 ## Next steps
 
-1. Review REL-06, then commit it on `feature/REL-02-03-visual-changes` (commands in the completion report). Nothing has been pushed. REL-01, FR-103 and REL-02 + REL-03 are committed on stacked feature branches.
+1. Phase 1 quality review done on 10 December 2026: **not ready for approval** ([report](phase-reports/PHASE_1.md)). The delivered items pass every gate except one duplication finding (D1). Nothing has been pushed; REL-01, FR-103, REL-02 + REL-03 and REL-06 are committed on stacked feature branches.
 2. Product-owner decisions recorded on 10 December 2026: ADR-0007 accepted; Phase 0 signed off; FR-103 interpretation confirmed; ACC-02 decided as option (b), "Minor" (implemented in Phase 2); knock-on Visual rows accepted until REL-05. Still open: ADR-0005, corpus sources for ACC-06.
-3. Next feature in Phase 1: **ACC-05** (accuracy harness in CI with a no-regression gate), then ENG-02 and ENG-03.
+3. Decisions requested by the Phase 1 review: accept the delivered items as increments; approve finishing ACC-05, ENG-02, ENG-03 and D1; approve pushing the stacked branches so CI runs.
+4. Remaining Phase 1 work, once approved: D1, then **ACC-05**, ENG-02, ENG-03.
 
 ## History
 
-| Date        | Phase | Summary                                                                                                                                                   |
-| ----------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 10 Dec 2026 | 0     | Baseline assessment, accuracy harness, governing documents. No product changes.                                                                           |
-| 10 Dec 2026 | 0     | Documentation layout reorganised (CLAUDE.md, benchmarks/, fixtures/, performance, security, changelog, phase report). 2.6 s median corrected.             |
-| 10 Dec 2026 | 1     | REL-01 done: degraded comparisons (pixel-layer failure, empty sides) surfaced in the UI and exports. 120 unit, 12 E2E; accuracy unchanged.                |
-| 10 Dec 2026 | 1     | FR-103 done: strict numeric validation. 189 unit, 13 E2E; strict recall 56.1 → 68.3 % on 31 cases; no new false alarms.                                   |
-| 10 Dec 2026 | 1     | REL-02 + REL-03 done: Visual changes listed and counted; shifted pages flagged. 219 unit, 15 E2E; text metrics unchanged; Visual checks 6 of 6.           |
-| 10 Dec 2026 | 0, 1  | Product-owner decisions recorded: ADR-0007 accepted, Phase 0 signed off, FR-103 interpretation confirmed, ACC-02 = (b), knock-on Visual rows accepted.    |
-| 10 Dec 2026 | 1     | Independent review (2 high, 4 medium, 3 low findings) and REL-06 fixes. 249 unit, 17 E2E; text metrics unchanged; Visual checks 8 of 8 plus 1 known miss. |
+| Date        | Phase | Summary                                                                                                                                                                                            |
+| ----------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 10 Dec 2026 | 0     | Baseline assessment, accuracy harness, governing documents. No product changes.                                                                                                                    |
+| 10 Dec 2026 | 0     | Documentation layout reorganised (CLAUDE.md, benchmarks/, fixtures/, performance, security, changelog, phase report). 2.6 s median corrected.                                                      |
+| 10 Dec 2026 | 1     | REL-01 done: degraded comparisons (pixel-layer failure, empty sides) surfaced in the UI and exports. 120 unit, 12 E2E; accuracy unchanged.                                                         |
+| 10 Dec 2026 | 1     | FR-103 done: strict numeric validation. 189 unit, 13 E2E; strict recall 56.1 → 68.3 % on 31 cases; no new false alarms.                                                                            |
+| 10 Dec 2026 | 1     | REL-02 + REL-03 done: Visual changes listed and counted; shifted pages flagged. 219 unit, 15 E2E; text metrics unchanged; Visual checks 6 of 6.                                                    |
+| 10 Dec 2026 | 0, 1  | Product-owner decisions recorded: ADR-0007 accepted, Phase 0 signed off, FR-103 interpretation confirmed, ACC-02 = (b), knock-on Visual rows accepted.                                             |
+| 10 Dec 2026 | 1     | Independent review (2 high, 4 medium, 3 low findings) and REL-06 fixes. 249 unit, 17 E2E; text metrics unchanged; Visual checks 8 of 8 plus 1 known miss.                                          |
+| 10 Dec 2026 | 1     | Phase 1 quality review: all gates re-run (249 unit, 17 E2E, build, audit); accuracy identical to the REL-06 baseline; 1 duplication finding; not ready for approval (ACC-05, ENG-02, ENG-03 open). |
