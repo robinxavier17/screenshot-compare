@@ -6,35 +6,35 @@ Priority: **P0** must happen before new features (correctness or honesty of resu
 
 Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)).
 
-| ID                | Title                                                                   | Priority | Phase | Requirement     | Status      |
-| ----------------- | ----------------------------------------------------------------------- | -------- | ----- | --------------- | ----------- |
-| [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03          | Not started |
-| [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03   | Not started |
-| [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21           | Not started |
-| [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05          | Not started |
-| [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10          | Not started |
-| [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12    | Not started |
-| [ACC-02](#acc-02) | Review the default text options (case and punctuation)                  | P1       | 2     | FR-13           | Not started |
-| [ACC-03](#acc-03) | Record the active options in exports                                    | P1       | 2     | FR-13           | Not started |
-| [ACC-04](#acc-04) | OCR robustness: bordered controls and low-contrast text                 | P1       | 2     | FR-10           | Not started |
-| [REL-04](#rel-04) | Pixel tolerance and resolution that catch real colour changes           | P1       | 2     | FR-22           | Not started |
-| [REL-05](#rel-05) | Alignment-tolerant pixel diff for shifted content                       | P1       | 2     | FR-23           | Not started |
-| [ACC-06](#acc-06) | Grow the corpus: real screenshots, languages, mobile, dark mode         | P1       | 2     | NFR-05          | Not started |
-| [SEC-01](#sec-01) | Content-Security-Policy that enforces local-first                       | P1       | 2     | NFR-02          | Not started |
-| [SEC-02](#sec-02) | Least-privilege CI token and pinned actions                             | P1       | 2     | NFR-02          | Not started |
-| [ENG-01](#eng-01) | Raise coverage of the OCR and image adapters and store hooks            | P1       | 2     | NFR-10          | Not started |
-| [ENG-06](#eng-06) | Lint rule enforcing layer boundaries                                    | P1       | 3     | Architecture §2 | Not started |
-| [VRT-01](#vrt-01) | Node.js adapters and a shared orchestration module                      | P2       | 3     | FR-40           | Not started |
-| [VRT-02](#vrt-02) | CLI: compare pairs, JSON and JUnit output, exit codes                   | P2       | 3     | FR-40           | Not started |
-| [VRT-06](#vrt-06) | Save and reopen a review session (local file)                           | P2       | 3     | FR-33           | Not started |
-| [VRT-03](#vrt-03) | Baselines: approve and compare against stored screenshots               | P2       | 4     | FR-41           | Not started |
-| [VRT-04](#vrt-04) | Batch comparison with a summary                                         | P2       | 4     | FR-42           | Not started |
-| [VRT-05](#vrt-05) | GitHub Action                                                           | P2       | 4     | FR-43           | Not started |
-| [ENG-04](#eng-04) | Cross-browser E2E and determinism (Firefox, WebKit)                     | P2       | 5     | NFR-04, NFR-09  | Not started |
-| [ENG-07](#eng-07) | Automated accessibility checks (axe) in E2E                             | P2       | 5     | NFR-08          | Not started |
-| [ENG-08](#eng-08) | Performance on tall pages and large batches                             | P3       | 5     | NFR-06          | Not started |
-| [ENG-05](#eng-05) | Dependency updates                                                      | P3       | any   | —               | Not started |
-| [ENG-03](#eng-03) | README accuracy fixes                                                   | P3       | 1     | —               | Not started |
+| ID                | Title                                                                   | Priority | Phase | Requirement     | Status             |
+| ----------------- | ----------------------------------------------------------------------- | -------- | ----- | --------------- | ------------------ |
+| [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03          | Done (10 Dec 2026) |
+| [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03   | Not started        |
+| [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21           | Not started        |
+| [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05          | Not started        |
+| [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10          | Not started        |
+| [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12    | Not started        |
+| [ACC-02](#acc-02) | Review the default text options (case and punctuation)                  | P1       | 2     | FR-13           | Not started        |
+| [ACC-03](#acc-03) | Record the active options in exports                                    | P1       | 2     | FR-13           | Not started        |
+| [ACC-04](#acc-04) | OCR robustness: bordered controls and low-contrast text                 | P1       | 2     | FR-10           | Not started        |
+| [REL-04](#rel-04) | Pixel tolerance and resolution that catch real colour changes           | P1       | 2     | FR-22           | Not started        |
+| [REL-05](#rel-05) | Alignment-tolerant pixel diff for shifted content                       | P1       | 2     | FR-23           | Not started        |
+| [ACC-06](#acc-06) | Grow the corpus: real screenshots, languages, mobile, dark mode         | P1       | 2     | NFR-05          | Not started        |
+| [SEC-01](#sec-01) | Content-Security-Policy that enforces local-first                       | P1       | 2     | NFR-02          | Not started        |
+| [SEC-02](#sec-02) | Least-privilege CI token and pinned actions                             | P1       | 2     | NFR-02          | Not started        |
+| [ENG-01](#eng-01) | Raise coverage of the OCR and image adapters and store hooks            | P1       | 2     | NFR-10          | Not started        |
+| [ENG-06](#eng-06) | Lint rule enforcing layer boundaries                                    | P1       | 3     | Architecture §2 | Not started        |
+| [VRT-01](#vrt-01) | Node.js adapters and a shared orchestration module                      | P2       | 3     | FR-40           | Not started        |
+| [VRT-02](#vrt-02) | CLI: compare pairs, JSON and JUnit output, exit codes                   | P2       | 3     | FR-40           | Not started        |
+| [VRT-06](#vrt-06) | Save and reopen a review session (local file)                           | P2       | 3     | FR-33           | Not started        |
+| [VRT-03](#vrt-03) | Baselines: approve and compare against stored screenshots               | P2       | 4     | FR-41           | Not started        |
+| [VRT-04](#vrt-04) | Batch comparison with a summary                                         | P2       | 4     | FR-42           | Not started        |
+| [VRT-05](#vrt-05) | GitHub Action                                                           | P2       | 4     | FR-43           | Not started        |
+| [ENG-04](#eng-04) | Cross-browser E2E and determinism (Firefox, WebKit)                     | P2       | 5     | NFR-04, NFR-09  | Not started        |
+| [ENG-07](#eng-07) | Automated accessibility checks (axe) in E2E                             | P2       | 5     | NFR-08          | Not started        |
+| [ENG-08](#eng-08) | Performance on tall pages and large batches                             | P3       | 5     | NFR-06          | Not started        |
+| [ENG-05](#eng-05) | Dependency updates                                                      | P3       | any   | —               | Not started        |
+| [ENG-03](#eng-03) | README accuracy fixes                                                   | P3       | 1     | —               | Not started        |
 
 ---
 
@@ -42,15 +42,31 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 
 ### REL-01
 
-**Surface degraded comparisons.** Evidence: in `store/slices/session.ts` a pixel-layer failure is caught and dropped (`.catch(() => undefined)`), and an empty side reports "No text found" with an info tone. Implements [ADR-0007](adr/0007-results-declare-completeness.md).
+**Status: Done, 10 December 2026.** All six acceptance criteria met; evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#rel-01-surface-degraded-comparisons).
 
-Acceptance criteria:
+**Surface degraded comparisons.** Evidence: in `store/slices/session.ts` a pixel-layer failure is caught and dropped (`.catch(() => undefined)`), and an empty side reports "No text found" with an info tone, which also hides the differences count. Implements the first part of [ADR-0007](adr/0007-results-declare-completeness.md) (text read per side, pixel layer state). Unread changed areas follow in REL-02.
 
-- Pixel-layer failure shows a visible warning, and the JSON export says `pixels: "failed"`.
-- A side with no OCR text is shown as a warning, not as info.
-- OCR failure on either side still ends in the error state (unchanged).
-- Unit tests cover each degraded path. One E2E test forces a pixel-layer failure.
-- No change to results when nothing is degraded (accuracy harness unchanged).
+Acceptance criteria (refined 10 December 2026, before implementation):
+
+1. **Completeness record.** A pure function derives `{ complete, text: { before, after }, pixels }` from the result and the pixel-layer state. `text` is `"read"` or `"empty"` per side. `pixels` is `"ok"`, `"pending"` or `"failed"`. `complete` is true only when both sides were read and the pixel layer is ok. The type lives in `lib/core` so the exporters (runtime-neutral) can use it.
+2. **Pixel-layer failure is recorded, not swallowed.** The session keeps the failure and its message for the inputs that failed. A failure for older inputs is ignored. Success clears it. New inputs (swap, new files, ignore areas) retry.
+3. **Visible warning.** A new status tone, `warning`, distinct from info and error, is used when the result is incomplete:
+   - Pixel failure: the status line adds "Pixel comparison failed, so visual changes were not checked." The pixel pill in the changes panel reads "Pixel check failed".
+   - Empty side: "No text was read from the Before screenshot (or After, or either), so the text comparison is incomplete." The differences count is still shown.
+   - While the pixel layer is still running, nothing extra is shown (transient). It is still recorded as `pending` in exports.
+4. **OCR failure still ends in the error state** (unchanged).
+5. **Exports.**
+   - The JSON export gains a `completeness` field. All existing fields are unchanged (backward compatible).
+   - The HTML report and the Markdown show a warning line when the result is incomplete, and nothing extra when it is complete.
+   - CSV is unchanged.
+6. **No change when nothing is degraded.** The accuracy harness gives identical per-case results to the baseline. The existing unit and E2E tests pass unchanged, with one deliberate exception: the unit test that asserts the old empty-side wording ("No text found…") is updated to the new warning from AC 3.
+
+Tests, written before the implementation:
+
+- Unit (`derive`): the completeness record for every combination; the status line for an empty Before, an empty After, both empty, pixel failure, pixel pending, and complete.
+- Unit (session slice): a pixel failure is recorded with its message; a stale failure is ignored; success clears it; new ignore areas retry.
+- Unit (exporters): the JSON `completeness` field; the HTML and Markdown warning when incomplete; no warning when complete.
+- E2E: force the pixel layer to fail (a browser stub that makes copying an `ImageBitmap` fail, used only by the pixel layer). Expect the warning in the status line and the pill, and `pixels: "failed"` in the JSON export.
 
 ### REL-02
 

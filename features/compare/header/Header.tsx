@@ -3,6 +3,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { GitHubIcon, LockIcon, LogoIcon, SwapIcon } from "@/components/ui/icons";
 import type { ComparisonResult } from "@/lib/core/pipeline";
+import type { Completeness } from "@/lib/core/types";
 import { useCompareStore, type Theme } from "@/store/compare";
 import type { Summary } from "@/store/selectors";
 import { ExportMenu } from "./ExportMenu";
@@ -13,7 +14,15 @@ const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL;
 const THEMES: Theme[] = ["system", "light", "dark"];
 
 /** App bar: brand, the two file slots, export, settings and global actions. */
-export function Header({ result, summary }: { result: ComparisonResult | null; summary: Summary }) {
+export function Header({
+  result,
+  summary,
+  completeness,
+}: {
+  result: ComparisonResult | null;
+  summary: Summary;
+  completeness: Completeness | null;
+}) {
   const { theme, setTheme, swap, compare, reset, setHelpOpen, phase, hasBoth } = useCompareStore(
     useShallow((s) => ({
       theme: s.theme,
@@ -68,7 +77,7 @@ export function Header({ result, summary }: { result: ComparisonResult | null; s
       </div>
 
       <div className="ml-auto flex flex-wrap items-center gap-1.5">
-        <ExportMenu result={result} summary={summary} />
+        <ExportMenu result={result} summary={summary} completeness={completeness} />
         <SettingsMenu />
         <button
           type="button"

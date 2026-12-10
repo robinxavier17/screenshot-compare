@@ -2,12 +2,14 @@ import { insideAnyRegion } from "./regions";
 import { COMPARE_MODES, toItem, type CompareModeId, type MatchStrategy } from "./strategies";
 import { normalize, type NormalizeOptions } from "./text";
 import {
+  SIDES,
   STATUS_ORDER,
   type Box,
   type OcrLine,
   type PerSide,
   type Region,
   type Row,
+  type Side,
   type Size,
   type TextItem,
 } from "./types";
@@ -57,6 +59,8 @@ export interface ComparisonResult {
   tooMany: boolean;
   /** One side has no text at all. */
   empty: boolean;
+  /** The sides on which OCR found no text at all (before ignore areas apply). */
+  emptySides: Side[];
 }
 
 /** Distance between box centres, relative to each image's size. */
@@ -232,9 +236,10 @@ export function compareText(input: ComparisonInput): ComparisonResult {
   };
   const before = mode.grouping.group(lines.before, "before").filter(keep("before"));
   const after = mode.grouping.group(lines.after, "after").filter(keep("after"));
-  const empty = !lines.before.length || !lines.after.length;
+  const emptySides = SIDES.filter((side) => !lines[side].length);
+  const empty = emptySides.length > 0;
   if (before.length * after.length > MAX_PAIRS)
-    return { rows: [], verified: 0, ignored, tooMany: true, empty };
+    return { rows: [], verified: 0, ignored, tooMany: true, empty, emptySides };
   const rows = matchItems(
     before,
     after,
@@ -243,7 +248,7 @@ export function compareText(input: ComparisonInput): ComparisonResult {
     mode.matching,
   );
   const verified = pixelDelta ? verifyRows(rows, pixelDelta) : { rows, verified: 0 };
-  return { ...verified, ignored, tooMany: false, empty };
+  return { ...verified, ignored, tooMany: false, empty, emptySides };
 }
 
 export function rowKey(row: Row | null): string {

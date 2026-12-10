@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { reviewKey, type ComparisonResult } from "@/lib/core/pipeline";
 import type { Row } from "@/lib/core/types";
-import { filterRows, formatPixelChange, plural, statusLine, summarize } from "@/store/derive";
+import { completenessOf } from "@/lib/core/completeness";
+import {
+  filterRows,
+  formatPixelChange,
+  pixelLayerState,
+  plural,
+  statusLine,
+  summarize,
+} from "@/store/derive";
 import { DIFFERENCES_ONLY } from "@/store/compare";
 import { item } from "./helpers";
 
@@ -36,6 +44,7 @@ const result = (patch: Partial<ComparisonResult> = {}): ComparisonResult => ({
   ignored: 0,
   tooMany: false,
   empty: false,
+  emptySides: [],
   ...patch,
 });
 
@@ -117,11 +126,67 @@ describe("statusLine", () => {
     ).toBe("No text differences found.");
   });
 
-  it("flags oversized and empty results", () => {
+  it("flags oversized results as an error", () => {
     expect(statusLine("ready", "", none, result({ tooMany: true }), summary).tone).toBe("error");
-    expect(statusLine("ready", "", none, result({ empty: true }), summary).text).toMatch(
-      /No text found/,
+  });
+
+  // REL-01, AC 3. Replaces the old "No text found in one or both screenshots." info line,
+  // which also hid the differences count.
+  it("warns when a side had no text, naming it, and keeps the differences count", () => {
+    const line = statusLine(
+      "ready",
+      "",
+      none,
+      result({ empty: true, emptySides: ["after"] }),
+      summary,
+      completenessOf(["after"], "ok"),
     );
+    expect(line).toEqual({
+      text: "3 differences found. No text was read from the After screenshot, so the text comparison is incomplete.",
+      tone: "warning",
+      busy: false,
+    });
+  });
+
+  it("still warns about an empty side when no completeness record is passed", () => {
+    const line = statusLine(
+      "ready",
+      "",
+      none,
+      result({ empty: true, emptySides: ["before", "after"] }),
+      summary,
+    );
+    expect(line.tone).toBe("warning");
+    expect(line.text).toContain("No text was read from either screenshot");
+  });
+
+  it("warns when the pixel comparison failed", () => {
+    const line = statusLine("ready", "", none, result(), summary, completenessOf([], "failed"));
+    expect(line.tone).toBe("warning");
+    expect(line.text).toBe(
+      "3 differences found. Pixel comparison failed, so visual changes were not checked.",
+    );
+  });
+
+  it("never reads as a clean result when nothing differs but pixels were not checked", () => {
+    const clean = result({ rows: [same] });
+    const line = statusLine(
+      "ready",
+      "",
+      none,
+      clean,
+      summarize([same], {}),
+      completenessOf([], "failed"),
+    );
+    expect(line.text).toMatch(/^No text differences found\. Pixel comparison failed/);
+    expect(line.tone).toBe("warning");
+  });
+
+  it("stays quiet while the pixel layer is still running, and when complete", () => {
+    for (const pixels of ["pending", "ok"] as const) {
+      const line = statusLine("ready", "", none, result(), summary, completenessOf([], pixels));
+      expect(line).toEqual({ text: "3 differences found.", tone: "info", busy: false });
+    }
   });
 
   it("falls back to the idle hint", () => {
@@ -142,5 +207,17 @@ describe("formatting", () => {
   it("plural", () => {
     expect(plural(1, "bug")).toBe("1 bug");
     expect(plural(0, "bug")).toBe("0 bugs");
+  });
+});
+
+describe("pixel layer state (REL-01, AC 2)", () => {
+  const layer = { width: 1, height: 1, tint: new Uint8ClampedArray(4), ratio: 0 };
+  it("is ok for the current inputs, failed for a failure on them, pending otherwise", () => {
+    expect(pixelLayerState("k1", { key: "k1", layer }, null)).toBe("ok");
+    expect(pixelLayerState("k1", null, { key: "k1", message: "boom" })).toBe("failed");
+    expect(pixelLayerState("k1", null, null)).toBe("pending");
+    // Results or failures for older inputs don't count.
+    expect(pixelLayerState("k2", { key: "k1", layer }, null)).toBe("pending");
+    expect(pixelLayerState("k2", null, { key: "k1", message: "boom" })).toBe("pending");
   });
 });

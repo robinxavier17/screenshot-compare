@@ -72,6 +72,22 @@ export const STATUSES: readonly Status[] = ["changed", "removed", "added", "same
 
 export const SIDE_NAME: Record<Side, string> = { before: "Before", after: "After" };
 
+/** Whether OCR found any text on a side. */
+type TextReadState = "read" | "empty";
+/** The pixel layer for the current inputs: finished, still running, or failed. */
+export type PixelLayerState = "ok" | "pending" | "failed";
+
+/**
+ * What a comparison result covers (ADR-0007). A result is complete only
+ * when both sides yielded text and the pixel layer finished, so nothing is
+ * presented as a clean result when part of the check did not run.
+ */
+export interface Completeness {
+  complete: boolean;
+  text: PerSide<TextReadState>;
+  pixels: PixelLayerState;
+}
+
 export const STATUS_LABEL: Record<Status, string> = {
   same: "Same",
   changed: "Changed",

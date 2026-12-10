@@ -48,14 +48,14 @@ Rules for new code (from the project instructions):
 
 1. **Load** (`lib/image/load.ts`): each file is checked (20 MB, 50 Mpx scaled, 16,384 px wide limits) and decoded to an `ImageBitmap`.
 2. **OCR** (`lib/ocr/tesseract.ts`): one Tesseract worker per side, so both sides are read in parallel. Settings: page segmentation mode 11 (sparse text). Images narrower than 1,800 px are upscaled 2× first. Tall images are read in overlapping strips. A second pass reads light text on dark backgrounds from a mask made in the image worker. Results are cached by image id and language.
-3. **Pixel layer** (`lib/image/pixel-changes.ts` → worker): Before is scaled to After's width, both are drawn at no more than 1,200 × 8,000 px, and every pixel whose largest channel difference exceeds 40 is tinted. The share of changed pixels is reported. This runs in the background, and the text comparison does not wait for it.
+3. **Pixel layer** (`lib/image/pixel-changes.ts` → worker). A failure is recorded per input set (`pixelFailure`) and reported as an incomplete result (REL-01). Before is scaled to After's width, both are drawn at no more than 1,200 × 8,000 px, and every pixel whose largest channel difference exceeds 40 is tinted. The share of changed pixels is reported. This runs in the background, and the text comparison does not wait for it.
 4. **Compare** (`lib/core/pipeline.ts`, `compareText`), a pure, synchronous pipeline:
    1. group OCR words into items (elements, lines or words strategy);
    2. drop items inside ignore areas;
    3. refuse more than 1,000,000 candidate pairs (`tooMany`);
    4. match greedily: score every pair with the match strategy (fuzzy: banded Levenshtein similarity ≥ threshold, default 75 %; exact), sort by score then distance, claim best pairs first; regroup same-line pieces that OCR split differently;
    5. pixel-verify Changed pairs: if the pixels behind both boxes are near-identical, re-label as Same (`pixelVerified`).
-5. **Derive** (`store/derive.ts`): summary, filters and status line, all pure functions.
+5. **Derive** (`store/derive.ts`): summary, filters, status line and the pixel-layer state, all pure functions. `lib/core/completeness.ts` turns the result's empty sides and the pixel-layer state into a `Completeness` record ([ADR-0007](adr/0007-results-declare-completeness.md)). The status line, the changes panel and the exports all derive their warnings from it.
 6. **Review and export**: review marks are keyed by text and rounded position (`reviewKey`), so they survive re-matching.
 
 The pipeline re-runs instantly when settings or ignore areas change, because OCR results are cached and the pipeline is pure.
@@ -83,8 +83,7 @@ Static hosting, no backend, OCR assets served by the app itself, and screenshots
 | ---------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------- | -------------- |
 | Matching ignores position: a pair below the similarity threshold is never paired, even when it occupies the same spot. | In-place edits are reported as Removed + Added. 8 of the 13 strict misses.                          | Accuracy baseline                         | ACC-01         |
 | OCR coverage is not measured. Text that OCR fails to read on both sides is invisible.                                  | A changed button label ("Cancel" → "Discard") gave "No text differences found".                     | Accuracy baseline, probe of the Same rows | REL-02, ACC-04 |
-| The status line ignores the pixel layer.                                                                               | "No text differences found" is shown while pixels changed.                                          | Accuracy baseline                         | REL-01, REL-03 |
-| Pixel-layer failures are swallowed (`.catch(() => undefined)` in `store/slices/session.ts`).                           | The pixel layer silently disappears.                                                                | Code review                               | REL-01         |
+| The status line ignores pixel _changes_ (a failed or missing layer is now reported, REL-01).                           | "No text differences found" is shown while pixels changed.                                          | Accuracy baseline                         | REL-01, REL-03 |
 | Pixel diff uses a fixed per-channel tolerance of 40 at no more than 1,200 px width.                                    | Real colour changes (`#111827` → `#1f2937`) show "Pixels identical". HiDPI detail is averaged away. | Accuracy baseline control                 | REL-04         |
 | No alignment in the pixel diff.                                                                                        | A 40 px shift with no text change marks 3.1 % of pixels changed.                                    | Accuracy baseline control                 | REL-05         |
 | Comparison can only run in the browser.                                                                                | No CLI or CI use.                                                                                   | Architecture review                       | VRT-01         |

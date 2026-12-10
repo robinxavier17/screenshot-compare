@@ -4,6 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import { ShareIcon } from "@/components/ui/icons";
 import type { ComparisonResult } from "@/lib/core/pipeline";
+import type { Completeness } from "@/lib/core/types";
 import { EXPORTERS, type Exporter } from "@/lib/export";
 import { cropToDataUrl } from "@/lib/image/probe";
 import { useCompareStore } from "@/store/compare";
@@ -30,9 +31,11 @@ function download(name: string, mime: string, content: string) {
 export function ExportMenu({
   result,
   summary,
+  completeness,
 }: {
   result: ComparisonResult | null;
   summary: Summary;
+  completeness: Completeness | null;
 }) {
   const { images, reviews, regions, pixelChanges, toast } = useCompareStore(
     useShallow((s) => ({
@@ -55,9 +58,14 @@ export function ExportMenu({
       names: { before: images.before.name, after: images.after.name },
       summary: {
         matched: `${summary.matched}% matched`,
-        pixelChange: pixelChanges ? formatPixelChange(pixelChanges.layer.ratio) : null,
+        // Only a layer for the current inputs counts; a stale one would misreport.
+        pixelChange:
+          pixelChanges && completeness?.pixels === "ok"
+            ? formatPixelChange(pixelChanges.layer.ratio)
+            : null,
         ignoredRegions: regions.length,
       },
+      completeness: completeness ?? undefined,
       crop: (side, box) => cropToDataUrl(images[side]!, box),
     });
     if (exporter.clipboard) {

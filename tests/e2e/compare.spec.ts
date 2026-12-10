@@ -234,6 +234,45 @@ test("exports: CSV with reviews, a self-contained HTML report and Markdown to th
   );
 });
 
+// REL-01: a failed pixel comparison is shown as a warning and recorded in exports,
+// never hidden. The stub only affects copying an existing ImageBitmap, which only the
+// pixel layer does (loading a file passes a Blob), so OCR and text comparison still run.
+test("a failed pixel comparison is shown as a warning and recorded in the JSON export", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = window.createImageBitmap.bind(window);
+    window.createImageBitmap = ((source: ImageBitmapSource, ...rest: unknown[]) =>
+      source instanceof ImageBitmap
+        ? Promise.reject(new Error("Simulated pixel-layer failure"))
+        : (original as (...args: unknown[]) => Promise<ImageBitmap>)(
+            source,
+            ...rest,
+          )) as typeof createImageBitmap;
+  });
+  await openExample(page);
+
+  await expect(status(page)).toContainText(
+    "Pixel comparison failed, so visual changes were not checked.",
+  );
+  await expect(status(page)).toHaveAttribute("data-tone", "warning");
+  // The text result is still there.
+  await expect(status(page)).toContainText(/\d+ differences found/);
+  await expect(page.getByTestId("pixel-stat")).toHaveText("Pixel check failed");
+
+  await page.getByRole("button", { name: "Export" }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download JSON" }).click(),
+  ]);
+  const json = JSON.parse(await readFile(await download.path(), "utf8"));
+  expect(json.completeness).toEqual({
+    complete: false,
+    text: { before: "read", after: "read" },
+    pixels: "failed",
+  });
+});
+
 test("help opens with ? and the theme survives a reload", async ({ page }) => {
   await page.goto("/");
   await page.locator("body").press("?");

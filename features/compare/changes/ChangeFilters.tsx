@@ -3,7 +3,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { SearchIcon } from "@/components/ui/icons";
 import type { ComparisonResult } from "@/lib/core/pipeline";
-import { STATUSES, STATUS_LABEL } from "@/lib/core/types";
+import { STATUSES, STATUS_LABEL, type Completeness } from "@/lib/core/types";
 import { useCompareStore, type ReviewFilter } from "@/store/compare";
 import { formatPixelChange, type Summary } from "@/store/selectors";
 
@@ -18,9 +18,11 @@ const REVIEW_FILTERS: { id: ReviewFilter; label: string }[] = [
 export function ChangeFilters({
   result,
   summary,
+  completeness,
 }: {
   result: ComparisonResult | null;
   summary: Summary;
+  completeness: Completeness | null;
 }) {
   const {
     statusFilter,
@@ -64,14 +66,27 @@ export function ChangeFilters({
           </span>
         )}
       </div>
-      {pixelRatio !== null && (
+      {completeness?.pixels === "failed" ? (
         <span
           data-testid="pixel-stat"
-          className="inline-flex items-center gap-1.5 rounded-full bg-pixel-change/10 px-2.5 py-0.5 text-xs tabular-nums before:size-2 before:rounded-sm before:bg-pixel-change"
-          title="Share of pixels that differ, outside ignored areas"
+          data-state="failed"
+          className="inline-flex items-center gap-1.5 rounded-full bg-changed/10 px-2.5 py-0.5 text-xs font-semibold text-changed before:size-2 before:rounded-sm before:bg-changed"
+          title="The pixel comparison could not run, so visual changes were not checked"
         >
-          {formatPixelChange(pixelRatio)}
+          Pixel check failed
         </span>
+      ) : (
+        // Only a layer for the current inputs is shown; a stale one would misreport.
+        pixelRatio !== null &&
+        completeness?.pixels === "ok" && (
+          <span
+            data-testid="pixel-stat"
+            className="inline-flex items-center gap-1.5 rounded-full bg-pixel-change/10 px-2.5 py-0.5 text-xs tabular-nums before:size-2 before:rounded-sm before:bg-pixel-change"
+            title="Share of pixels that differ, outside ignored areas"
+          >
+            {formatPixelChange(pixelRatio)}
+          </span>
+        )
       )}
       <div
         className="flex flex-wrap gap-1.5"

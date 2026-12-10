@@ -1,9 +1,11 @@
+import { incompletenessNotes } from "../core/completeness";
 import { matchType, reviewKey } from "../core/pipeline";
 import { wordDiff } from "../core/text";
 import {
   REVIEW_LABEL,
   STATUS_LABEL,
   type Box,
+  type Completeness,
   type ReviewState,
   type Row,
   type Side,
@@ -15,6 +17,8 @@ export interface ExportContext {
   reviews: Record<string, ReviewState>;
   names: Record<Side, string>;
   summary: { matched: string; pixelChange: string | null; ignoredRegions: number };
+  /** What the comparison covered (ADR-0007). Optional so older callers keep working. */
+  completeness?: Completeness;
   /** Returns a PNG data URL of a padded crop around `box`, used by the HTML report. */
   crop?: (side: Side, box: Box) => string | null;
   generatedAt?: Date;
@@ -59,7 +63,9 @@ export const markdownExporter: Exporter = {
         .replace(/>/g, "&gt;")
         .replace(/([\\|`*_[\]])/g, "\\$1")
         .replace(/[\r\n]+/g, " ");
+    const notes = ctx.completeness ? incompletenessNotes(ctx.completeness) : [];
     return [
+      ...(notes.length ? [`> **Incomplete comparison.** ${notes.join(" ")}`, ""] : []),
       "| Status | Before | After | Similarity | Review |",
       "| --- | --- | --- | --- | --- |",
       ...ctx.rows.map(
@@ -134,6 +140,7 @@ export const jsonExporter: Exporter = {
         before: ctx.names.before,
         after: ctx.names.after,
         summary: ctx.summary,
+        completeness: ctx.completeness ?? null,
         changes: ctx.rows.map((r) => ({
           status: r.status,
           match: matchType(r),
@@ -147,6 +154,14 @@ export const jsonExporter: Exporter = {
       2,
     );
   },
+};
+
+/** A warning paragraph listing what the comparison did not cover; empty when complete. */
+const incompleteBanner = (completeness: Completeness | undefined) => {
+  const notes = completeness ? incompletenessNotes(completeness) : [];
+  return notes.length
+    ? `<p class="incomplete" role="note"><strong>Incomplete comparison.</strong> ${notes.map(html).join(" ")}</p>\n`
+    : "";
 };
 
 const html = (value: string) =>
@@ -204,6 +219,7 @@ body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:
 main{max-width:1100px;margin:auto;padding:32px 20px}
 h1{margin:0 0 4px;font-size:22px}h3{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#586372}
 .facts{display:flex;flex-wrap:wrap;gap:8px 20px;margin:16px 0 24px;color:#586372}.facts b{color:#131820}
+.incomplete{margin:0 0 24px;padding:12px 16px;border:1px solid #e0a43a;border-radius:8px;background:#fff7e6;color:#5c3b00}
 .change{background:#fff;border:1px solid #dde2e9;border-left:4px solid var(--c);border-radius:10px;padding:14px 16px;margin-bottom:12px}
 .change header{display:flex;gap:10px;align-items:center;margin-bottom:8px}.badge{font-weight:700;color:var(--c)}.meta{color:#586372;font-size:12px}
 .review{margin-left:auto;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}.review.bug{background:#fde8ea;color:#be2a35}.review.expected{background:#e3f4ea;color:#18793a}
@@ -218,7 +234,7 @@ del{color:#be2a35;background:#be2a3520;text-decoration:line-through}ins{color:#1
 <body><main>
 <h1>Screenshot Compare report</h1>
 <div class="facts"><span>Before <b>${html(ctx.names.before)}</b></span><span>After <b>${html(ctx.names.after)}</b></span><span><b>${html(ctx.summary.matched)}</b></span>${ctx.summary.pixelChange ? `<span><b>${html(ctx.summary.pixelChange)}</b></span>` : ""}<span><b>${ctx.rows.length}</b> change${ctx.rows.length === 1 ? "" : "s"}</span>${ctx.summary.ignoredRegions ? `<span><b>${ctx.summary.ignoredRegions}</b> ignored region${ctx.summary.ignoredRegions === 1 ? "" : "s"}</span>` : ""}<span>Generated ${html(date)}</span></div>
-${changes || "<p>No differences found.</p>"}
+${incompleteBanner(ctx.completeness)}${changes || "<p>No differences found.</p>"}
 </main></body></html>`;
   },
 };

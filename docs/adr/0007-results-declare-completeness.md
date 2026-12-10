@@ -1,6 +1,6 @@
 # ADR-0007: Every result declares its completeness
 
-- Status: Proposed (for Phase 1)
+- Status: Proposed. Partly implemented by REL-01 on 10 December 2026 (`text` per side and `pixels`). `unreadChangedAreas` follows in REL-02. Awaiting product-owner acceptance.
 - Date: 10 December 2026
 
 ## Context

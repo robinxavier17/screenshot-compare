@@ -4,7 +4,8 @@ import { computePixelChanges } from "@/lib/image/pixel-changes";
 import { loadImage, releaseImage, type LoadedImage } from "@/lib/image/load";
 import { languageByCode, type OcrProvider } from "@/lib/ocr/provider";
 import { TesseractProvider } from "@/lib/ocr/tesseract";
-import type { CompareStore, DataOf, Phase, SessionSlice, Slice } from "../types";
+import { pixelChangesKey } from "../derive";
+import type { DataOf, Phase, SessionSlice, Slice } from "../types";
 import { initialReview } from "./review";
 import { initialView } from "./view";
 
@@ -22,16 +23,11 @@ const initialSession: Omit<DataOf<SessionSlice>, "language"> = {
   options: DEFAULT_OPTIONS,
   regions: [],
   pixelChanges: null,
+  pixelFailure: null,
 };
 
 /** Cache key for OCR results: the same image read in another language is a new read. */
 export const ocrKey = (image: LoadedImage, language: string) => `${image.id}:${language}`;
-
-/** Identifies the inputs of a pixel diff, or "" when a screenshot is missing. */
-const pixelChangesKey = ({ images, regions }: CompareStore) =>
-  images.before && images.after
-    ? `${images.before.id}:${images.after.id}:${JSON.stringify(regions)}`
-    : "";
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const perSide = <T>(sides: readonly string[], value: T) =>
@@ -63,10 +59,15 @@ export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
     if (!key || state.pixelChanges?.key === key) return;
     computePixelChanges(images.before!, images.after!, regions)
       .then((layer) => {
-        if (pixelChangesKey(get()) === key) set({ pixelChanges: { key, layer } });
+        if (pixelChangesKey(get()) === key)
+          set({ pixelChanges: { key, layer }, pixelFailure: null });
       })
-      // The pixel layer is optional; text comparison works without it.
-      .catch(() => undefined);
+      // Text comparison works without the pixel layer, but the failure is kept
+      // and shown, so the result never reads as complete (REL-01, ADR-0007).
+      .catch((error: unknown) => {
+        if (pixelChangesKey(get()) === key)
+          set({ pixelFailure: { key, message: errorText(error) } });
+      });
   };
 
   /** Loads the given files; failures are reported per side. */
@@ -108,6 +109,7 @@ export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
         progress: NO_PROGRESS,
         selectedKey: "",
         pixelChanges: null,
+        pixelFailure: null,
       }));
 
       const loaded = await readFiles(sides, files);
@@ -248,6 +250,7 @@ export const createSessionSlice: Slice<SessionSlice> = (set, get) => {
         progress: NO_PROGRESS,
         selectedKey: "",
         pixelChanges: null,
+        pixelFailure: null,
         phase: "idle",
         message: "Swapped Before and After.",
       });

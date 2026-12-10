@@ -2,12 +2,21 @@
 
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { completenessOf } from "@/lib/core/completeness";
 import { compareText, rowKey, type ComparisonResult } from "@/lib/core/pipeline";
-import type { Row } from "@/lib/core/types";
+import type { Completeness, Row } from "@/lib/core/types";
 import { regionDelta } from "@/lib/image/probe";
 import { buildLinkIndex, linkedIds } from "@/lib/view/overlay";
 import { ocrKey, useCompareStore } from "./compare";
-import { filterRows, statusLine, summarize, type StatusLine, type Summary } from "./derive";
+import {
+  filterRows,
+  pixelChangesKey,
+  pixelLayerState,
+  statusLine,
+  summarize,
+  type StatusLine,
+  type Summary,
+} from "./derive";
 
 export { formatPixelChange, type StatusLine, type Summary } from "./derive";
 
@@ -82,9 +91,24 @@ export function useSelection(result: ComparisonResult | null) {
 }
 
 /** The toolbar status message. */
-export function useStatusLine(result: ComparisonResult | null, summary: Summary): StatusLine {
+export function useStatusLine(
+  result: ComparisonResult | null,
+  summary: Summary,
+  completeness: Completeness | null,
+): StatusLine {
   const { phase, message, progress } = useCompareStore(
     useShallow((s) => ({ phase: s.phase, message: s.message, progress: s.progress })),
   );
-  return statusLine(phase, message, progress, result, summary);
+  return statusLine(phase, message, progress, result, summary, completeness ?? undefined);
+}
+
+/** What the current result covers (ADR-0007); null until there is a result. */
+export function useCompleteness(result: ComparisonResult | null): Completeness | null {
+  const pixels = useCompareStore((s) =>
+    pixelLayerState(pixelChangesKey(s), s.pixelChanges, s.pixelFailure),
+  );
+  return useMemo(
+    () => (result ? completenessOf(result.emptySides, pixels) : null),
+    [result, pixels],
+  );
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { reviewKey } from "@/lib/core/pipeline";
-import type { Row } from "@/lib/core/types";
+import { completenessOf, incompletenessNotes } from "@/lib/core/completeness";
+import type { Completeness, Row } from "@/lib/core/types";
 import {
   EXPORTERS,
   csvExporter,
@@ -104,5 +105,54 @@ describe("html report", () => {
     expect(page).toContain("<ins>2026</ins>");
     expect(page).toContain('class="review expected">Expected');
     expect(page).not.toMatch(/<(link|script)\b/);
+  });
+});
+
+// REL-01, AC 5: exports say when a comparison is incomplete.
+describe("completeness in exports", () => {
+  const incomplete = completenessOf(["after"], "failed");
+  const withCompleteness = (completeness: Completeness | undefined) => ({
+    ...context(),
+    completeness,
+  });
+
+  it("JSON adds a completeness field and keeps every existing field", () => {
+    const before = JSON.parse(jsonExporter.build(context()));
+    const data = JSON.parse(jsonExporter.build(withCompleteness(incomplete)));
+    expect(data.completeness).toEqual({
+      complete: false,
+      text: { before: "read", after: "empty" },
+      pixels: "failed",
+    });
+    // Every field that existed before is unchanged; only `completeness` differs.
+    delete data.completeness;
+    delete before.completeness;
+    expect(data).toEqual(before);
+  });
+
+  it("JSON records null when completeness is unknown (older callers)", () => {
+    expect(JSON.parse(jsonExporter.build(context())).completeness).toBeNull();
+  });
+
+  it("HTML and Markdown show every note when incomplete", () => {
+    const notes = incompletenessNotes(incomplete);
+    const page = htmlExporter.build(withCompleteness(incomplete));
+    const markdown = markdownExporter.build(withCompleteness(incomplete));
+    for (const note of notes) {
+      expect(page).toContain(note);
+      expect(markdown).toContain(note);
+    }
+    expect(page).toContain('class="incomplete"');
+    expect(markdown).toContain("**Incomplete comparison.**");
+  });
+
+  it("HTML and Markdown add nothing when complete", () => {
+    const complete = withCompleteness(completenessOf([], "ok"));
+    expect(htmlExporter.build(complete)).toBe(htmlExporter.build(context()));
+    expect(markdownExporter.build(complete)).toBe(markdownExporter.build(context()));
+  });
+
+  it("CSV is unchanged", () => {
+    expect(csvExporter.build(withCompleteness(incomplete))).toBe(csvExporter.build(context()));
   });
 });

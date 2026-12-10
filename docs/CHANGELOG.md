@@ -4,6 +4,17 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Added (REL-01, surface degraded comparisons)
+
+- Results now declare their completeness. If the pixel comparison fails, the status line warns "Pixel comparison failed, so visual changes were not checked." and the changes panel shows "Pixel check failed". Previously the failure was silently ignored.
+- If OCR finds no text on a side, the status line warns and names that side, and still shows the differences count. Previously it read "No text found in one or both screenshots." as plain information and hid the count.
+- Exports: JSON gains a `completeness` field (`complete`, `text.before` and `text.after` as `read` or `empty`, `pixels` as `ok`, `pending` or `failed`); all existing fields are unchanged. The HTML report and the Markdown show an "Incomplete comparison" note when it applies.
+- A new amber "warning" tone for the status line, between information and error.
+
+### Fixed
+
+- The pixel figure in the changes panel and in exports could briefly belong to the previous inputs (for example just after drawing an ignore area). It now appears only when it matches the current inputs.
+
 ### Changed (documentation)
 
 - Repository layout for documentation and tooling, after Phase 0:

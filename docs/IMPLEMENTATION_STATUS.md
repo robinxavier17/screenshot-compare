@@ -2,13 +2,61 @@
 
 Read this first at the start of every session (project instructions, "Session continuity").
 
-|                   |                                                                                                 |
-| ----------------- | ----------------------------------------------------------------------------------------------- |
-| Active phase      | **Phase 0, Baseline: complete, awaiting review**                                                |
-| Active feature    | None. Phase 1 starts after approval.                                                            |
-| Last updated      | 10 December 2026                                                                                |
-| App code baseline | `9da1a75` on `main` (unchanged by Phase 0)                                                      |
-| Phase 0 branch    | `phase-0/baseline`: `1ed150f` (baseline), plus the documentation-layout follow-up (uncommitted) |
+|                |                                                                                 |
+| -------------- | ------------------------------------------------------------------------------- |
+| Active phase   | **Phase 1, Trustworthy results: in progress**                                   |
+| Active feature | REL-01 done, uncommitted. Next: REL-02 + REL-03 together                        |
+| Last updated   | 10 December 2026                                                                |
+| Branch         | Proposed `feature/REL-01-degraded-results`, from `phase-0/baseline` (`7c7e251`) |
+| Phase 0        | Complete: [phase report](phase-reports/PHASE_0.md), sign-off pending            |
+
+## Phase 1
+
+### REL-01: Surface degraded comparisons
+
+Status: **Done**, 10 December 2026. Acceptance criteria and tests were written before the code ([BACKLOG.md](BACKLOG.md#rel-01)). The new unit tests failed first (4 assertion failures and 3 files that couldn't load), then passed.
+
+What changed:
+
+- `lib/core/completeness.ts` (new, runtime-neutral): `completenessOf` and `incompletenessNotes`. `Completeness` and `PixelLayerState` types are in `lib/core/types.ts`. `ComparisonResult` gains `emptySides`; `empty` is kept.
+- `store/slices/session.ts`: a pixel-layer failure is stored as `pixelFailure` (with the key of the inputs and the message) instead of being swallowed. Stale failures are ignored; success, new files, swap and reset clear it.
+- `store/derive.ts`: `pixelChangesKey` (moved from the session slice) and `pixelLayerState`. The status line gains a `warning` tone and appends the incompleteness notes, keeping the differences count. A pixel layer that is still running isn't announced.
+- UI:
+  - the status line has an amber warning tone and a `data-tone` attribute
+  - the changes panel shows "Pixel check failed"
+  - the pixel figure and the exported pixel figure appear only when they match the current inputs (this fixes a stale figure shown just after drawing an ignore area)
+- Exports: JSON `completeness` field (backward compatible); HTML and Markdown "Incomplete comparison" note; CSV unchanged.
+
+Acceptance criteria (all met):
+
+| AC                                                   | Evidence                                                                                                                                                                                        |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Completeness record                               | `completeness.test.ts` (every combination)                                                                                                                                                      |
+| 2. Failure recorded, stale ignored, cleared, retried | `session.test.ts`: 4 new tests                                                                                                                                                                  |
+| 3. Visible warning tone and wording                  | `derive.test.ts`: 5 new tests; E2E checks the text, `data-tone="warning"` and the pill                                                                                                          |
+| 4. OCR failure still ends in the error state         | Existing test "an OCR failure is reported and the worker is discarded" passes unchanged                                                                                                         |
+| 5. Exports                                           | `export.test.ts`: 5 new tests (JSON field and backward compatibility, HTML and Markdown notes, no change when complete, CSV unchanged); E2E JSON assertion                                      |
+| 6. No change when nothing is degraded                | Accuracy harness: per-case results identical to the baseline for all 26 cases; deterministic across 2 runs. One unit test deliberately updated (old empty-side wording), as recorded in the AC. |
+
+Quality gates (run 10 December 2026; none assumed):
+
+| Gate                                    | Result                                                                                                                                                                                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Type checking                           | Pass                                                                                                                                                                                                                                                   |
+| Linting                                 | Pass (0 warnings)                                                                                                                                                                                                                                      |
+| Formatting                              | Pass                                                                                                                                                                                                                                                   |
+| Unit and integration                    | **120 passed** (was 100: 20 new; 1 rewritten as recorded in AC 6)                                                                                                                                                                                      |
+| E2E (real OCR)                          | **12 passed** (11 existing, unchanged, plus 1 new)                                                                                                                                                                                                     |
+| Production build                        | Pass                                                                                                                                                                                                                                                   |
+| Unused code (knip), duplication (jscpd) | 0 findings; 0 %                                                                                                                                                                                                                                        |
+| Regression: accuracy harness            | Identical to the baseline in every case (strict recall 63.9 %, precision 50.0 %)                                                                                                                                                                       |
+| Performance                             | A/B on the same machine, baseline and REL-01 builds run alternately twice: mean 2,635 ms against 2,706 ms per 1280 × 800 pair. The medians range from 2.38 to 2.85 s for both builds. No measurable impact: the difference is within run-to-run noise. |
+| Security and privacy                    | No new network requests or storage; privacy E2E passes. The E2E failure stub is test-only (`page.addInitScript`); production code has no test hooks.                                                                                                   |
+
+Known limitations, which remain for REL-02 and REL-03:
+
+- Text that OCR cannot read on either side is still invisible: the `edit-button` case still reads "No text differences found".
+- The headline still doesn't count pixel-only changes.
 
 ## Phase 0: what was done
 
@@ -104,10 +152,10 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 
 ## Next steps
 
-1. **Product owner review** of this assessment, the backlog priorities and the three proposed ADRs (0005, 0006 CI gate, 0007).
-2. **Decision needed**: default handling of case and punctuation (ACC-02).
-3. Commit the documentation-layout follow-up on `phase-0/baseline`. Nothing has been pushed.
-4. After approval: **Phase 1**, starting with **REL-01** (surface degraded comparisons), then REL-02 and REL-03 together, then ACC-05 and ENG-02.
+1. Review REL-01, then commit it on `feature/REL-01-degraded-results` (commands in the completion report). Nothing has been pushed.
+2. Product owner: accept ADR-0007 (REL-01 implements its first part), and sign off Phase 0.
+3. Next feature: **REL-02 + REL-03** together, as the backlog says: list changed areas that OCR couldn't read, and count pixel-only changes. Acceptance criteria to be refined before coding.
+4. Still open from Phase 0: the decision on ACC-02 (case and punctuation defaults), which is needed before Phase 2.
 
 ## History
 
@@ -115,3 +163,4 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 | ----------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | 10 Dec 2026 | 0     | Baseline assessment, accuracy harness, governing documents. No product changes.                                                               |
 | 10 Dec 2026 | 0     | Documentation layout reorganised (CLAUDE.md, benchmarks/, fixtures/, performance, security, changelog, phase report). 2.6 s median corrected. |
+| 10 Dec 2026 | 1     | REL-01 done: degraded comparisons (pixel-layer failure, empty sides) surfaced in the UI and exports. 120 unit, 12 E2E; accuracy unchanged.    |

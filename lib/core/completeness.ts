@@ -1,0 +1,38 @@
+/**
+ * Completeness of a comparison (ADR-0007, backlog REL-01). Pure and
+ * runtime-neutral, so the status line, the exporters and a future CLI all
+ * describe an incomplete result the same way.
+ */
+import { SIDE_NAME, SIDES, type Completeness, type PixelLayerState, type Side } from "./types";
+
+/** Builds the completeness record from the sides without text and the pixel layer state. */
+export function completenessOf(emptySides: readonly Side[], pixels: PixelLayerState): Completeness {
+  const text = {
+    before: emptySides.includes("before") ? "empty" : "read",
+    after: emptySides.includes("after") ? "empty" : "read",
+  } as const;
+  return {
+    complete: !emptySides.length && pixels === "ok",
+    text,
+    pixels,
+  };
+}
+
+/**
+ * One sentence per gap, text before pixels; empty for a complete result.
+ * These sentences are shown to reviewers and written into reports.
+ */
+export function incompletenessNotes(completeness: Completeness): string[] {
+  const notes: string[] = [];
+  const empty = SIDES.filter((side) => completeness.text[side] === "empty");
+  if (empty.length) {
+    const where =
+      empty.length === SIDES.length ? "either screenshot" : `the ${SIDE_NAME[empty[0]]} screenshot`;
+    notes.push(`No text was read from ${where}, so the text comparison is incomplete.`);
+  }
+  if (completeness.pixels === "failed")
+    notes.push("Pixel comparison failed, so visual changes were not checked.");
+  if (completeness.pixels === "pending")
+    notes.push("The pixel comparison had not finished, so visual changes were not checked.");
+  return notes;
+}

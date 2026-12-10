@@ -15,6 +15,13 @@ const VIEWS: { mode: ViewMode; label: string; title: string }[] = [
   { mode: "blend", label: "Blend", title: "Fade Before over After in one viewer (V)" },
 ];
 
+/** Status line colour per tone: warnings are amber, errors red. */
+const STATUS_TONE_CLASS: Record<StatusLine["tone"], string> = {
+  info: "text-muted",
+  warning: "font-semibold text-changed",
+  error: "font-semibold text-removed",
+};
+
 /** View mode, pixel and ignore-area tools, zoom, sync toggles and status. */
 export function Toolbar({ status }: { status: StatusLine }) {
   const {
@@ -193,7 +200,8 @@ export function Toolbar({ status }: { status: StatusLine }) {
           role="status"
           aria-live="polite"
           data-testid="status"
-          className={`truncate text-[13px] ${status.tone === "error" ? "font-semibold text-removed" : "text-muted"}`}
+          data-tone={status.tone}
+          className={`truncate text-[13px] ${STATUS_TONE_CLASS[status.tone]}`}
           title={status.text}
         >
           {status.text}

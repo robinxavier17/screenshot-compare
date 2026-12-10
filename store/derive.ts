@@ -3,16 +3,21 @@
  * is unit-tested directly. The hooks in selectors.ts wrap them with
  * subscriptions and memoisation.
  */
+import { completenessOf, incompletenessNotes } from "@/lib/core/completeness";
 import { reviewKey, type ComparisonResult } from "@/lib/core/pipeline";
 import {
   SIDES,
   SIDE_NAME,
+  type Completeness,
   type PerSide,
+  type PixelLayerState,
+  type Region,
   type ReviewState,
   type Row,
   type Status,
 } from "@/lib/core/types";
-import type { Phase, ReviewFilter } from "./types";
+import type { LoadedImage } from "@/lib/image/load";
+import type { CompareStore, Phase, ReviewFilter } from "./types";
 
 export interface Summary {
   counts: Record<Status, number>;
@@ -28,7 +33,8 @@ export interface Summary {
 
 export interface StatusLine {
   text: string;
-  tone: "info" | "error";
+  /** "warning" marks a usable but incomplete result (ADR-0007). */
+  tone: "info" | "warning" | "error";
   busy: boolean;
 }
 
@@ -87,13 +93,45 @@ export function filterRows(rows: readonly Row[], filters: RowFilters, reviews: R
   });
 }
 
-/** The toolbar status message for the current phase and result. */
+/** Identifies the inputs of a pixel diff, or "" when a screenshot is missing. */
+export const pixelChangesKey = ({
+  images,
+  regions,
+}: {
+  images: PerSide<LoadedImage | null>;
+  regions: readonly Region[];
+}) =>
+  images.before && images.after
+    ? `${images.before.id}:${images.after.id}:${JSON.stringify(regions)}`
+    : "";
+
+/**
+ * State of the pixel layer for the current inputs. A layer or failure that
+ * belongs to older inputs doesn't count: the current one is still pending.
+ */
+export function pixelLayerState(
+  currentKey: string,
+  pixelChanges: CompareStore["pixelChanges"],
+  pixelFailure: CompareStore["pixelFailure"],
+): PixelLayerState {
+  if (pixelChanges?.key === currentKey) return "ok";
+  if (pixelFailure?.key === currentKey) return "failed";
+  return "pending";
+}
+
+/**
+ * The toolbar status message for the current phase and result. When the
+ * result is incomplete the gaps are appended and the tone is "warning", so
+ * it never reads as a clean result. A pixel layer that is still running is
+ * transient and not announced here (it is recorded in exports).
+ */
 export function statusLine(
   phase: Phase,
   message: string,
   progress: PerSide<number | null>,
   result: ComparisonResult | null,
   summary: Summary,
+  completeness?: Completeness,
 ): StatusLine {
   const infoLine = (text: string, busy = false): StatusLine => ({ text, tone: "info", busy });
   switch (phase) {
@@ -116,14 +154,20 @@ export function statusLine(
       tone: "error",
       busy: false,
     };
-  if (result.empty) return infoLine("No text found in one or both screenshots.");
   let text = summary.differences
     ? `${plural(summary.differences, "difference")} found.`
     : "No text differences found.";
   if (result.verified)
     text += ` ${plural(result.verified, "OCR misread")} ignored (pixels identical).`;
   if (result.ignored) text += ` ${plural(result.ignored, "text item")} in ignored regions.`;
-  return infoLine(text);
+  // Without a completeness record, empty sides still come from the result itself.
+  const known = completeness ?? completenessOf(result.emptySides, "ok");
+  const notes = incompletenessNotes({
+    ...known,
+    pixels: known.pixels === "pending" ? "ok" : known.pixels,
+  });
+  if (!notes.length) return infoLine(text);
+  return { text: [text, ...notes].join(" "), tone: "warning", busy: false };
 }
 
 /** "Pixels identical", "<0.1% of pixels changed", "2.4% …" or "35% …". */
