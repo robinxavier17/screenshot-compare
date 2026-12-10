@@ -145,6 +145,7 @@ export const jsonExporter: Exporter = {
           status: r.status,
           match: matchType(r),
           similarity: r.score,
+          numberChanged: !!r.numberChanged,
           review: ctx.reviews[reviewKey(r)] ?? null,
           before: item(r.before),
           after: item(r.after),

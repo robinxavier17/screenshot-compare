@@ -2,15 +2,63 @@
 
 Read this first at the start of every session (project instructions, "Session continuity").
 
-|                |                                                                                 |
-| -------------- | ------------------------------------------------------------------------------- |
-| Active phase   | **Phase 1, Trustworthy results: in progress**                                   |
-| Active feature | REL-01 done, uncommitted. Next: REL-02 + REL-03 together                        |
-| Last updated   | 10 December 2026                                                                |
-| Branch         | Proposed `feature/REL-01-degraded-results`, from `phase-0/baseline` (`7c7e251`) |
-| Phase 0        | Complete: [phase report](phase-reports/PHASE_0.md), sign-off pending            |
+|                |                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                                  |
+| Active feature | FR-103 done, uncommitted. Next: REL-02 + REL-03 together                                                                       |
+| Last updated   | 10 December 2026                                                                                                               |
+| Branch         | REL-01 committed on `feature/REL-01-degraded-results` (`6f5d279`). FR-103 proposed on `feature/FR-103-strict-numbers`, from it |
+| Phase 0        | Complete: [phase report](phase-reports/PHASE_0.md), sign-off pending                                                           |
 
 ## Phase 1
+
+### FR-103: Strict numeric and punctuation validation
+
+Status: **Done**, 10 December 2026. Requested by the product owner. Requirement, nine acceptance criteria and an edge-case table were written before the code ([BACKLOG.md](BACKLOG.md#fr-103)). The tests were written next and failed first (a missing module, a missing option, and 22 assertion failures). One more edge case found while designing (sentence punctuation next to a number) was added to the criteria and tests before implementation.
+
+Measured before the change: with default options, 14 of 23 realistic numeric edits were reported as Same through `compareText`. With real OCR, 0 of 5 new corpus cases were found, and every one said "No text differences found".
+
+What changed:
+
+- `lib/core/numeric.ts` (new, runtime-neutral): `numericSignature` and `numbersDiffer`.
+- `lib/core/pipeline.ts`: `checkNumbers` runs after matching and before pixel verification. A new option, `strictNumbers`, is on by default. `Row.numberChanged` is new.
+- UI: a "Strict numbers" setting (disabled while "Ignore numbers" is on) and a "Number changed" tag on change cards.
+- JSON export: `numberChanged` per change (an added field only).
+- Accuracy corpus: 5 `strict-*` cases (31 in total) and a new baseline file.
+
+Acceptance criteria (all met):
+
+| AC                                                                                | Evidence                                                                                            |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 1. Every evidence edit is reported, with `numberChanged`                          | Integration: 14 `it.each` cases in `pipeline.test.ts`; real OCR: 5 of 5 `strict-*` cases found      |
+| 2. Representation, not value (`1.50`→`1.5`)                                       | `numeric.test.ts` "trailing zero"                                                                   |
+| 3. Case follows "Ignore letter case"                                              | Unit and integration tests for both settings                                                        |
+| 4. Spacing, dash variants, full-width forms and sentence punctuation not reported | 8 unit "does not report" cases; integration "keeps … as Same"                                       |
+| 5. Prose punctuation unaffected                                                   | Unit and integration "Save changes!"                                                                |
+| 6. "Ignore numbers" wins                                                          | Integration test; E2E (toggle disabled, no difference)                                              |
+| 7. Option on by default; off restores old behaviour                               | Integration "restores the earlier behaviour exactly"; `store.test.ts`; E2E                          |
+| 8. JSON `numberChanged`; card tag                                                 | `export.test.ts`; E2E checks the tag                                                                |
+| 9. No regression                                                                  | Existing unit and E2E pass unchanged; harness: the original 26 cases identical, no new false alarms |
+
+Quality gates (run 10 December 2026; none assumed):
+
+| Gate                                            | Result                                                                                                                                                                                                                    |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type checking, linting (0 warnings), formatting | Pass                                                                                                                                                                                                                      |
+| Unit and integration                            | **189 passed** (was 120: 69 new)                                                                                                                                                                                          |
+| Coverage                                        | `lib/core` 100 % lines (99.35 % statements); all files 76.2 % lines                                                                                                                                                       |
+| E2E (real OCR)                                  | **13 passed** (12 existing, unchanged, plus 1 new)                                                                                                                                                                        |
+| Production build                                | Pass                                                                                                                                                                                                                      |
+| Unused code, duplication                        | 0 findings, 0 %                                                                                                                                                                                                           |
+| Accuracy (31 cases, 2 runs, deterministic)      | Strict recall 56.1 % → **68.3 %**, precision 50.0 % → **54.9 %**, fully correct cases 16 → **21**, false alarms 23 → 23, control false alarms 1 → 1. The only cases that changed are the 5 `strict-*` (0 → 1 found each). |
+| Performance                                     | Harness median 2,857 → 2,853 ms per 1280 × 800 pair (no measurable impact)                                                                                                                                                |
+| Security and privacy                            | No new network use or storage; privacy E2E passes                                                                                                                                                                         |
+
+Known limitations:
+
+- Numbers that differ only by a space (`1 2`→`12`) aren't reported. This is deliberate, to tolerate OCR spacing, and documented and tested.
+- Short numeric edits below the similarity threshold are still labelled Removed + Added rather than Changed (the `edit-title` style; ACC-01).
+- Prose punctuation follows "Ignore punctuation", whose default is the open decision ACC-02.
 
 ### REL-01: Surface degraded comparisons
 
@@ -152,10 +200,9 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 
 ## Next steps
 
-1. Review REL-01, then commit it on `feature/REL-01-degraded-results` (commands in the completion report). Nothing has been pushed.
-2. Product owner: accept ADR-0007 (REL-01 implements its first part), and sign off Phase 0.
-3. Next feature: **REL-02 + REL-03** together, as the backlog says: list changed areas that OCR couldn't read, and count pixel-only changes. Acceptance criteria to be refined before coding.
-4. Still open from Phase 0: the decision on ACC-02 (case and punctuation defaults), which is needed before Phase 2.
+1. Review FR-103, then commit it on `feature/FR-103-strict-numbers` (commands in the completion report). Nothing has been pushed.
+2. Product owner: confirm the FR-103 interpretation (prose punctuation stays under "Ignore punctuation"); accept ADR-0007; sign off Phase 0; decide ACC-02.
+3. Next feature: **REL-02 + REL-03** (unread changed areas and pixel-only changes).
 
 ## History
 
@@ -164,3 +211,4 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 | 10 Dec 2026 | 0     | Baseline assessment, accuracy harness, governing documents. No product changes.                                                               |
 | 10 Dec 2026 | 0     | Documentation layout reorganised (CLAUDE.md, benchmarks/, fixtures/, performance, security, changelog, phase report). 2.6 s median corrected. |
 | 10 Dec 2026 | 1     | REL-01 done: degraded comparisons (pixel-layer failure, empty sides) surfaced in the UI and exports. 120 unit, 12 E2E; accuracy unchanged.    |
+| 10 Dec 2026 | 1     | FR-103 done: strict numeric validation. 189 unit, 13 E2E; strict recall 56.1 → 68.3 % on 31 cases; no new false alarms.                       |

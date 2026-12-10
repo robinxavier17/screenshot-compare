@@ -70,6 +70,15 @@ export const ChangeCard = memo(function ChangeCard({
           {matchType(row)}
           {row.score !== null && row.status !== "same" ? ` · ${Math.round(row.score * 100)}%` : ""}
         </span>
+        {row.numberChanged && (
+          <span
+            data-testid="number-changed"
+            className="rounded-full bg-changed/10 px-2 py-px text-[11px] font-semibold text-changed"
+            title="A number's digits, sign, currency, separators or % sign changed"
+          >
+            Number changed
+          </span>
+        )}
         {review && (
           <span
             className={`ml-auto rounded-full px-2 py-px text-[11px] font-bold ${

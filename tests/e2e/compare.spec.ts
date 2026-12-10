@@ -107,6 +107,32 @@ test("settings re-match instantly without reading the text again", async ({ page
   await expect(page.getByLabel("Compare by")).toBeHidden();
 });
 
+// FR-103: a minus sign removed from a balance is reported, with real OCR.
+test("strict numbers report a removed minus sign; turning the check off restores the old result", async ({
+  page,
+}) => {
+  const pair = path.join(__dirname, "..", "..", "fixtures", "accuracy", "strict-negative");
+  await page.goto("/");
+  await page.getByTestId("before-file").setInputFiles(path.join(pair, "before.png"));
+  await expect(status(page)).toContainText("Choose the other screenshot");
+  await page.getByTestId("after-file").setInputFiles(path.join(pair, "after.png"));
+  await expect(status(page)).toContainText("1 difference found.");
+  const card = changes(page).filter({ hasText: "£20.00" });
+  await expect(card).toContainText("Changed");
+  await expect(card.getByTestId("number-changed")).toHaveText("Number changed");
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  const strict = page.getByLabel("Strict numbers");
+  await expect(strict).toBeChecked();
+  await strict.uncheck();
+  await expect(status(page)).toContainText("No text differences found.");
+  // Ignore numbers takes over the check.
+  await strict.check();
+  await page.getByLabel("Ignore numbers").check();
+  await expect(strict).toBeDisabled();
+  await expect(status(page)).toContainText("No text differences found.");
+});
+
 test("drawing an ignore area removes the changes inside it from both screenshots", async ({
   page,
 }) => {

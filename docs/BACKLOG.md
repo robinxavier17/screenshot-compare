@@ -9,6 +9,7 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 | ID                | Title                                                                   | Priority | Phase | Requirement     | Status             |
 | ----------------- | ----------------------------------------------------------------------- | -------- | ----- | --------------- | ------------------ |
 | [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03          | Done (10 Dec 2026) |
+| [FR-103](#fr-103) | Strict numeric and punctuation validation                               | P0       | 1     | FR-103, FR-13   | Done (10 Dec 2026) |
 | [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03   | Not started        |
 | [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21           | Not started        |
 | [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05          | Not started        |
@@ -67,6 +68,68 @@ Tests, written before the implementation:
 - Unit (session slice): a pixel failure is recorded with its message; a stale failure is ignored; success clears it; new ignore areas retry.
 - Unit (exporters): the JSON `completeness` field; the HTML and Markdown warning when incomplete; no warning when complete.
 - E2E: force the pixel layer to fail (a browser stub that makes copying an `ImageBitmap` fail, used only by the pixel layer). Expect the warning in the status line and the pill, and `pixels: "failed"` in the JSON export.
+
+### FR-103
+
+**Status: Done, 10 December 2026.** All nine acceptance criteria met; evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#fr-103-strict-numeric-and-punctuation-validation).
+
+**Strict numeric and punctuation validation.** Requested by the product owner on 10 December 2026.
+
+**Evidence (measured before the change).** 23 realistic numeric edits were run through `compareText` with default options. **14 were reported as Same**:
+
+- currency swapped (£10.00 → $10.00)
+- minus sign removed (-5 → 5, -£20.00 → £20.00)
+- accounting negative unwrapped ((20.00) → 20.00)
+- plus sign removed (+5% → 5%)
+- percent sign dropped (50% → 50)
+- thousands separator turned into a decimal (1,000 → 1.000), and a locale format flipped (€1.234,56 → €1,234.56)
+- decimal comma (0,5 → 0.5)
+- reference separators changed (INV-2024-001 → INV/2024/001), and an order hash dropped (#10045 → 10045)
+- time and date formats changed (10:30 → 10.30, 01/02/2026 → 01-02-2026)
+- phone + dropped
+
+Cause: `normalize` with "Ignore punctuation" (on by default) turns every character that isn't a letter or digit into a space, and "Same" means the normalised texts are equal (`lib/core/pipeline.ts`).
+
+**Interpretation, for product owner confirmation.** "Punctuation" here means punctuation that belongs to a number or reference: signs, currency symbols, separators, %, #, and the separators inside codes. Prose punctuation ("Save changes!" → "Save changes") stays governed by the existing "Ignore punctuation" option, whose default is the open decision ACC-02.
+
+**Design.**
+
+- A pure module, `lib/core/numeric.ts`, extracts a text's _numeric signature_: the sequence of its significant tokens. A whitespace-separated word is significant if it contains a digit, a currency symbol (`\p{Sc}`) or a percent or per-mille sign. Words are joined without spaces, so OCR spacing ("£ 10" against "£10") doesn't count.
+- After matching, a Same pair whose numeric signatures differ becomes Changed, flagged `numberChanged: true`. A Changed pair whose signatures differ is flagged too.
+- Matching and pairing are unchanged. Pixel verification still applies, so if the pixels are identical, a numeric misread by OCR is still suppressed.
+
+**Acceptance criteria** (defined before implementation):
+
+1. With default options, every edit in the evidence list above is reported as Changed (not Same), with `numberChanged: true`.
+2. The check compares representation, not value: `1.50` → `1.5` is reported. Value-equality tolerance is out of scope.
+3. Case inside a numeric token follows "Ignore letter case". Everything else in the token (digits, signs, currency, separators, %, #) is compared exactly.
+4. Not reported (to avoid OCR false alarms):
+   - spacing alone (`£ 10` → `£10`, `1 000` → `1000`)
+   - dash variants alone (`−5`, U+2212, against `-5`)
+   - full-width or compatibility forms (`１０` → `10`); tokens are NFKC-normalised
+   - sentence punctuation or quotes around a number (`costs £10.` → `costs £10`, `5,` → `5`, `"10"` → `10`). Trailing `. , ; : ! ?` and surrounding quotes are stripped; brackets are kept, because `(20.00)` is a negative amount.
+5. Prose punctuation without digits is unaffected: "Save changes!" → "Save changes" stays Same while "Ignore punctuation" is on.
+6. "Ignore numbers" wins: when it's on, the strict check doesn't run, and the existing behaviour (2019 → 2026 is Same) is unchanged.
+7. A new option, `strictNumbers`, is on by default and shown in Settings as "Strict numbers". It's disabled while "Ignore numbers" is on. Turning it off restores the earlier behaviour exactly.
+8. The JSON export adds `numberChanged` per change (backward compatible: an added field only). The change card shows "Number changed".
+9. No regression: the existing unit tests and E2E pass unchanged. The accuracy harness does as well as or better than the committed baseline, with 0 new false alarms on the controls.
+
+**Edge cases**, each covered by a unit or integration test:
+
+| Area                           | Reported                                                                                                 | Not reported                                                            |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Sign                           | `-5`→`5`, `-£20.00`→`£20.00`, `(20.00)`→`20.00`, `+5%`→`5%`                                              | `−5`→`-5` (dash variant)                                                |
+| Sentence punctuation           | —                                                                                                        | `costs £10.`→`costs £10`, `Items: 5,`→`Items: 5`, `"10"`→`10`           |
+| Currency                       | `£10`→`$10`, `10€`→`€10` (position), `10.00 GBP`→`10.00 USD`                                             | `£ 10`→`£10` (spacing)                                                  |
+| Decimals                       | `9.99`→`9.98`, `1.50`→`1.5`, `0,5`→`0.5`                                                                 | `１０.５`→`10.5` (full width)                                           |
+| Thousands                      | `1,000`→`1.000`, `€1.234,56`→`€1,234.56`                                                                 | `1 000`→`1000` (spacing)                                                |
+| Percent                        | `50%`→`50`, `12.5%`→`12.6%`, `0.5%`→`5%`, `50 %`→`50`                                                    | `50 %`→`50%` (spacing)                                                  |
+| References                     | `INV-2024-001`→`INV/2024/001`, `#10045`→`10045`, `SKU-12-345`→`SKU-12345`, `INV-2024-001`→`INV-2024-002` | `inv-2024-001`→`INV-2024-001` when ignoring case                        |
+| Dates, times, versions, phones | `10:30`→`10.30`, `01/02/2026`→`01-02-2026`, `v2.1.0`→`v2.10`, `+44 20`→`44 20`                           | —                                                                       |
+| Options                        | —                                                                                                        | any numeric edit with "Ignore numbers" on, or with "Strict numbers" off |
+| No numbers                     | —                                                                                                        | `Save changes!`→`Save changes` (prose punctuation, option on)           |
+
+Known limitation (documented): two numbers that differ only by the space between them (`1 2` → `12`) aren't reported, because spacing is ignored to tolerate OCR.
 
 ### REL-02
 

@@ -311,6 +311,48 @@ export const CASES = [
     expected: [{ status: "changed", before: "14 March", after: "21 March" }],
   },
 
+  // FR-103: numeric edits that "Ignore punctuation" used to hide.
+  {
+    id: "strict-currency",
+    category: "strict numbers",
+    note: "Currency symbol swapped, amount unchanged",
+    before: page({ rows: BASE_ROWS }),
+    after: page({ rows: withRows({ Price: "$9.99 per month" }) }),
+    expected: [{ status: "changed", before: "£9.99", after: "$9.99" }],
+  },
+  {
+    id: "strict-negative",
+    category: "strict numbers",
+    note: "Minus sign removed from a balance",
+    before: page({ rows: [...BASE_ROWS, ["Balance", "-£20.00"]] }),
+    after: page({ rows: [...BASE_ROWS, ["Balance", "£20.00"]] }),
+    expected: [{ status: "changed", before: "-£20.00", after: "£20.00" }],
+  },
+  {
+    id: "strict-percent",
+    category: "strict numbers",
+    note: "Percent sign dropped",
+    before: page({ rows: [...BASE_ROWS, ["Discount", "15% off"]] }),
+    after: page({ rows: [...BASE_ROWS, ["Discount", "15 off"]] }),
+    expected: [{ status: "changed", before: "15%", after: "15 off" }],
+  },
+  {
+    id: "strict-thousands",
+    category: "strict numbers",
+    note: "Thousands separator becomes a decimal point",
+    before: page({ rows: [...BASE_ROWS, ["Storage", "1,000 GB"]] }),
+    after: page({ rows: [...BASE_ROWS, ["Storage", "1.000 GB"]] }),
+    expected: [{ status: "changed", before: "1,000", after: "1.000" }],
+  },
+  {
+    id: "strict-reference",
+    category: "strict numbers",
+    note: "Separators inside an invoice reference change",
+    before: page({ rows: [...BASE_ROWS, ["Invoice", "INV-2024-001"]] }),
+    after: page({ rows: [...BASE_ROWS, ["Invoice", "INV/2024/001"]] }),
+    expected: [{ status: "changed", before: "INV-2024-001", after: "INV/2024/001" }],
+  },
+
   // Dense, realistic pages with several kinds of change at once.
   {
     id: "dense-release",

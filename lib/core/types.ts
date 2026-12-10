@@ -51,6 +51,8 @@ export interface Row {
   score: number | null;
   regrouped?: boolean;
   pixelVerified?: boolean;
+  /** A number in the pair differs: digits, sign, currency, separators or % (FR-103). */
+  numberChanged?: boolean;
 }
 
 /**

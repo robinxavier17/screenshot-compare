@@ -238,3 +238,99 @@ describe("regions", () => {
     expect(regionFromDrag({ x: 10, y: 10 }, { x: 12, y: 30 }, SIZE, "c")).toBeNull();
   });
 });
+
+// FR-103: integration through the whole pipeline (grouping, matching, verification).
+describe("strict numeric validation in compareText (FR-103)", () => {
+  /** One OCR line per text, with words laid out left to right. */
+  const ocr = (text: string): OcrLine[] => [
+    text.split(" ").map((w, i) => word(w, 100 + i * 120, 400)),
+  ];
+  const compare = (
+    before: string,
+    after: string,
+    options: Partial<typeof DEFAULT_OPTIONS> = {},
+    pixelDelta?: Parameters<typeof compareText>[0]["pixelDelta"],
+  ) =>
+    compareText({
+      lines: { before: ocr(before), after: ocr(after) },
+      sizes: SIZES,
+      options: { ...DEFAULT_OPTIONS, ...options },
+      pixelDelta,
+    }).rows;
+
+  it("is on by default", () => {
+    expect(DEFAULT_OPTIONS.strictNumbers).toBe(true);
+  });
+
+  // Every one of these was reported as Same before FR-103 (measured 10 Dec 2026).
+  it.each([
+    ["£10.00", "$10.00"],
+    ["Total -£20.00", "Total £20.00"],
+    ["Balance (20.00)", "Balance 20.00"],
+    ["Change +5%", "Change 5%"],
+    ["Discount 50%", "Discount 50"],
+    ["1,000 items", "1.000 items"],
+    ["€1.234,56", "€1,234.56"],
+    ["Rate 0,5", "Rate 0.5"],
+    ["Delta -5", "Delta 5"],
+    ["Invoice INV-2024-001", "Invoice INV/2024/001"],
+    ["Order #10045", "Order 10045"],
+    ["Opens 10:30", "Opens 10.30"],
+    ["Due 01/02/2026", "Due 01-02-2026"],
+    ["Call +44 20 7946 0958", "Call 44 20 7946 0958"],
+  ])("reports %s → %s as Changed, flagged numberChanged", (before, after) => {
+    const rows = compare(before, after);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ status: "changed", numberChanged: true });
+    expect(rows[0].score).toBeLessThan(1);
+  });
+
+  it("flags numberChanged on pairs that were already Changed", () => {
+    const [row] = compare("Price £9.99 monthly", "Price £9.98 monthly");
+    expect(row).toMatchObject({ status: "changed", numberChanged: true });
+  });
+
+  it("leaves text-only edits unflagged", () => {
+    const [row] = compare("Pro billed monthly", "Pro billed montly");
+    expect(row.status).toBe("changed");
+    expect(row.numberChanged).toBeFalsy();
+  });
+
+  it.each([
+    ["spacing", "Total £ 10", "Total £10"],
+    ["dash variant", "Delta −5", "Delta -5"],
+    ["prose punctuation", "Save changes!", "Save changes"],
+    ["case in a reference while ignoring case", "Ref inv-2024-001", "Ref INV-2024-001"],
+  ])("keeps %s as Same", (_, before, after) => {
+    const [row] = compare(before, after);
+    expect(row.status).toBe("same");
+    expect(row.numberChanged).toBeFalsy();
+  });
+
+  it("Ignore numbers wins: numeric edits stay Same and the check doesn't run", () => {
+    const [row] = compare("Delta -5", "Delta 5", { ignoreNumbers: true });
+    expect(row.status).toBe("same");
+    expect(row.numberChanged).toBeFalsy();
+  });
+
+  it("turning Strict numbers off restores the earlier behaviour exactly", () => {
+    const [row] = compare("Delta -5", "Delta 5", { strictNumbers: false });
+    expect(row).toEqual(expect.objectContaining({ status: "same", score: 1 }));
+    expect(row.numberChanged).toBeFalsy();
+  });
+
+  it("case inside a reference counts when case is not ignored", () => {
+    const [row] = compare("Ref inv-2024-001", "Ref INV-2024-001", { ignoreCase: false });
+    expect(row).toMatchObject({ status: "changed", numberChanged: true });
+  });
+
+  it("pixel verification still suppresses an OCR misread when the pixels are identical", () => {
+    const [row] = compare("Delta -5", "Delta 5", {}, () => 0);
+    expect(row).toMatchObject({ status: "same", pixelVerified: true });
+  });
+
+  it("pixel verification keeps a real numeric change", () => {
+    const [row] = compare("Delta -5", "Delta 5", {}, () => 0.2);
+    expect(row).toMatchObject({ status: "changed", numberChanged: true });
+  });
+});

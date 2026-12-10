@@ -4,6 +4,15 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Fixed (FR-103, strict numeric and punctuation validation)
+
+- Numeric edits hidden by "Ignore punctuation" (on by default) are now reported as Changed and tagged "Number changed". Previously 14 of 23 realistic numeric edits read as Same, including a removed minus sign (-5 → 5), a swapped currency (£10 → $10), a dropped percent sign (50% → 50), a thousands separator turned into a decimal point (1,000 → 1.000), and changed reference separators (INV-2024-001 → INV/2024/001).
+- What counts: digits, signs, currency symbols, decimal and thousands separators, %, #, and the punctuation inside codes, dates, times and phone numbers.
+- What doesn't count, to tolerate OCR: spacing (`£ 10`), dash variants (`−5`), full-width digits, and sentence punctuation or quotes around a number.
+- New "Strict numbers" setting, on by default. Turning it off restores the earlier behaviour; "Ignore numbers" still takes precedence.
+- JSON export: each change gains `numberChanged` (added field only).
+- Accuracy corpus: 5 strict-number cases added (31 in total). Found before: 0 of 5. After: 5 of 5. No change on the other 26 cases and no new false alarms. New baseline `docs/baselines/accuracy-2026-12-10-fr103.json`.
+
 ### Added (REL-01, surface degraded comparisons)
 
 - Results now declare their completeness. If the pixel comparison fails, the status line warns "Pixel comparison failed, so visual changes were not checked." and the changes panel shows "Pixel check failed". Previously the failure was silently ignored.

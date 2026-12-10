@@ -54,7 +54,8 @@ Rules for new code (from the project instructions):
    2. drop items inside ignore areas;
    3. refuse more than 1,000,000 candidate pairs (`tooMany`);
    4. match greedily: score every pair with the match strategy (fuzzy: banded Levenshtein similarity ≥ threshold, default 75 %; exact), sort by score then distance, claim best pairs first; regroup same-line pieces that OCR split differently;
-   5. pixel-verify Changed pairs: if the pixels behind both boxes are near-identical, re-label as Same (`pixelVerified`).
+   5. strict numeric check (FR-103, `lib/core/numeric.ts`): a matched pair whose numbers differ (digits, sign, currency, separators, %) is flagged `numberChanged`, and a Same pair becomes Changed. Skipped when "Ignore numbers" is on or "Strict numbers" is off;
+   6. pixel-verify Changed pairs: if the pixels behind both boxes are near-identical, re-label as Same (`pixelVerified`).
 5. **Derive** (`store/derive.ts`): summary, filters, status line and the pixel-layer state, all pure functions. `lib/core/completeness.ts` turns the result's empty sides and the pixel-layer state into a `Completeness` record ([ADR-0007](adr/0007-results-declare-completeness.md)). The status line, the changes panel and the exports all derive their warnings from it.
 6. **Review and export**: review marks are keyed by text and rounded position (`reviewKey`), so they survive re-matching.
 

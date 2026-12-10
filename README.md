@@ -23,6 +23,7 @@ It's built for QA engineers, product owners, content and localisation reviewers,
 - Fewer false alarms:
   - _Pixel-verified OCR_: if OCR reads identical pixels differently (`0` vs `O`), the pair is reported as Same.
   - _Ignore case, punctuation and numbers_, the last for dates, prices and IDs.
+  - _Strict numbers_ (on by default): a change to a number's sign, currency, decimals, % or reference punctuation is always reported, tagged "Number changed", even when punctuation is ignored.
   - A light-on-dark second OCR pass for text on dark buttons and banners.
   - Regrouping for text that OCR splits differently on each side. The pieces are merged and compared, so a change inside them is still reported.
 - **Ignore areas**: draw rectangles over clocks, ads or avatars. They apply to both screenshots and to the pixel diff.
@@ -82,17 +83,17 @@ flowchart LR
   UI --> E
 ```
 
-| Pattern           | Where                                  | Why                                                                                                                                       |
-| ----------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Pipeline**      | `lib/core/pipeline.ts` (`compareText`) | group → drop ignored → match → verify. A pure function, so it re-runs instantly on any setting change and is easy to test.                |
-| **Strategy**      | `lib/core/strategies.ts`               | Grouping (elements, lines, words) and matching (fuzzy, exact) are swappable. A new compare mode is one registry entry.                    |
-| **Adapter**       | `lib/ocr/provider.ts` → `tesseract.ts` | The app depends on an `OcrProvider` interface, so another OCR engine can be added without touching the UI or the core.                    |
-| **Registry**      | `lib/export`                           | Each export format implements `Exporter`; the Export menu lists them automatically.                                                       |
-| **State machine** | `store/slices/session.ts`              | The job moves idle → loading → reading → ready / error. Each load gets a generation number, and results from an older load are discarded. |
-| **Slices**        | `store/slices/*`                       | One store composed from session, review, view and UI slices, so each concern lives in its own file and is tested on its own.              |
-| **Command**       | `store.command`                        | One-shot viewer commands (centre on a change, fit width) without passing imperative refs between components.                              |
-| **Selectors**     | `store/derive.ts` → `selectors.ts`     | Derived data (summary, filtered rows, status line) is pure and unit-tested; thin hooks memoise it outside the components.                 |
-| **Union-find**    | `lib/view/overlay.ts`                  | Items linked by matching are grouped once per result, so hovering any of them is a constant-time lookup instead of a scan of every row.   |
+| Pattern           | Where                                  | Why                                                                                                                                         |
+| ----------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pipeline**      | `lib/core/pipeline.ts` (`compareText`) | group → drop ignored → match → strict numbers → verify. A pure function, so it re-runs instantly on any setting change and is easy to test. |
+| **Strategy**      | `lib/core/strategies.ts`               | Grouping (elements, lines, words) and matching (fuzzy, exact) are swappable. A new compare mode is one registry entry.                      |
+| **Adapter**       | `lib/ocr/provider.ts` → `tesseract.ts` | The app depends on an `OcrProvider` interface, so another OCR engine can be added without touching the UI or the core.                      |
+| **Registry**      | `lib/export`                           | Each export format implements `Exporter`; the Export menu lists them automatically.                                                         |
+| **State machine** | `store/slices/session.ts`              | The job moves idle → loading → reading → ready / error. Each load gets a generation number, and results from an older load are discarded.   |
+| **Slices**        | `store/slices/*`                       | One store composed from session, review, view and UI slices, so each concern lives in its own file and is tested on its own.                |
+| **Command**       | `store.command`                        | One-shot viewer commands (centre on a change, fit width) without passing imperative refs between components.                                |
+| **Selectors**     | `store/derive.ts` → `selectors.ts`     | Derived data (summary, filtered rows, status line) is pure and unit-tested; thin hooks memoise it outside the components.                   |
+| **Union-find**    | `lib/view/overlay.ts`                  | Items linked by matching are grouped once per result, so hovering any of them is a constant-time lookup instead of a scan of every row.     |
 
 ## Performance
 

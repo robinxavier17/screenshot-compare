@@ -156,3 +156,18 @@ describe("completeness in exports", () => {
     expect(csvExporter.build(withCompleteness(incomplete))).toBe(csvExporter.build(context()));
   });
 });
+
+// FR-103: the JSON export says which changes involve a number.
+describe("numberChanged in the JSON export", () => {
+  it("is true for flagged rows and false otherwise, alongside the existing fields", () => {
+    const ctx = context();
+    ctx.rows[1] = { ...ctx.rows[1], numberChanged: true };
+    const data = JSON.parse(jsonExporter.build(ctx));
+    expect(data.changes.map((c: { numberChanged: boolean }) => c.numberChanged)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    expect(data.changes[1]).toMatchObject({ status: "changed", match: "Fuzzy", similarity: 0.9 });
+  });
+});

@@ -1,6 +1,7 @@
 import { insideAnyRegion } from "./regions";
 import { COMPARE_MODES, toItem, type CompareModeId, type MatchStrategy } from "./strategies";
-import { normalize, type NormalizeOptions } from "./text";
+import { numbersDiffer } from "./numeric";
+import { normalize, similarity, type NormalizeOptions } from "./text";
 import {
   SIDES,
   STATUS_ORDER,
@@ -29,6 +30,12 @@ export interface CompareOptions extends NormalizeOptions {
   /** Similarity threshold, 50–100. */
   threshold: number;
   ignoreNumbers: boolean;
+  /**
+   * Report any change to a number's digits, sign, currency, separators or
+   * percent sign, even when punctuation or case is ignored (FR-103).
+   * Has no effect while `ignoreNumbers` is on.
+   */
+  strictNumbers: boolean;
 }
 
 export const DEFAULT_OPTIONS: CompareOptions = {
@@ -37,7 +44,36 @@ export const DEFAULT_OPTIONS: CompareOptions = {
   ignoreCase: true,
   ignorePunctuation: true,
   ignoreNumbers: false,
+  strictNumbers: true,
 };
+
+/**
+ * Strict numeric validation (FR-103): flags matched pairs whose numbers
+ * differ, and turns Same pairs into Changed. Pairing is not affected;
+ * pixel verification runs afterwards, so an OCR misread over identical
+ * pixels is still suppressed.
+ */
+function checkNumbers(rows: Row[], ignoreCase: boolean): Row[] {
+  let reclassified = false;
+  const out = rows.map((row) => {
+    if (!row.before || !row.after) return row;
+    if (!numbersDiffer(row.before.text, row.after.text, ignoreCase)) return row;
+    if (row.status !== "same") return { ...row, numberChanged: true };
+    reclassified = true;
+    const keepPunctuation = { ignoreCase, ignorePunctuation: false };
+    const score = similarity(
+      normalize(row.before.text, keepPunctuation),
+      normalize(row.after.text, keepPunctuation),
+    );
+    return {
+      ...row,
+      status: "changed" as const,
+      score: Math.min(score, 0.99),
+      numberChanged: true,
+    };
+  });
+  return reclassified ? sortRows(out) : out;
+}
 
 /** Share of differing pixels behind two boxes, or null when unreadable. */
 export type PixelDelta = (before: TextItem, after: TextItem) => number | null;
@@ -222,7 +258,7 @@ export function verifyRows(rows: Row[], delta: PixelDelta): { rows: Row[]; verif
 
 /**
  * The comparison pipeline: group → drop ignored regions → guard size →
- * match → pixel-verify. Pure and synchronous, so it is cheap to re-run
+ * match → strict numbers → pixel-verify. Pure and synchronous, so it is cheap to re-run
  * whenever a setting changes, and simple to test.
  */
 export function compareText(input: ComparisonInput): ComparisonResult {
@@ -247,7 +283,9 @@ export function compareText(input: ComparisonInput): ComparisonResult {
     { ...options, threshold: options.threshold / 100 },
     mode.matching,
   );
-  const verified = pixelDelta ? verifyRows(rows, pixelDelta) : { rows, verified: 0 };
+  const checked =
+    options.strictNumbers && !options.ignoreNumbers ? checkNumbers(rows, options.ignoreCase) : rows;
+  const verified = pixelDelta ? verifyRows(checked, pixelDelta) : { rows: checked, verified: 0 };
   return { ...verified, ignored, tooMany: false, empty, emptySides };
 }
 
