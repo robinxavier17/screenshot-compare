@@ -21,6 +21,7 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 | [REL-05](#rel-05) | Alignment-tolerant pixel diff for shifted content                       | P1       | 2     | FR-23           | Not started |
 | [ACC-06](#acc-06) | Grow the corpus: real screenshots, languages, mobile, dark mode         | P1       | 2     | NFR-05          | Not started |
 | [SEC-01](#sec-01) | Content-Security-Policy that enforces local-first                       | P1       | 2     | NFR-02          | Not started |
+| [SEC-02](#sec-02) | Least-privilege CI token and pinned actions                             | P1       | 2     | NFR-02          | Not started |
 | [ENG-01](#eng-01) | Raise coverage of the OCR and image adapters and store hooks            | P1       | 2     | NFR-10          | Not started |
 | [ENG-06](#eng-06) | Lint rule enforcing layer boundaries                                    | P1       | 3     | Architecture §2 | Not started |
 | [VRT-01](#vrt-01) | Node.js adapters and a shared orchestration module                      | P2       | 3     | FR-40           | Not started |
@@ -167,6 +168,16 @@ Acceptance criteria: estimate a global (and later per-band) vertical offset from
 
 Acceptance criteria: the privacy E2E test passes, plus a new test that shows a cross-origin `fetch` from the page is blocked.
 
+### SEC-02
+
+**CI hardening.** Evidence: `ci.yml` declares no `permissions:`, so it gets the repository's default token permissions. All workflows pin actions by major tag (`@v5`), not commit SHA. Details: [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md#3-threats-and-controls).
+
+Acceptance criteria:
+
+- `ci.yml` sets `permissions: contents: read`.
+- Actions are pinned to full commit SHAs, with a version comment, and Dependabot keeps them updated.
+- CI and deploy still pass.
+
 ### ENG-01
 
 **Coverage.** Unit coverage today: `lib/ocr` 41 %, `lib/image` 52 %, `store` (hooks) 62 %. These modules are exercised by E2E, but regressions there are slow to diagnose.
@@ -223,7 +234,7 @@ Playwright projects for Firefox and WebKit. Run the accuracy harness in each and
 
 ### ENG-08
 
-Profile the tall page (7.9 s for 1280 × 3200 against 2.8 s for 1280 × 800) and a 50-pair batch. Budget: a tall page under 2× the time of its area-equivalent.
+Profile the tall page (7.9 s for 1280 × 3200 against 2.6 s for 1280 × 800) and a 50-pair batch. Budget: a tall page under 2× the time of its area-equivalent.
 
 ## Any time
 

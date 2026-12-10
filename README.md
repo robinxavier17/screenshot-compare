@@ -140,8 +140,21 @@ lib/image/                  Loading, shared canvas reads, pixel routines, worker
 lib/export/                 Exporter registry: HTML, CSV, JSON, Markdown
 workers/                    Image Web Worker
 tests/unit, tests/e2e       Vitest and Playwright suites
-scripts/                    OCR asset copy, matching benchmark, demo image generator
+scripts/                    OCR asset copy, demo image generator
+benchmarks/                 Matching benchmark; accuracy harness (labelled cases, scoring, runner)
+fixtures/                   Rendered screenshot pairs for the accuracy harness
+docs/                       Requirements, architecture, roadmap, backlog, status, ADRs, baselines
 ```
+
+## Documentation
+
+The repository is the source of truth for the project's state and plans:
+
+- [CLAUDE.md](CLAUDE.md): project rules for contributors and AI agents
+- [Implementation status](docs/IMPLEMENTATION_STATUS.md): current phase, test results, next task
+- [Requirements](docs/PRODUCT_REQUIREMENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/IMPLEMENTATION_ROADMAP.md) · [Backlog](docs/BACKLOG.md)
+- [Test strategy](docs/TEST_STRATEGY.md) · [Traceability](docs/REQUIREMENTS_TRACEABILITY.md) · [Performance](docs/PERFORMANCE_BASELINE.md) · [Security and privacy](docs/SECURITY_PRIVACY.md)
+- [Repository assessment](docs/REPOSITORY_ASSESSMENT.md) · [Phase reports](docs/phase-reports/) · [Decision records](docs/adr/) · [Changelog](docs/CHANGELOG.md)
 
 ## Getting started
 
@@ -160,6 +173,7 @@ npm run dev          # http://localhost:3000
 | `npm run lint` / `npm run typecheck` | Static checks                                                               |
 | `npm run verify`                     | Everything CI checks: types, lint, unit tests and build. Run before pushing |
 | `npm run bench`                      | Matching benchmark                                                          |
+| `npm run accuracy`                   | Accuracy and timing on the labelled corpus (build first)                    |
 
 `predev` and `prebuild` copy the Tesseract worker, WebAssembly core and English model into `public/ocr/`, which is git-ignored. To regenerate the example screenshots: `pip install Pillow && python3 scripts/generate-samples.py`.
 

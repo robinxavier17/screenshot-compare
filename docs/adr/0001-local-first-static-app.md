@@ -15,6 +15,6 @@ Ship the app as a static export (`output: "export"` in `next.config.ts`) with no
 
 - No hosting cost beyond static files. Deployable to GitHub Pages or any static host.
 - Privacy is verifiable: `tests/e2e/privacy.spec.ts` asserts no uploads or cross-site requests.
-- Processing speed depends on the user's device (median 2.8 s per 1280 × 800 pair on a 2-vCPU container).
+- Processing speed depends on the user's device (median 2.6 s per 1280 × 800 pair on a 2-vCPU container).
 - Heavy assets: one WebAssembly core (about 3.9 MB) and the English model (2.95 MB) load on the first comparison. The browser caches them afterwards.
 - Future CI and CLI use needs the same logic outside the browser; see ADR-0005.

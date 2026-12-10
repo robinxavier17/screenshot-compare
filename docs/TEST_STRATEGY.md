@@ -8,16 +8,16 @@
 | Unit                      | Vitest                                             | `tests/unit`                 | Pure logic: core pipeline, text, strategies, exporters, pixel routines, view maths, store slices and derivations, accuracy scoring | `npm test`, CI                                                                             |
 | Component and integration | Vitest with fakes                                  | `tests/unit/session.test.ts` | Store flows with the image, OCR and pixel modules faked: loading, stale runs, failures, swap, caching                              | `npm test`, CI                                                                             |
 | End-to-end                | Playwright (Chromium)                              | `tests/e2e`                  | Real OCR in a real browser against the production build: every user flow, exports, privacy                                         | `npm run test:e2e` (after build), CI                                                       |
-| Accuracy                  | Playwright-driven harness                          | `tests/accuracy`             | Comparison quality against labelled ground truth, by category, plus timing and determinism                                         | `npm run accuracy` (after build). CI gate planned (ACC-05).                                |
-| Performance               | `scripts/bench-match.ts`, harness timings          | `scripts/`, `tests/accuracy` | Matching speed, end-to-end time per pair                                                                                           | `npm run bench`, `npm run accuracy`                                                        |
+| Accuracy                  | Playwright-driven harness                          | `benchmarks/accuracy`        | Comparison quality against labelled ground truth, by category, plus timing and determinism                                         | `npm run accuracy` (after build). CI gate planned (ACC-05).                                |
+| Performance               | `benchmarks/matching.ts`, harness timings          | `benchmarks/`                | Matching speed, end-to-end time per pair                                                                                           | `npm run bench`, `npm run accuracy`                                                        |
 
 ## Accuracy
 
-**Corpus.** `tests/accuracy/cases.mjs` defines each case as two HTML pages and the expected changes. `node tests/accuracy/run.mjs --render` renders them with Chromium into `tests/accuracy/corpus/<case>/{before,after}.png`, which are committed so the inputs don't depend on local fonts.
+**Corpus.** `benchmarks/accuracy/cases.mjs` defines each case as two HTML pages and the expected changes. `npm run accuracy -- --render` renders them with Chromium into `fixtures/accuracy/<case>/{before,after}.png`, which are committed so the inputs don't depend on local fonts.
 
 **Run.** `npm run build && npm run accuracy`. For each case the harness opens the production build, chooses both files as a user would, waits for the result, downloads the JSON export and scores it. Add `--repeat 2` to check determinism, and `--only <case-id>` to run one case.
 
-**Scoring** (`tests/accuracy/score.mjs`, unit-tested):
+**Scoring** (`benchmarks/accuracy/score.mjs`, unit-tested):
 
 - An expected change is **found** when a reported change has the same status and contains the expected text on each side (case and spacing ignored).
 - A reported change is **correct** when it accounts for at least one expected change. Otherwise it is a **false alarm**.

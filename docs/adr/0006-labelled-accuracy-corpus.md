@@ -1,7 +1,7 @@
 # ADR-0006: A labelled accuracy corpus as the measure of comparison quality
 
 - Status: Accepted for the harness (Phase 0). The CI gate is Proposed (Phase 1).
-- Date: 10 December 2026
+- Date: 10 December 2026 (paths updated the same day, when the repository layout was reorganised before review)
 
 ## Context
 
@@ -9,14 +9,15 @@ Before Phase 0, comparison quality was judged from one example pair. No measurem
 
 ## Decision
 
-`tests/accuracy/` holds:
+`benchmarks/accuracy/` holds the harness:
 
 - `cases.mjs`: labelled cases (HTML pages and their expected changes)
-- `corpus/`: their rendered PNGs, committed so inputs are fixed across machines
 - `score.mjs`: the scoring module, which has unit tests
 - `run.mjs`: drives the production build in Chromium, as a user would, and scores the JSON export
 
-`npm run accuracy` writes `tests/accuracy/results/latest.json` (git-ignored). Accepted baselines are copied to `docs/baselines/`.
+`fixtures/accuracy/` holds the rendered PNGs, committed so inputs are fixed across machines.
+
+`npm run accuracy` writes `benchmarks/accuracy/results/latest.json` (git-ignored). Accepted baselines are copied to `docs/baselines/`.
 
 Every accuracy fix starts by adding a case that fails, and ends with the new baseline committed.
 

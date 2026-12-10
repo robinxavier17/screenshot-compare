@@ -3,9 +3,9 @@
  * Accuracy and performance baseline for the comparison, measured end to end
  * on the production build with real OCR.
  *
- *   node tests/accuracy/run.mjs --render   # (re)draw the corpus PNGs from cases.mjs
- *   node tests/accuracy/run.mjs            # build must exist in out/; scores every case
- *   node tests/accuracy/run.mjs --repeat 2 # also checks results are identical across runs
+ *   npm run accuracy -- --render   # (re)draw fixtures/accuracy from cases.mjs
+ *   npm run accuracy               # build must exist in out/; scores every case
+ *   npm run accuracy -- --repeat 2 # also checks results are identical across runs
  *
  * For each case it chooses the Before and After files in the app, waits for
  * the comparison to finish, downloads the JSON export and scores it against
@@ -37,7 +37,7 @@ import { score } from "./score.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
-const corpus = path.join(here, "corpus");
+const corpus = path.join(root, "fixtures", "accuracy");
 const resultsDir = path.join(here, "results");
 const args = process.argv.slice(2);
 const repeat = Number(args[args.indexOf("--repeat") + 1]) || 1;

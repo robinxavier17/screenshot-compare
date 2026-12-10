@@ -73,14 +73,9 @@ One Zustand store composed of four slices (`store/slices`):
 
 Stale async work is discarded by generation counters, per run and per side.
 
-## 5. Privacy design
+## 5. Privacy and security
 
-- Static hosting, no backend, no analytics.
-- Tesseract worker, WebAssembly core and English model are copied into the build by `scripts/copy-ocr-assets.mjs` and served from the app's own origin.
-- Non-English models are fetched from jsDelivr only when chosen. Tesseract's default, which the app leaves in place for those languages, was confirmed in `node_modules/tesseract.js/src/worker-script/index.js`.
-- Only the theme is written to `localStorage`. Tesseract caches the language model in IndexedDB. Screenshots are never stored.
-- `tests/e2e/privacy.spec.ts` fails on any request with a body, any non-GET request or any request to another site.
-- Gap: there is no Content-Security-Policy, so the guarantee depends on the code staying correct ([SEC-01](BACKLOG.md#sec-01)).
+Static hosting, no backend, OCR assets served by the app itself, and screenshots kept in memory only. The data inventory, network surface, threats, controls and open gaps (no Content-Security-Policy yet, CI token permissions) are in [SECURITY_PRIVACY.md](SECURITY_PRIVACY.md).
 
 ## 6. Known architectural limitations (measured in Phase 0)
 

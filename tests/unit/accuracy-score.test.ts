@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { score } from "../accuracy/score.mjs";
+import { score } from "../../benchmarks/accuracy/score.mjs";
 
 const row = (status: string, before?: string, after?: string) => ({
   status,
