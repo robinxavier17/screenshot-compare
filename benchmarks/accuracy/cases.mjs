@@ -10,6 +10,10 @@
  * Texts are matched by containment after normalising whitespace and case,
  * because the app may group a phrase with its neighbours on the same line.
  *
+ * expectVisual (REL-02, REL-03) names the Visual change kinds a case must
+ * report, beyond its text changes. Controls must report none. Other cases
+ * are not checked for Visual rows.
+ *
  * Categories let the report show where accuracy is weak. Cases are kept
  * small and readable: one idea per case, plus a few dense "realistic" ones.
  */
@@ -85,7 +89,7 @@ const withRows = (changes, rows = BASE_ROWS) =>
 
 // ---------- the corpus ----------
 
-/** @type {Array<{id:string, category:string, note:string, width?:number, height?:number, dpr?:number, before:string, after:string, expected:Array<{status:string, before?:string, after?:string}>}>} */
+/** @type {Array<{id:string, category:string, note:string, width?:number, height?:number, dpr?:number, before:string, after:string, expected:Array<{status:string, before?:string, after?:string}>, expectVisual?:Array<"unread"|"same-text">}>} */
 export const CASES = [
   // Controls: nothing changed in the text. Any reported change is a false alarm.
   {
@@ -137,6 +141,8 @@ export const CASES = [
     before: page({ rows: BASE_ROWS }),
     after: page({ rows: BASE_ROWS, buttons: ["Save changes", "Discard"] }),
     expected: [{ status: "changed", before: "Cancel", after: "Discard" }],
+    // OCR reads neither button label, so only the pixel layer sees the edit.
+    expectVisual: ["unread"],
   },
 
   // Numbers: prices, dates, counts.
@@ -187,6 +193,7 @@ export const CASES = [
     before: page({ rows: BASE_ROWS }),
     after: page({ rows: withRows({ Plan: "Pro billed monthly" }) }),
     expected: [{ status: "changed", before: "Pro, billed", after: "Pro billed" }],
+    expectVisual: ["same-text"],
   },
   {
     id: "subtle-case",
@@ -195,6 +202,7 @@ export const CASES = [
     before: page({ rows: BASE_ROWS }),
     after: page({ rows: BASE_ROWS, buttons: ["Save Changes", "Cancel"] }),
     expected: [{ status: "changed", before: "Save changes", after: "Save Changes" }],
+    expectVisual: ["same-text"],
   },
   {
     id: "subtle-email",

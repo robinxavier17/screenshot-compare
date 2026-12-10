@@ -3,11 +3,12 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { completenessOf } from "@/lib/core/completeness";
-import { compareText, rowKey, type ComparisonResult } from "@/lib/core/pipeline";
+import { compareText, rowKey, withVisualChanges, type ComparisonResult } from "@/lib/core/pipeline";
 import type { Completeness, Row } from "@/lib/core/types";
 import { regionDelta } from "@/lib/image/probe";
 import { buildLinkIndex, linkedIds } from "@/lib/view/overlay";
 import { ocrKey, useCompareStore } from "./compare";
+import type { CompareStore } from "./types";
 import {
   filterRows,
   pixelChangesKey,
@@ -20,17 +21,42 @@ import {
 
 export { formatPixelChange, type StatusLine, type Summary } from "./derive";
 
-/** Runs the comparison pipeline whenever its inputs change. OCR is never re-run here. */
+/**
+ * Runs the comparison pipeline whenever its inputs change. OCR is never re-run here.
+ * Once the pixel layer for these inputs is ready, unexplained pixel regions are
+ * added as Visual rows (REL-02, REL-03).
+ */
 export function useResult(): ComparisonResult | null {
-  const { images, ocr, language, options, regions } = useCompareStore(
+  const { images, ocr, language, options, regions, layer } = useCompareStore(
     useShallow((s) => ({
       images: s.images,
       ocr: s.ocr,
       language: s.language,
       options: s.options,
       regions: s.regions,
+      layer: s.pixelChanges?.key === pixelChangesKey(s) ? s.pixelChanges.layer : null,
     })),
   );
+  const text = useTextResult(images, ocr, language, options, regions);
+  return useMemo(() => {
+    const { before, after } = images;
+    if (!text || !layer || !before || !after) return text;
+    return withVisualChanges(text, layer.regions, {
+      width: layer.width,
+      height: layer.height,
+      beforeScale: layer.width / before.width,
+      afterScale: layer.width / after.width,
+    });
+  }, [text, layer, images]);
+}
+
+function useTextResult(
+  images: CompareStore["images"],
+  ocr: CompareStore["ocr"],
+  language: CompareStore["language"],
+  options: CompareStore["options"],
+  regions: CompareStore["regions"],
+): ComparisonResult | null {
   return useMemo(() => {
     const { before, after } = images;
     if (!before || !after) return null;
@@ -108,7 +134,7 @@ export function useCompleteness(result: ComparisonResult | null): Completeness |
     pixelLayerState(pixelChangesKey(s), s.pixelChanges, s.pixelFailure),
   );
   return useMemo(
-    () => (result ? completenessOf(result.emptySides, pixels) : null),
+    () => (result ? completenessOf(result.emptySides, pixels, result.layoutShift) : null),
     [result, pixels],
   );
 }

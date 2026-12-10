@@ -6,15 +6,20 @@
 import { SIDE_NAME, SIDES, type Completeness, type PixelLayerState, type Side } from "./types";
 
 /** Builds the completeness record from the sides without text and the pixel layer state. */
-export function completenessOf(emptySides: readonly Side[], pixels: PixelLayerState): Completeness {
+export function completenessOf(
+  emptySides: readonly Side[],
+  pixels: PixelLayerState,
+  layoutShift: number | null = null,
+): Completeness {
   const text = {
     before: emptySides.includes("before") ? "empty" : "read",
     after: emptySides.includes("after") ? "empty" : "read",
   } as const;
   return {
-    complete: !emptySides.length && pixels === "ok",
+    complete: !emptySides.length && pixels === "ok" && layoutShift === null,
     text,
     pixels,
+    layoutShift,
   };
 }
 
@@ -34,5 +39,9 @@ export function incompletenessNotes(completeness: Completeness): string[] {
     notes.push("Pixel comparison failed, so visual changes were not checked.");
   if (completeness.pixels === "pending")
     notes.push("The pixel comparison had not finished, so visual changes were not checked.");
+  if (completeness.layoutShift !== null)
+    notes.push(
+      `Content moved by about ${Math.abs(Math.round(completeness.layoutShift))} px, so visual changes outside text were not checked.`,
+    );
   return notes;
 }

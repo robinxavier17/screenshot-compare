@@ -10,8 +10,8 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 | ----------------- | ----------------------------------------------------------------------- | -------- | ----- | --------------- | ------------------ |
 | [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03          | Done (10 Dec 2026) |
 | [FR-103](#fr-103) | Strict numeric and punctuation validation                               | P0       | 1     | FR-103, FR-13   | Done (10 Dec 2026) |
-| [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03   | Not started        |
-| [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21           | Not started        |
+| [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03   | Done (10 Dec 2026) |
+| [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21           | Done (10 Dec 2026) |
 | [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05          | Not started        |
 | [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10          | Not started        |
 | [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12    | Not started        |
@@ -133,24 +133,62 @@ Known limitation (documented): two numbers that differ only by the space between
 
 ### REL-02
 
+**Status: Done, 10 December 2026**, together with REL-03. All nine acceptance criteria met; evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#rel-02--rel-03-visual-changes).
+
 **Flag changed areas that OCR could not read.** Evidence: OCR never read the "Cancel" button on either side, so "Cancel" → "Discard" produced "No text differences found" while the pixel layer showed a change.
 
-Acceptance criteria:
-
-- Connected regions of changed pixels that no OCR box overlaps are listed as "Unread change" items (new kind, separate from Changed, Removed and Added), with their location.
-- The `edit-button` corpus case reports an Unread change at the button.
-- The no-change controls report none.
-- Exports include them, and the status line counts them.
+Delivered together with REL-03; the shared acceptance criteria are below.
 
 ### REL-03
 
+**Status: Done, 10 December 2026**, together with REL-02.
+
 **Count pixel-only changes.** Evidence: the button, punctuation and case edits (`edit-button`, `subtle-punctuation`, `subtle-case`) report "No text differences found" while the pixel layer reports changes.
 
-Acceptance criteria:
+#### REL-02 + REL-03: acceptance criteria (refined 10 December 2026, before implementation)
 
-- The headline distinguishes "No differences" from "No text differences, N pixel changes".
-- Pixel-only regions are reviewable (Expected or Bug) like text changes.
-- Builds on REL-02's region detection. Delivered together.
+Design: the pixel layer is split into **changed regions**: connected areas of changed pixels, with nearby glyphs merged. A region that a text change already explains is not listed again. Every other region becomes a reviewable change with the new status **Visual**, in two kinds:
+
+- **unread** (REL-02): no OCR text on either side overlaps it ("Unread change: pixels changed where no text was read").
+- **same text** (REL-03): it overlaps text that reads the same on both sides, for example a case or punctuation edit while those are ignored, or a styling change ("Pixel change: the text reads the same, but its pixels differ").
+
+1. **Region detection** (pure, `lib/image/pixels.ts`): connected regions of changed pixels on a cell grid, merging glyphs closer than one cell, ignoring specks smaller than a minimum pixel count, and respecting ignore areas. It runs where the pixel layer runs (worker or fallback).
+2. **Classification** (pure, `lib/core/visual.ts`). A region is _explained_, and not listed, when it overlaps (with a small margin) the box of:
+   - a Changed, Removed or Added row on either side, or
+   - a Same row whose position moved.
+
+   Otherwise it becomes a Visual row of kind `unread` or `same-text`, with boxes on both screenshots.
+
+3. **Shifted pages.** When most Same rows moved by the same vertical offset (at least 3 rows, at least 60 % within ±2 px of the median, median at least 3 px), regions aren't listed, because without alignment (REL-05) they'd be false alarms. The result is marked incomplete instead: "Content moved by about N px, so visual changes outside text were not checked." This is recorded in `completeness.layoutShift` (ADR-0007).
+4. **Review like text changes.** Visual rows appear in the list, the highlights, the status chips ("Visual") and keyboard navigation. They can be marked Expected or Bug, with marks keyed by position.
+5. **Headline** (REL-03):
+   - "N text differences and M visual changes found." when both exist
+   - "No text differences found. M visual changes found." when only visual ones exist
+   - "No differences found." only when there are no text differences, no visual changes, and the pixel layer finished for the current inputs and found nothing (otherwise the earlier wording and the completeness warnings apply)
+6. **Text metrics unchanged.** Visual rows don't count towards "% matched", "Before elements found", or the existing Same, Changed, Removed and Added counts.
+7. **Exports.**
+   - JSON: Visual rows go in `changes` with `status: "visual"` and `visual: { kind }`. Existing statuses and fields are unchanged. `completeness` gains `layoutShift` (px or null).
+   - CSV, Markdown and HTML list them with the label Visual and the kind.
+8. **Corpus.**
+   - `edit-button` reports an unread Visual change.
+   - `subtle-punctuation` and `subtle-case` report a same-text Visual change.
+   - The three no-change controls report **no** Visual rows. `control-shift-down` reports the layout-shift note instead.
+   - Text recall and precision (scored without Visual rows) stay as they are or improve.
+9. **No regression.** The existing unit and E2E tests pass unchanged, except assertions on the headline that AC 5 deliberately changes (each one listed in the status record). Performance stays within run-to-run noise.
+
+Edge cases, each covered by a test:
+
+- a single changed glyph
+- two changes far apart (two regions) against close glyphs (one region)
+- a change touching a changed text box (explained)
+- a moved Same row (explained)
+- a whole-page vertical shift (skipped, with a note)
+- a horizontal-only offset of a single row (explained by the move)
+- ignore areas (no region)
+- an empty pixel layer (no rows)
+- a pixel layer that is pending or failed (no Visual rows; REL-01 notes apply)
+- Before and After of different widths (mapped through the layer's scale)
+- reviews surviving a re-match (keyed by position)
 
 ### ACC-05
 
@@ -236,6 +274,8 @@ Acceptance criteria:
 **Alignment-tolerant pixel diff.** Evidence: a 40 px vertical shift with no text change marks 3.1 % of pixels changed.
 
 Acceptance criteria: estimate a global (and later per-band) vertical offset from matched text positions, and diff after aligning. The `control-shift-down` case reports under 0.1 %.
+
+Added evidence from REL-02 + REL-03 (10 December 2026): without per-band alignment, elements that move with a local shift are listed as unread Visual changes. 12 such knock-on rows appear in 4 corpus cases (`struct-removed-row` 4, `struct-added-row` 3, `render-button-on-dark` 3, `subtle-case` 2): button borders and an unread "Cancel" label pushed by a removed row, an added row or a wider neighbouring button. With per-band alignment, these cases should report no knock-on Visual rows, and the whole-page shift note from REL-03 should no longer be needed for `control-shift-down`.
 
 ### ACC-06
 

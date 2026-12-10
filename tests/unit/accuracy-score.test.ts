@@ -59,3 +59,20 @@ describe("accuracy scoring", () => {
     expect(result).toMatchObject({ found: 2, correct: 1 });
   });
 });
+
+// REL-02 + REL-03: Visual rows are scored separately from text changes.
+describe("Visual rows in scoring", () => {
+  it("are left out of text recall and precision", () => {
+    const result = score(
+      [{ status: "changed", before: "9.99", after: "12.99" }],
+      [row("changed", "£9.99", "£12.99"), row("visual", "", "")],
+    );
+    expect(result).toMatchObject({ found: 1, reported: 1, correct: 1, visual: 1 });
+    expect(result.falseAlarms).toEqual([]);
+  });
+
+  it("count Visual rows so cases can expect them, or expect none", () => {
+    expect(score([], [row("visual", "", ""), row("visual", "", "")]).visual).toBe(2);
+    expect(score([], []).visual).toBe(0);
+  });
+});

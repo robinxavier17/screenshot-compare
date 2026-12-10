@@ -123,6 +123,7 @@ describe("completeness in exports", () => {
       complete: false,
       text: { before: "read", after: "empty" },
       pixels: "failed",
+      layoutShift: null,
     });
     // Every field that existed before is unchanged; only `completeness` differs.
     delete data.completeness;
@@ -169,5 +170,37 @@ describe("numberChanged in the JSON export", () => {
       false,
     ]);
     expect(data.changes[1]).toMatchObject({ status: "changed", match: "Fuzzy", similarity: 0.9 });
+  });
+});
+
+// REL-02 + REL-03: Visual changes in every export.
+describe("Visual changes in exports", () => {
+  const visual: Row = {
+    before: { ...item("visual-before-1", "", 600, 700), text: "" },
+    after: { ...item("visual-after-1", "", 600, 700), text: "" },
+    status: "visual",
+    score: null,
+    visual: "unread",
+  };
+  const withVisual = () => ({ ...context(), rows: [...context().rows, visual] });
+
+  it("JSON lists them in changes with status visual and their kind; text rows have visual: null", () => {
+    const data = JSON.parse(jsonExporter.build(withVisual()));
+    expect(data.changes[3]).toMatchObject({
+      status: "visual",
+      visual: { kind: "unread" },
+      before: { text: "", box: { x: 600, y: 700 } },
+    });
+    expect(data.changes[0].visual).toBeNull();
+  });
+
+  it("CSV, Markdown and HTML label them Visual and say which kind", () => {
+    const ctx = withVisual();
+    // The kind goes where every row says how it was matched, not into the text columns.
+    expect(csvExporter.build(ctx)).toContain('"Visual","","","","Unread change",""');
+    expect(markdownExporter.build(ctx)).toContain("| Visual (Unread change) | — | — | — | — |");
+    const page = htmlExporter.build(ctx);
+    expect(page).toContain('<span class="badge">Visual</span>');
+    expect(page).toContain("Pixels changed where no text was read");
   });
 });

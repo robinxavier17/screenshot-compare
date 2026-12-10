@@ -2,15 +2,77 @@
 
 Read this first at the start of every session (project instructions, "Session continuity").
 
-|                |                                                                                                                                |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                                  |
-| Active feature | FR-103 done, uncommitted. Next: REL-02 + REL-03 together                                                                       |
-| Last updated   | 10 December 2026                                                                                                               |
-| Branch         | REL-01 committed on `feature/REL-01-degraded-results` (`6f5d279`). FR-103 proposed on `feature/FR-103-strict-numbers`, from it |
-| Phase 0        | Complete: [phase report](phase-reports/PHASE_0.md), sign-off pending                                                           |
+|                |                                                                                                                                          |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                                            |
+| Active feature | REL-02 + REL-03 done, uncommitted. Next: ACC-05, then ENG-02                                                                             |
+| Last updated   | 10 December 2026                                                                                                                         |
+| Branch         | FR-103 committed on `feature/FR-103-strict-numbers` (`76dfce5`). REL-02 + REL-03 proposed on `feature/REL-02-03-visual-changes`, from it |
+| Phase 0        | Complete: [phase report](phase-reports/PHASE_0.md), sign-off pending                                                                     |
 
 ## Phase 1
+
+### REL-02 + REL-03: Visual changes
+
+Status: **Done**, 10 December 2026. Delivered together because they share one design. The design, nine acceptance criteria and eleven edge cases were written before the code ([BACKLOG.md](BACKLOG.md#rel-02--rel-03-acceptance-criteria-refined-10-december-2026-before-implementation)). The unit tests were written next and failed first.
+
+Measured before the change: `edit-button`, `subtle-punctuation` and `subtle-case` all said "No text differences found" while the pixel layer showed a change.
+
+What changed:
+
+- `lib/image/pixels.ts`: `changedRegions` groups changed pixels into connected regions (8 px cells, 8-neighbour, specks under 4 px dropped). It runs where the pixel layer runs (worker or fallback); `PixelChangeLayer` carries `regions`.
+- `lib/core/visual.ts` (new, pure): `classifyRegions` decides which regions a text row explains and labels the rest `unread` or `same-text`; it detects a whole-page vertical shift and then lists nothing.
+- `lib/core/pipeline.ts`: `withVisualChanges` merges Visual rows into a result (pure, idempotent); new status `visual` sorted after Added and before Same; `VISUAL_KIND_LABEL` and `VISUAL_DESCRIPTION`; `ComparisonResult.layoutShift`.
+- `lib/core/completeness.ts`: `layoutShift` in the record, with the note "Content moved by about N px, so visual changes outside text were not checked."
+- `store/selectors.ts`: `useResult` adds Visual rows once the pixel layer for the current inputs is ready; `useCompleteness` passes the shift. `store/derive.ts`: `counts.visual`, `textDifferences`, and the new headline. Review filters include Visual.
+- UI: a "Visual" status chip and colour (`--visual`, `--hl-visual`); Visual cards show a description instead of Before and After text and keep Expected and Bug.
+- Exports: JSON `status: "visual"` and `visual: { kind }` (null on text rows), `completeness.layoutShift`; CSV and Markdown show the kind; the HTML report describes the change.
+- Accuracy harness: re-exports until the pixel layer has finished, scores Visual rows separately, and checks `expectVisual` (new in `cases.mjs` for 3 cases) and "no Visual rows" on controls.
+
+Acceptance criteria (all met):
+
+| AC                          | Evidence                                                                                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Region detection         | `pixels.test.ts`: 6 new `changedRegions` tests (single glyph, close glyphs merged, far apart split, specks, ignore areas, empty layer)                                                     |
+| 2. Classification           | `visual.test.ts`: explained by Changed, Removed, Added and moved Same rows; `unread` and `same-text`; different widths through the layer scale; position-based ids                         |
+| 3. Shifted pages            | `visual.test.ts` and `completeness.test.ts`; E2E "a page that moved down is flagged…"; accuracy: `control-shift-down` 40 px and `shift-with-edit` 60 px reported, no Visual rows           |
+| 4. Review like text changes | `derive.test.ts` (filters, summary); E2E: Visual chip count 1, "Unread change" card marked Bug, `review: "bug"` in JSON                                                                    |
+| 5. Headline                 | `derive.test.ts`: both kinds, only visual, "No differences found." versus a pending layer, shift warning; E2E exact text "No text differences found. 1 visual change found."               |
+| 6. Text metrics unchanged   | `derive.test.ts` summary; accuracy text metrics identical to the FR-103 baseline in all 31 cases                                                                                           |
+| 7. Exports                  | `export.test.ts` "Visual changes in exports" (JSON, CSV, Markdown, HTML); E2E JSON `visual.kind` and `completeness.layoutShift`                                                            |
+| 8. Corpus                   | `edit-button` 1 unread; `subtle-punctuation` 1 same-text; `subtle-case` same-text (plus 2 knock-on unread, see limitations); 3 controls 0 Visual rows. Text recall and precision unchanged |
+| 9. No regression            | Every existing test passes. Deliberate test changes, each listed below                                                                                                                     |
+
+Deliberate changes to existing tests (all others unchanged, checked by diffing against `76dfce5`):
+
+- Unit `derive.test.ts` "summarize": the exact summary object gains `counts.visual: 0` and `textDifferences: 3`. Fixtures gain the new typed fields (`visual: true` in the "all" filter, `regions: []` on a pixel layer, `layoutShift: null`); `session.test.ts`, `completeness.test.ts` and `export.test.ts` gain those fields too (additions only).
+- E2E (headline wording, AC 5): five waits for `/differences? found/` now also accept "changes found" (3 in `compare.spec.ts`, 2 in `privacy.spec.ts`).
+- E2E: `openExample` also waits for the pixel figure, because Visual rows arrive with the pixel layer.
+- E2E "keyboard review…": counted differences from rendered cards. The list is virtualised, and the example now has 16 differences (11 text, 5 visual), more than fit, so the test reads the app's own total and checks the "To review" count instead.
+- E2E "a failed pixel comparison…": the exact `completeness` object gains `layoutShift: null`, and a new assertion checks that no Visual rows are listed without a pixel layer (edge case "pending or failed").
+
+The bundled example now shows 5 Visual changes, all real when checked against the screenshots: the "Save changes" button and the "Popular" badge changed colour (same-text), and three are the border of the new banner (unread).
+
+Quality gates (run 10 December 2026; none assumed):
+
+| Gate                                            | Result                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type checking, linting (0 warnings), formatting | Pass                                                                                                                                                                                                                                                                   |
+| Unit and integration                            | **219 passed** (was 189: 30 new)                                                                                                                                                                                                                                       |
+| Coverage                                        | `lib/core` 100 % lines (99.19 % statements); all files 78.15 % lines (was 76.2 %)                                                                                                                                                                                      |
+| E2E (real OCR)                                  | **15 passed** (13 existing, with the changes listed above, plus 2 new)                                                                                                                                                                                                 |
+| Production build                                | Pass                                                                                                                                                                                                                                                                   |
+| Unused code (knip), duplication (jscpd)         | 0 findings; 0 clones                                                                                                                                                                                                                                                   |
+| Accuracy (31 cases, 2 runs, deterministic)      | Text metrics identical to the FR-103 baseline in every case: strict recall 68.3 %, precision 54.9 %, 21 fully correct cases, control false alarms 1. Visual checks 6 of 6 passed. 16 Visual rows in total. Baseline `docs/baselines/accuracy-2026-12-10-rel02-03.json` |
+| Performance                                     | Harness median 2,840 ms against 2,856 ms for FR-103 (separate runs; within noise). Worst case measured directly: `changedRegions` 26.5 ms on a 1,200 × 8,000 layer with 400 regions (in the worker); `classifyRegions` 2.6 ms for 500 rows                             |
+| Security and privacy                            | No new network use or storage; privacy E2E passes                                                                                                                                                                                                                      |
+
+Known limitations:
+
+- **Knock-on Visual rows.** Without per-band alignment, elements that move with a local shift are listed as unread changes: 12 rows in 4 cases (`struct-removed-row` 4, `struct-added-row` 3, `render-button-on-dark` 3, `subtle-case` 2). They are real pixel changes caused by a reported change, but they add review work. Recorded as evidence for REL-05.
+- An unread change says where pixels changed, not what the words were (OCR still can't read the bordered button; ACC-04).
+- Small colour changes under the per-channel tolerance of 40 are still invisible (`control-colour-only`; REL-04).
+- Visual rows appear only once the pixel layer finishes, so the headline can change shortly after the text result first appears.
 
 ### FR-103: Strict numeric and punctuation validation
 
@@ -200,15 +262,16 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 
 ## Next steps
 
-1. Review FR-103, then commit it on `feature/FR-103-strict-numbers` (commands in the completion report). Nothing has been pushed.
-2. Product owner: confirm the FR-103 interpretation (prose punctuation stays under "Ignore punctuation"); accept ADR-0007; sign off Phase 0; decide ACC-02.
-3. Next feature: **REL-02 + REL-03** (unread changed areas and pixel-only changes).
+1. Review REL-02 + REL-03, then commit on `feature/REL-02-03-visual-changes` (commands in the completion report). Nothing has been pushed.
+2. Product owner: accept ADR-0007 (now with the Visual-row design); sign off Phase 0; confirm the FR-103 interpretation; decide ACC-02; decide whether the knock-on Visual rows are acceptable until REL-05.
+3. Next feature in Phase 1: **ACC-05** (accuracy harness in CI with a no-regression gate), then ENG-02 and ENG-03.
 
 ## History
 
-| Date        | Phase | Summary                                                                                                                                       |
-| ----------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| 10 Dec 2026 | 0     | Baseline assessment, accuracy harness, governing documents. No product changes.                                                               |
-| 10 Dec 2026 | 0     | Documentation layout reorganised (CLAUDE.md, benchmarks/, fixtures/, performance, security, changelog, phase report). 2.6 s median corrected. |
-| 10 Dec 2026 | 1     | REL-01 done: degraded comparisons (pixel-layer failure, empty sides) surfaced in the UI and exports. 120 unit, 12 E2E; accuracy unchanged.    |
-| 10 Dec 2026 | 1     | FR-103 done: strict numeric validation. 189 unit, 13 E2E; strict recall 56.1 → 68.3 % on 31 cases; no new false alarms.                       |
+| Date        | Phase | Summary                                                                                                                                         |
+| ----------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 10 Dec 2026 | 0     | Baseline assessment, accuracy harness, governing documents. No product changes.                                                                 |
+| 10 Dec 2026 | 0     | Documentation layout reorganised (CLAUDE.md, benchmarks/, fixtures/, performance, security, changelog, phase report). 2.6 s median corrected.   |
+| 10 Dec 2026 | 1     | REL-01 done: degraded comparisons (pixel-layer failure, empty sides) surfaced in the UI and exports. 120 unit, 12 E2E; accuracy unchanged.      |
+| 10 Dec 2026 | 1     | FR-103 done: strict numeric validation. 189 unit, 13 E2E; strict recall 56.1 → 68.3 % on 31 cases; no new false alarms.                         |
+| 10 Dec 2026 | 1     | REL-02 + REL-03 done: Visual changes listed and counted; shifted pages flagged. 219 unit, 15 E2E; text metrics unchanged; Visual checks 6 of 6. |

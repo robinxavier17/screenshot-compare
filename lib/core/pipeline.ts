@@ -2,17 +2,20 @@ import { insideAnyRegion } from "./regions";
 import { COMPARE_MODES, toItem, type CompareModeId, type MatchStrategy } from "./strategies";
 import { numbersDiffer } from "./numeric";
 import { normalize, similarity, type NormalizeOptions } from "./text";
+import { classifyRegions, type LayerGeometry } from "./visual";
 import {
   SIDES,
   STATUS_ORDER,
   type Box,
   type OcrLine,
   type PerSide,
+  type PixelRegion,
   type Region,
   type Row,
   type Side,
   type Size,
   type TextItem,
+  type VisualKind,
 } from "./types";
 
 /** Comparing more pairs than this would freeze the page. */
@@ -97,6 +100,8 @@ export interface ComparisonResult {
   empty: boolean;
   /** The sides on which OCR found no text at all (before ignore areas apply). */
   emptySides: Side[];
+  /** Set when Visual changes were not listed because the whole page moved (see lib/core/visual.ts). */
+  layoutShift: number | null;
 }
 
 /** Distance between box centres, relative to each image's size. */
@@ -125,6 +130,21 @@ function sameLine(item: Box, itemSize: Size, piece: Box, pieceSize: Size): boole
     piece.x0 / pieceSize.width >= item.x0 / itemSize.width - slack &&
     piece.x1 / pieceSize.width <= item.x1 / itemSize.width + slack
   );
+}
+
+/**
+ * Adds Visual rows (REL-02, REL-03) for pixel regions the text rows do not
+ * explain, or records the page shift that made listing them unreliable.
+ * Pure: returns a new result and leaves the input untouched.
+ */
+export function withVisualChanges(
+  result: ComparisonResult,
+  regions: readonly PixelRegion[],
+  geometry: LayerGeometry,
+): ComparisonResult {
+  const text = result.rows.filter((row) => row.status !== "visual");
+  const { rows, layoutShift } = classifyRegions(regions, text, geometry);
+  return { ...result, rows: sortRows([...text, ...rows]), layoutShift };
 }
 
 function sortRows(rows: Row[]): Row[] {
@@ -275,7 +295,7 @@ export function compareText(input: ComparisonInput): ComparisonResult {
   const emptySides = SIDES.filter((side) => !lines[side].length);
   const empty = emptySides.length > 0;
   if (before.length * after.length > MAX_PAIRS)
-    return { rows: [], verified: 0, ignored, tooMany: true, empty, emptySides };
+    return { rows: [], verified: 0, ignored, tooMany: true, empty, emptySides, layoutShift: null };
   const rows = matchItems(
     before,
     after,
@@ -286,7 +306,7 @@ export function compareText(input: ComparisonInput): ComparisonResult {
   const checked =
     options.strictNumbers && !options.ignoreNumbers ? checkNumbers(rows, options.ignoreCase) : rows;
   const verified = pixelDelta ? verifyRows(checked, pixelDelta) : { rows: checked, verified: 0 };
-  return { ...verified, ignored, tooMany: false, empty, emptySides };
+  return { ...verified, ignored, tooMany: false, empty, emptySides, layoutShift: null };
 }
 
 export function rowKey(row: Row | null): string {
@@ -303,7 +323,20 @@ export function reviewKey(row: Row): string {
   return `${row.status}|${part(row.before)}|${part(row.after)}`;
 }
 
+/** How a Visual change is described wherever a row's match type is shown. */
+export const VISUAL_KIND_LABEL: Record<VisualKind, string> = {
+  unread: "Unread change",
+  "same-text": "Same text, pixels differ",
+};
+
+/** What a Visual change means, in the reviewer's words (cards and HTML export). */
+export const VISUAL_DESCRIPTION: Record<VisualKind, string> = {
+  unread: "Pixels changed where no text was read.",
+  "same-text": "The text reads the same, but its pixels differ.",
+};
+
 export function matchType(row: Row): string {
+  if (row.visual) return VISUAL_KIND_LABEL[row.visual];
   if (!row.before || !row.after) return "Unmatched";
   if (row.pixelVerified) return "Pixel-identical";
   return row.regrouped ? "Regrouped" : row.score === 1 ? "Exact" : "Fuzzy";

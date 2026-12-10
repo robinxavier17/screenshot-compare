@@ -1,6 +1,6 @@
 "use client";
 
-import type { Region } from "../core/types";
+import type { PixelRegion, Region } from "../core/types";
 import { readPixels } from "./canvas";
 import type { LoadedImage } from "./load";
 import { diffPixels, type FractionRect } from "./pixels";
@@ -17,6 +17,8 @@ export interface PixelChangeLayer {
   tint: Uint8ClampedArray;
   /** Share of compared pixels that changed. */
   ratio: number;
+  /** Connected areas of changed pixels, in layer coordinates (REL-02, REL-03). */
+  regions: PixelRegion[];
 }
 
 /**
@@ -50,7 +52,8 @@ export async function computePixelChanges(
     { type: "diff", before: b, after: a, width, height, beforeHeight, ignore: rects },
     [b, a],
   );
-  if (reply?.type === "diff") return { width, height, tint: reply.tint, ratio: reply.ratio };
+  if (reply?.type === "diff")
+    return { width, height, tint: reply.tint, ratio: reply.ratio, regions: reply.regions };
 
   const canvas = document.createElement("canvas");
   canvas.width = width;

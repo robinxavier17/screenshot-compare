@@ -18,6 +18,7 @@ It's built for QA engineers, product owners, content and localisation reviewers,
 
 - OCR text diff: Same, Changed, Removed and Added, with a word-level diff (`Copyright ~~2019~~ → 2026`) highlighted on both screenshots.
 - Pixel diff layer that tints every changed pixel, including non-text changes such as colours, borders and icons, plus the share of pixels changed.
+- **Visual changes**: areas whose pixels changed but no text change explains them are listed as reviewable items, either where OCR read no text ("Unread change") or where the text reads the same but looks different ("Same text, pixels differ"), and counted in the headline. When the whole page moved, they are not listed one by one; the result is marked incomplete instead.
 - **Side by side** or **Stacked** layouts, chosen automatically from the screenshots' shape (wide pages stack, phone screens sit side by side). Screenshots open fitted to the viewer.
 - **Swipe** and **Blend** views that overlay Before on After.
 - Fewer false alarms:

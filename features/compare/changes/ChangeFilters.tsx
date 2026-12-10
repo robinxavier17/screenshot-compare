@@ -52,7 +52,11 @@ export function ChangeFilters({
     bug: summary.bugs,
   };
   const onlyDifferences =
-    !statusFilter.same && statusFilter.changed && statusFilter.removed && statusFilter.added;
+    !statusFilter.same &&
+    statusFilter.changed &&
+    statusFilter.removed &&
+    statusFilter.added &&
+    statusFilter.visual;
 
   return (
     <div className="space-y-2.5 border-b border-line px-3.5 pt-3 pb-2.5">

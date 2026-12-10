@@ -25,7 +25,10 @@ export interface Summary {
   matched: number;
   found: number;
   total: number;
+  /** Everything to review: text differences plus Visual changes. */
   differences: number;
+  /** Changed, Removed and Added rows only. */
+  textDifferences: number;
   reviewed: number;
   expected: number;
   bugs: number;
@@ -51,7 +54,7 @@ export const plural = (count: number, word: string) => `${count} ${word}${count 
 
 /** Counts per status, match rate and review progress. */
 export function summarize(rows: readonly Row[], reviews: Reviews): Summary {
-  const counts: Record<Status, number> = { changed: 0, removed: 0, added: 0, same: 0 };
+  const counts: Record<Status, number> = { changed: 0, removed: 0, added: 0, visual: 0, same: 0 };
   let expected = 0;
   let bugs = 0;
   for (const row of rows) {
@@ -61,15 +64,18 @@ export function summarize(rows: readonly Row[], reviews: Reviews): Summary {
     if (state === "expected") expected++;
     if (state === "bug") bugs++;
   }
-  // Merged rows can share a Before item, so count distinct ids.
-  const total = new Set(rows.filter((r) => r.before).map((r) => r.before!.id)).size;
-  const found = new Set(rows.filter((r) => r.before && r.after).map((r) => r.before!.id)).size;
+  // Merged rows can share a Before item, so count distinct ids. Visual rows
+  // describe pixels, not text, so they stay out of the text match rate.
+  const textRows = rows.filter((r) => r.status !== "visual");
+  const total = new Set(textRows.filter((r) => r.before).map((r) => r.before!.id)).size;
+  const found = new Set(textRows.filter((r) => r.before && r.after).map((r) => r.before!.id)).size;
   return {
     counts,
     total,
     found,
     matched: total ? Math.round((found / total) * 100) : 0,
     differences: rows.length - counts.same,
+    textDifferences: rows.length - counts.same - counts.visual,
     reviewed: expected + bugs,
     expected,
     bugs,
@@ -154,14 +160,24 @@ export function statusLine(
       tone: "error",
       busy: false,
     };
-  let text = summary.differences
-    ? `${plural(summary.differences, "difference")} found.`
-    : "No text differences found.";
+  // Without a completeness record the pixel layer is unknown: not announced,
+  // and never "No differences". Empty sides still come from the result itself.
+  const known = completeness ?? completenessOf(result.emptySides, "pending", result.layoutShift);
+  const visual = summary.counts.visual;
+  const textDifferences = summary.textDifferences;
+  let text: string;
+  if (textDifferences && visual)
+    text = `${plural(textDifferences, "text difference")} and ${plural(visual, "visual change")} found.`;
+  else if (visual) text = `No text differences found. ${plural(visual, "visual change")} found.`;
+  else if (textDifferences) text = `${plural(textDifferences, "difference")} found.`;
+  else
+    text =
+      known.pixels === "ok" && known.layoutShift === null
+        ? "No differences found."
+        : "No text differences found.";
   if (result.verified)
     text += ` ${plural(result.verified, "OCR misread")} ignored (pixels identical).`;
   if (result.ignored) text += ` ${plural(result.ignored, "text item")} in ignored regions.`;
-  // Without a completeness record, empty sides still come from the result itself.
-  const known = completeness ?? completenessOf(result.emptySides, "ok");
   const notes = incompletenessNotes({
     ...known,
     pixels: known.pixels === "pending" ? "ok" : known.pixels,

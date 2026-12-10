@@ -33,6 +33,7 @@ vi.mock("@/lib/image/pixel-changes", () => ({
     width: 1,
     height: 1,
     tint: new Uint8ClampedArray(4),
+    regions: [],
   })),
 }));
 

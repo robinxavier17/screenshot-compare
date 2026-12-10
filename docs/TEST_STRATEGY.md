@@ -24,6 +24,7 @@
 - **Strict recall** = found ÷ expected. **Strict precision** = correct ÷ reported.
 - **Lenient** scoring also accepts an edit reported as a Removed row plus an Added row whose texts overlap the label. The reviewer still sees the change, only the label is wrong. Lenient recall and precision show how much of the strict gap is labelling rather than detection.
 - **Control false alarms**: changes reported on cases where nothing changed.
+- **Visual changes** (REL-02 + REL-03) are scored separately: rows with status `visual` are left out of the text metrics above, so those stay comparable with earlier baselines. A case's `expectVisual` lists the Visual kinds it must report; the three controls must report none. The harness re-exports until the pixel layer has finished (at most 10 s) so Visual rows are not missed, and prints a ✓ or ✗ per checked case (`summary.visualChecks`).
 
 **Rules.**
 

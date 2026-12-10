@@ -1,5 +1,5 @@
 import { incompletenessNotes } from "../core/completeness";
-import { matchType, reviewKey } from "../core/pipeline";
+import { VISUAL_DESCRIPTION, VISUAL_KIND_LABEL, matchType, reviewKey } from "../core/pipeline";
 import { wordDiff } from "../core/text";
 import {
   REVIEW_LABEL,
@@ -70,7 +70,7 @@ export const markdownExporter: Exporter = {
       "| --- | --- | --- | --- | --- |",
       ...ctx.rows.map(
         (r) =>
-          `| ${STATUS_LABEL[r.status]}${r.regrouped ? " (regrouped)" : ""} | ${escape(r.before?.text)} | ${escape(r.after?.text)} | ${percent(r) || "—"} | ${review(ctx, r) || "—"} |`,
+          `| ${STATUS_LABEL[r.status]}${r.regrouped ? " (regrouped)" : ""}${r.visual ? ` (${VISUAL_KIND_LABEL[r.visual]})` : ""} | ${escape(r.before?.text)} | ${escape(r.after?.text)} | ${percent(r) || "—"} | ${review(ctx, r) || "—"} |`,
       ),
     ].join("\n");
   },
@@ -146,6 +146,7 @@ export const jsonExporter: Exporter = {
           match: matchType(r),
           similarity: r.score,
           numberChanged: !!r.numberChanged,
+          visual: r.visual ? { kind: r.visual } : null,
           review: ctx.reviews[reviewKey(r)] ?? null,
           before: item(r.before),
           after: item(r.after),
@@ -172,6 +173,7 @@ const html = (value: string) =>
   );
 
 function diffHtml(row: Row, side: Side): string {
+  if (row.visual) return `<span class="none">${VISUAL_DESCRIPTION[row.visual]}</span>`;
   const item = row[side];
   if (!item) return '<span class="none">No matching text</span>';
   if (row.status !== "changed" || !row.before || !row.after) return html(item.text);
@@ -228,7 +230,7 @@ h1{margin:0 0 4px;font-size:22px}h3{margin:0 0 4px;font-size:11px;letter-spacing
 img{max-width:100%;border:1px solid #dde2e9;border-radius:6px;background:#fff}
 del{color:#be2a35;background:#be2a3520;text-decoration:line-through}ins{color:#18793a;background:#18793a22;text-decoration:none;font-weight:600}
 .none{color:#586372;font-style:italic}
-.changed{--c:#935700}.removed{--c:#be2a35}.added{--c:#18793a}.same{--c:#586372}
+.changed{--c:#935700}.removed{--c:#be2a35}.added{--c:#18793a}.visual{--c:#b0105a}.same{--c:#586372}
 @media(max-width:700px){.sides{grid-template-columns:1fr}}
 </style>
 </head>

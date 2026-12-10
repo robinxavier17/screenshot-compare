@@ -4,6 +4,17 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Added (REL-02 + REL-03, visual changes)
+
+- Pixel changes that no text change explains are now listed as **Visual** changes you can step through, highlight and mark Expected or Bug, with a new "Visual" status chip. Two kinds:
+  - "Unread change": pixels changed where OCR read no text. A button label OCR couldn't read ("Cancel" → "Discard") used to give "No text differences found"; it now gives "No text differences found. 1 visual change found."
+  - "Same text, pixels differ": the text reads the same on both sides but looks different, for example a case or punctuation edit while those are ignored, or a colour change on a button or badge.
+- Headline wording (changed): "N text differences and M visual changes found." when both exist; "No text differences found. M visual changes found." when only visual ones exist; "No differences found." only when the pixel layer has finished and found nothing unexplained. Text-only results still read "N differences found." Scripts that match the old wording should also accept "changes found".
+- When the whole page moved (for example 40 px down), visual changes are not listed one by one, because without alignment they would be false alarms. The status line warns "Content moved by about 40 px, so visual changes outside text were not checked." and the result is marked incomplete.
+- Text metrics are unchanged: Visual rows don't count towards "% matched", "Before elements found", or the Same, Changed, Removed and Added counts.
+- Exports: JSON changes may have the new status `"visual"`, with a new `visual: { kind }` field (`null` on text rows), and `completeness` gains `layoutShift` (px or `null`). Existing statuses and fields are unchanged. CSV and Markdown list Visual rows with their kind; the HTML report describes them.
+- Accuracy corpus: `edit-button`, `subtle-punctuation` and `subtle-case` now report their change as a Visual change (each said "No text differences found" before). Text recall and precision are identical to the FR-103 baseline. New baseline `docs/baselines/accuracy-2026-12-10-rel02-03.json`.
+
 ### Fixed (FR-103, strict numeric and punctuation validation)
 
 - Numeric edits hidden by "Ignore punctuation" (on by default) are now reported as Changed and tagged "Number changed". Previously 14 of 23 realistic numeric edits read as Same, including a removed minus sign (-5 → 5), a swapped currency (£10 → $10), a dropped percent sign (50% → 50), a thousands separator turned into a decimal point (1,000 → 1.000), and changed reference separators (INV-2024-001 → INV/2024/001).

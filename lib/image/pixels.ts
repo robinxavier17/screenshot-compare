@@ -2,6 +2,7 @@
  * Pure pixel routines. They take RGBA arrays so they run the same in a Web
  * Worker, in the browser and in unit tests.
  */
+import type { PixelRegion } from "../core/types";
 
 /** Half-width of the window used for the local mean brightness, at 1× scale. */
 const LOCAL_MEAN_RADIUS = 15;
@@ -141,7 +142,7 @@ export function diffPixels(
   beforeRows = height,
   ignore: readonly FractionRect[] = [],
   tolerance = PIXEL_TOLERANCE,
-): { tint: Uint8ClampedArray; ratio: number } {
+): { tint: Uint8ClampedArray; ratio: number; regions: PixelRegion[] } {
   const tint = new Uint8ClampedArray(width * height * 4);
   const skip = new Uint8Array(width * height);
   for (const rect of ignore) {
@@ -152,6 +153,7 @@ export function diffPixels(
     for (let y = y0; y < y1; y++) skip.fill(1, y * width + x0, y * width + x1);
   }
   const limit = Math.min(height, beforeRows) * width;
+  const changedMask = new Uint8Array(width * height);
   let changed = 0;
   let compared = 0;
   for (let pixel = 0, offset = 0; pixel < width * height; pixel++, offset += 4) {
@@ -160,9 +162,85 @@ export function diffPixels(
     const differs = pixel >= limit || channelDifference(after, before, offset) > tolerance;
     if (!differs) continue;
     changed++;
+    changedMask[pixel] = 1;
     tint.set(TINT, offset);
   }
-  return { tint, ratio: compared ? changed / compared : 0 };
+  return {
+    tint,
+    ratio: compared ? changed / compared : 0,
+    regions: changedRegions(changedMask, width, height),
+  };
+}
+
+/** Changes closer than this many pixels belong to one region (glyphs of one word or label). */
+const REGION_CELL = 8;
+/** Regions with fewer changed pixels are antialiasing specks, not changes. */
+const MIN_REGION_PIXELS = 4;
+
+/**
+ * Connected areas of changed pixels (REL-02, REL-03). The mask is binned
+ * into REGION_CELL-sized cells; cells that touch (8-neighbourhood) form one
+ * region, so nearby glyphs merge. Boxes are tight to the changed pixels
+ * (end-exclusive), sorted top to bottom, then left to right.
+ */
+export function changedRegions(
+  changed: Uint8Array,
+  width: number,
+  height: number,
+  cell = REGION_CELL,
+  minPixels = MIN_REGION_PIXELS,
+): PixelRegion[] {
+  const columns = Math.ceil(width / cell);
+  const rows = Math.ceil(height / cell);
+  // Per cell: changed-pixel count and tight bounds.
+  const count = new Uint32Array(columns * rows);
+  const bounds = new Int32Array(columns * rows * 4);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      if (!changed[y * width + x]) continue;
+      const c = Math.floor(y / cell) * columns + Math.floor(x / cell);
+      if (!count[c]++) bounds.set([x, y, x + 1, y + 1], c * 4);
+      else {
+        bounds[c * 4] = Math.min(bounds[c * 4], x);
+        bounds[c * 4 + 1] = Math.min(bounds[c * 4 + 1], y);
+        bounds[c * 4 + 2] = Math.max(bounds[c * 4 + 2], x + 1);
+        bounds[c * 4 + 3] = Math.max(bounds[c * 4 + 3], y + 1);
+      }
+    }
+
+  const regions: PixelRegion[] = [];
+  const visited = new Uint8Array(columns * rows);
+  const queue = new Int32Array(columns * rows);
+  for (let start = 0; start < count.length; start++) {
+    if (!count[start] || visited[start]) continue;
+    const region: PixelRegion = { x0: width, y0: height, x1: 0, y1: 0, pixels: 0 };
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = start;
+    visited[start] = 1;
+    while (head < tail) {
+      const c = queue[head++];
+      region.pixels += count[c];
+      region.x0 = Math.min(region.x0, bounds[c * 4]);
+      region.y0 = Math.min(region.y0, bounds[c * 4 + 1]);
+      region.x1 = Math.max(region.x1, bounds[c * 4 + 2]);
+      region.y1 = Math.max(region.y1, bounds[c * 4 + 3]);
+      const cx = c % columns;
+      const cy = Math.floor(c / columns);
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= columns || ny >= rows) continue;
+          const neighbour = ny * columns + nx;
+          if (!count[neighbour] || visited[neighbour]) continue;
+          visited[neighbour] = 1;
+          queue[tail++] = neighbour;
+        }
+    }
+    if (region.pixels >= minPixels) regions.push(region);
+  }
+  return regions.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
 }
 
 /** Share of pixels that clearly differ (any channel off by more than CLEAR_DIFFERENCE). */

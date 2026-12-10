@@ -45,6 +45,7 @@ const result = (patch: Partial<ComparisonResult> = {}): ComparisonResult => ({
   tooMany: false,
   empty: false,
   emptySides: [],
+  layoutShift: null,
   ...patch,
 });
 
@@ -55,11 +56,13 @@ describe("summarize", () => {
       [reviewKey(added)]: "expected",
     });
     expect(summary).toEqual({
-      counts: { same: 1, changed: 1, removed: 1, added: 1 },
+      // REL-02 + REL-03 added counts.visual and textDifferences; every other value is unchanged.
+      counts: { same: 1, changed: 1, removed: 1, added: 1, visual: 0 },
       total: 3,
       found: 2,
       matched: 67,
       differences: 3,
+      textDifferences: 3,
       reviewed: 2,
       expected: 1,
       bugs: 1,
@@ -72,8 +75,33 @@ describe("summarize", () => {
   });
 });
 
+// REL-02 + REL-03: Visual changes are reviewable but don't change the text metrics.
+const visualRow: Row = {
+  before: { ...item("visual-before-1", "", 600, 700), text: "" },
+  after: { ...item("visual-after-1", "", 600, 700), text: "" },
+  status: "visual",
+  score: null,
+  visual: "unread",
+};
+
+describe("summarize with Visual changes", () => {
+  it("counts them as reviewable differences without touching the text match rate", () => {
+    const base = summarize(rows, {});
+    const withVisual = summarize([...rows, visualRow], { [reviewKey(visualRow)]: "bug" });
+    expect(withVisual.counts.visual).toBe(1);
+    expect(withVisual).toMatchObject({
+      total: base.total,
+      found: base.found,
+      matched: base.matched,
+      differences: base.differences + 1,
+      textDifferences: base.differences,
+      bugs: 1,
+    });
+  });
+});
+
 describe("filterRows", () => {
-  const all = { changed: true, removed: true, added: true, same: true };
+  const all = { changed: true, removed: true, added: true, visual: true, same: true };
   it("applies status, review and case-insensitive search filters together", () => {
     const reviews = { [reviewKey(changed)]: "bug" as const };
     expect(
@@ -189,6 +217,65 @@ describe("statusLine", () => {
     }
   });
 
+  // REL-03, AC 5: the headline separates text differences from visual changes.
+  it("names text differences and visual changes separately", () => {
+    const both = [...rows, visualRow];
+    const line = statusLine(
+      "ready",
+      "",
+      none,
+      result({ rows: both }),
+      summarize(both, {}),
+      completenessOf([], "ok"),
+    );
+    expect(line.text).toBe("3 text differences and 1 visual change found.");
+  });
+
+  it("says when only visual changes were found", () => {
+    const onlyVisual = [same, visualRow];
+    const line = statusLine(
+      "ready",
+      "",
+      none,
+      result({ rows: onlyVisual }),
+      summarize(onlyVisual, {}),
+      completenessOf([], "ok"),
+    );
+    expect(line).toEqual({
+      text: "No text differences found. 1 visual change found.",
+      tone: "info",
+      busy: false,
+    });
+  });
+
+  it("says No differences only when the pixel layer finished and found nothing", () => {
+    const clean = result({ rows: [same] });
+    const cleanSummary = summarize([same], {});
+    expect(statusLine("ready", "", none, clean, cleanSummary, completenessOf([], "ok")).text).toBe(
+      "No differences found.",
+    );
+    // Still running: the text verdict only.
+    expect(
+      statusLine("ready", "", none, clean, cleanSummary, completenessOf([], "pending")).text,
+    ).toBe("No text differences found.");
+  });
+
+  it("warns when a shifted page meant visual changes were not checked", () => {
+    const line = statusLine(
+      "ready",
+      "",
+      none,
+      result({ rows: [same], layoutShift: 40 }),
+      summarize([same], {}),
+      completenessOf([], "ok", 40),
+    );
+    expect(line).toEqual({
+      text: "No text differences found. Content moved by about 40 px, so visual changes outside text were not checked.",
+      tone: "warning",
+      busy: false,
+    });
+  });
+
   it("falls back to the idle hint", () => {
     expect(statusLine("idle", "", none, null, summary).text).toBe(
       "Choose two screenshots, or try the example.",
@@ -211,7 +298,7 @@ describe("formatting", () => {
 });
 
 describe("pixel layer state (REL-01, AC 2)", () => {
-  const layer = { width: 1, height: 1, tint: new Uint8ClampedArray(4), ratio: 0 };
+  const layer = { width: 1, height: 1, tint: new Uint8ClampedArray(4), ratio: 0, regions: [] };
   it("is ok for the current inputs, failed for a failure on them, pending otherwise", () => {
     expect(pixelLayerState("k1", { key: "k1", layer }, null)).toBe("ok");
     expect(pixelLayerState("k1", null, { key: "k1", message: "boom" })).toBe("failed");

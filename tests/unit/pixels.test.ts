@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { brightMask, diffPixels, maskToRgba, regionDifference } from "@/lib/image/pixels";
+import {
+  brightMask,
+  changedRegions,
+  diffPixels,
+  maskToRgba,
+  regionDifference,
+} from "@/lib/image/pixels";
 
 function grey(width: number, height: number, value: (x: number, y: number) => number) {
   const rgba = new Uint8ClampedArray(width * height * 4);
@@ -70,5 +76,69 @@ describe("regionDifference", () => {
 
   it("treats unreadable regions as different", () => {
     expect(regionDifference(new Uint8ClampedArray(4), new Uint8ClampedArray(8))).toBe(1);
+  });
+});
+
+// REL-02 + REL-03: connected regions of changed pixels.
+describe("changedRegions", () => {
+  /** A width×height changed-pixel mask with the given rectangles set. */
+  const mask = (width: number, height: number, rects: [number, number, number, number][]) => {
+    const changed = new Uint8Array(width * height);
+    for (const [x0, y0, x1, y1] of rects)
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) changed[y * width + x] = 1;
+    return changed;
+  };
+
+  it("finds nothing in an empty mask", () => {
+    expect(changedRegions(mask(100, 100, []), 100, 100)).toEqual([]);
+  });
+
+  it("returns one tight box for a single changed glyph", () => {
+    expect(changedRegions(mask(100, 100, [[20, 30, 26, 40]]), 100, 100)).toEqual([
+      { x0: 20, y0: 30, x1: 26, y1: 40, pixels: 60 },
+    ]);
+  });
+
+  it("merges glyphs closer than one cell into one region", () => {
+    const regions = changedRegions(
+      mask(100, 100, [
+        [10, 10, 15, 20],
+        [18, 10, 23, 20],
+      ]),
+      100,
+      100,
+    );
+    expect(regions).toEqual([{ x0: 10, y0: 10, x1: 23, y1: 20, pixels: 100 }]);
+  });
+
+  it("keeps changes far apart as separate regions, top to bottom", () => {
+    const regions = changedRegions(
+      mask(200, 200, [
+        [150, 150, 160, 160],
+        [10, 10, 20, 20],
+      ]),
+      200,
+      200,
+    );
+    expect(regions.map((r) => [r.x0, r.y0])).toEqual([
+      [10, 10],
+      [150, 150],
+    ]);
+  });
+
+  it("ignores specks smaller than the minimum pixel count", () => {
+    expect(changedRegions(mask(100, 100, [[50, 50, 51, 52]]), 100, 100)).toEqual([]);
+  });
+
+  it("is returned by diffPixels, and ignore areas leave no region", () => {
+    const before = grey(40, 40, () => 255);
+    const after = grey(40, 40, (x, y) => (x >= 5 && x < 12 && y >= 5 && y < 12 ? 0 : 255));
+    expect(diffPixels(before, after, 40, 40).regions).toEqual([
+      { x0: 5, y0: 5, x1: 12, y1: 12, pixels: 49 },
+    ]);
+    const ignored = diffPixels(before, after, 40, 40, 40, [
+      { x: 0, y: 0, width: 0.5, height: 0.5 },
+    ]);
+    expect(ignored.regions).toEqual([]);
   });
 });

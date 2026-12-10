@@ -6,12 +6,14 @@ export const DIFFERENCES_ONLY: Record<Status, boolean> = {
   changed: true,
   removed: true,
   added: true,
+  visual: true,
   same: false,
 };
 const EVERYTHING: Record<Status, boolean> = {
   changed: true,
   removed: true,
   added: true,
+  visual: true,
   same: true,
 };
 

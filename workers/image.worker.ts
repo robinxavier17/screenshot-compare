@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 // Runs pixel-heavy work off the main thread so the page stays responsive.
+import type { PixelRegion } from "@/lib/core/types";
 import { readPixels } from "@/lib/image/canvas";
 import { brightMask, diffPixels, maskToRgba, type FractionRect } from "@/lib/image/pixels";
 
@@ -25,7 +26,7 @@ export type ImageWorkerRequest =
 
 export type ImageWorkerResponse =
   | { id: number; type: "mask"; rgba: Uint8ClampedArray }
-  | { id: number; type: "diff"; tint: Uint8ClampedArray; ratio: number }
+  | { id: number; type: "diff"; tint: Uint8ClampedArray; ratio: number; regions: PixelRegion[] }
   | { id: number; type: "error"; message: string };
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
@@ -48,7 +49,7 @@ scope.onmessage = (event: MessageEvent<ImageWorkerRequest>) => {
     const beforePixels = readPixels(ctx, before, width, height, { drawHeight: beforeHeight });
     before.close();
     after.close();
-    const { tint, ratio } = diffPixels(
+    const { tint, ratio, regions } = diffPixels(
       beforePixels,
       afterPixels,
       width,
@@ -56,7 +57,7 @@ scope.onmessage = (event: MessageEvent<ImageWorkerRequest>) => {
       beforeHeight,
       ignore,
     );
-    const reply: ImageWorkerResponse = { id: message.id, type: "diff", tint, ratio };
+    const reply: ImageWorkerResponse = { id: message.id, type: "diff", tint, ratio, regions };
     scope.postMessage(reply, [tint.buffer]);
   } catch (error) {
     scope.postMessage({

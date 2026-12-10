@@ -7,6 +7,7 @@ describe("completeness record (REL-01, AC 1)", () => {
       complete: true,
       text: { before: "read", after: "read" },
       pixels: "ok",
+      layoutShift: null,
     });
     expect(completenessOf([], "pending").complete).toBe(false);
     expect(completenessOf([], "failed").complete).toBe(false);
@@ -18,6 +19,24 @@ describe("completeness record (REL-01, AC 1)", () => {
       before: "empty",
       after: "empty",
     });
+  });
+});
+
+describe("layout shift (REL-02 + REL-03, AC 3)", () => {
+  it("makes the result incomplete and is recorded in pixels", () => {
+    expect(completenessOf([], "ok", 40)).toEqual({
+      complete: false,
+      text: { before: "read", after: "read" },
+      pixels: "ok",
+      layoutShift: 40,
+    });
+    expect(completenessOf([], "ok").layoutShift).toBeNull();
+  });
+
+  it("explains that visual changes were not checked, rounding the shift", () => {
+    expect(incompletenessNotes(completenessOf([], "ok", -12.6))).toEqual([
+      "Content moved by about 13 px, so visual changes outside text were not checked.",
+    ]);
   });
 });
 

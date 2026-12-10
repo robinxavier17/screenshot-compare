@@ -43,7 +43,8 @@ const args = process.argv.slice(2);
 const repeat = Number(args[args.indexOf("--repeat") + 1]) || 1;
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
 const PORT = 4190;
-const DONE = /differences? found|No text differences|No text found|Could not|Too many/;
+const DONE =
+  /differences? found|changes? found|No text differences|No text found|Could not|Too many/;
 
 const launch = () =>
   chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
@@ -99,17 +100,26 @@ async function compareCase(context, c) {
   await page.getByTestId("after-file").setInputFiles(path.join(dir, "after.png"));
   await page.getByTestId("status").filter({ hasText: DONE }).waitFor({ timeout: 180_000 });
   const ms = Date.now() - started;
+  // Visual changes (REL-02, REL-03) need the pixel layer, so export again
+  // until it has finished; a layer still pending after 10 s is reported as is.
+  let json;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await page.waitForTimeout(500);
+    json = await exportJson(page);
+    if (json.completeness?.pixels !== "pending") break;
+  }
   const status = (await page.getByTestId("status").textContent())?.trim() ?? "";
-  // Let the pixel layer finish so the export includes it.
-  await page.waitForTimeout(300);
+  await page.close();
+  return { ms, status, json };
+}
+
+async function exportJson(page) {
   await page.getByRole("button", { name: "Export" }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Download JSON" }).click(),
   ]);
-  const json = JSON.parse(await readFile(await download.path(), "utf8"));
-  await page.close();
-  return { ms, status, json };
+  return JSON.parse(await readFile(await download.path(), "utf8"));
 }
 
 async function run() {
@@ -132,18 +142,25 @@ async function run() {
           after: r.after,
         }));
         const s = score(c.expected, reported);
+        const visualKinds = json.changes
+          .filter((r) => r.status === "visual")
+          .map((r) => r.visual.kind);
+        const visualCheck = checkVisual(c, visualKinds);
         results.push({
           id: c.id,
           category: c.category,
           ms,
           status,
           pixelChange: json.summary.pixelChange,
+          completeness: json.completeness,
+          visualKinds,
+          visualCheck,
           ...s,
           raw: reported,
         });
         const mark = s.missed.length || s.falseAlarms.length ? "✗" : "✓";
         console.log(
-          `${mark} ${c.id.padEnd(24)} found ${s.found}/${s.expected} (detected ${s.detected})  false alarms ${s.falseAlarms.length}  ${(ms / 1000).toFixed(1)} s`,
+          `${mark} ${c.id.padEnd(24)} found ${s.found}/${s.expected} (detected ${s.detected})  false alarms ${s.falseAlarms.length}  visual ${visualKinds.length}${visualCheck === null ? "" : visualCheck ? " ✓" : " ✗"}  ${(ms / 1000).toFixed(1)} s`,
         );
       }
       runs.push(results);
@@ -153,6 +170,16 @@ async function run() {
     server.kill();
   }
   return runs;
+}
+
+/**
+ * Visual expectations (REL-02, REL-03): true or false when the case states
+ * one (controls expect none), null when it does not.
+ */
+function checkVisual(c, kinds) {
+  if (c.category === "control") return kinds.length === 0;
+  if (!c.expectVisual) return null;
+  return c.expectVisual.every((kind) => kinds.includes(kind));
 }
 
 function summarise(results) {
@@ -183,6 +210,11 @@ function summarise(results) {
   return {
     cases: results.length,
     perfectCases: results.filter((r) => !r.missed.length && !r.falseAlarms.length).length,
+    visualChecks: {
+      passed: results.filter((r) => r.visualCheck === true).map((r) => r.id),
+      failed: results.filter((r) => r.visualCheck === false).map((r) => r.id),
+      visualRows: total("visual"),
+    },
     recall: pct(total("found"), total("expected")),
     precision: pct(total("correct"), total("reported")),
     lenientRecall: pct(total("detected"), total("expected")),
