@@ -249,6 +249,27 @@ function shiftedDifference(
   return largest;
 }
 
+/**
+ * Calls `visit` for every After row that has a Before counterpart at
+ * `offset`, with whether Before is missing there, where Before is read, and
+ * the start of the After row. Stops when `visit` returns false.
+ */
+function forEachComparedRow(
+  width: number,
+  height: number,
+  beforeRows: number,
+  offset: number,
+  drawnAtOffset: boolean,
+  visit: (y: number, missing: boolean, from: RowSource, afterRow: number) => boolean,
+): void {
+  for (let y = 0; y < height; y++) {
+    const missing = rowState(y, offset, height, beforeRows);
+    if (missing === null) continue;
+    if (!visit(y, missing, rowSource(y, offset, width, height, drawnAtOffset), y * width * 4))
+      return;
+  }
+}
+
 function changedCount(
   before: Uint8ClampedArray,
   after: Uint8ClampedArray,
@@ -262,28 +283,34 @@ function changedCount(
   limit = Infinity,
 ): number {
   let changed = 0;
-  for (let y = 0; y < height; y++) {
-    const missing = rowState(y, offset, height, beforeRows);
-    if (missing === null) continue;
-    const from = rowSource(y, offset, width, height, drawnAtOffset);
-    const afterRow = y * width * 4;
-    const keep = 1 - from.fraction;
-    for (let x = 0; x < width; x += ALIGNMENT_COLUMN_STEP) {
-      if (skip[y * width + x]) continue;
-      if (missing) {
-        changed++;
-        continue;
+  forEachComparedRow(
+    width,
+    height,
+    beforeRows,
+    offset,
+    drawnAtOffset,
+    (y, missing, from, afterRow) => {
+      const keep = 1 - from.fraction;
+      // Counted in a local: a hot loop updating a closure variable is markedly slower.
+      let row = 0;
+      for (let x = 0; x < width; x += ALIGNMENT_COLUMN_STEP) {
+        if (skip[y * width + x]) continue;
+        if (missing) {
+          row++;
+          continue;
+        }
+        // Ranking offsets only needs a cheap signal: the green channel (most of luminance).
+        const g = x * 4 + 1;
+        const value = from.fraction
+          ? before[from.row0 + g] * keep + before[from.row1 + g] * from.fraction
+          : before[from.row0 + g];
+        if (Math.abs(after[afterRow + g] - value) > tolerance) row++;
       }
-      // Ranking offsets only needs a cheap signal: the green channel (most of luminance).
-      const g = x * 4 + 1;
-      const value = from.fraction
-        ? before[from.row0 + g] * keep + before[from.row1 + g] * from.fraction
-        : before[from.row0 + g];
-      if (Math.abs(after[afterRow + g] - value) > tolerance) changed++;
-    }
-    // Only the best candidate matters, so stop once this one is worse.
-    if (changed > limit) return changed;
-  }
+      changed += row;
+      // Only the best candidate matters, so stop once this one is worse.
+      return changed <= limit;
+    },
+  );
   return changed;
 }
 
@@ -312,6 +339,35 @@ function bestOffset(
   return { offset, atZero, best };
 }
 
+/** Ranks the candidate offsets for a pair, counting changed pixels on the sampled columns. */
+function rankOffsets(
+  before: Uint8ClampedArray,
+  after: Uint8ClampedArray,
+  width: number,
+  height: number,
+  beforeRows: number,
+  skip: Uint8Array,
+  tolerance: number,
+  step: number,
+) {
+  return bestOffset(
+    (candidate, limit) =>
+      changedCount(
+        before,
+        after,
+        width,
+        height,
+        beforeRows,
+        skip,
+        candidate,
+        tolerance,
+        false,
+        limit,
+      ),
+    step,
+  );
+}
+
 /**
  * The vertical offset that clearly fits best: a non-zero offset is used only
  * when it at least halves the changed pixels at offset 0. REL-06, H1: a
@@ -328,20 +384,14 @@ export function alignmentOffset(
   step = 1,
 ): number {
   const skip = skipMask(ignore, width, height);
-  const { offset, atZero, best } = bestOffset(
-    (candidate, limit) =>
-      changedCount(
-        before,
-        after,
-        width,
-        height,
-        beforeRows,
-        skip,
-        candidate,
-        tolerance,
-        false,
-        limit,
-      ),
+  const { offset, atZero, best } = rankOffsets(
+    before,
+    after,
+    width,
+    height,
+    beforeRows,
+    skip,
+    tolerance,
     step,
   );
   return best * 2 <= atZero ? offset : 0;
@@ -371,22 +421,31 @@ export function diffPixels(
   const changedMask = new Uint8Array(width * height);
   let changed = 0;
   let compared = 0;
-  for (let y = 0; y < height; y++) {
-    const missing = rowState(y, offset, height, beforeRows);
-    if (missing === null) continue;
-    const from = rowSource(y, offset, width, height, drawnAtOffset);
-    const afterRow = y * width * 4;
-    for (let x = 0; x < width; x++) {
-      const pixel = y * width + x;
-      if (skip[pixel]) continue;
-      compared++;
-      const differs = missing || shiftedDifference(after, before, afterRow, from, x) > tolerance;
-      if (!differs) continue;
-      changed++;
-      changedMask[pixel] = 1;
-      tint.set(TINT, pixel * 4);
-    }
-  }
+  forEachComparedRow(
+    width,
+    height,
+    beforeRows,
+    offset,
+    drawnAtOffset,
+    (y, missing, from, afterRow) => {
+      // Counted in locals, then added once per row (see changedCount).
+      let rowCompared = 0;
+      let rowChanged = 0;
+      for (let x = 0; x < width; x++) {
+        const pixel = y * width + x;
+        if (skip[pixel]) continue;
+        rowCompared++;
+        const differs = missing || shiftedDifference(after, before, afterRow, from, x) > tolerance;
+        if (!differs) continue;
+        rowChanged++;
+        changedMask[pixel] = 1;
+        tint.set(TINT, pixel * 4);
+      }
+      compared += rowCompared;
+      changed += rowChanged;
+      return true;
+    },
+  );
   return {
     tint,
     ratio: compared ? changed / compared : 0,
@@ -413,20 +472,14 @@ export function comparePixels(
   redraw?: (offset: number) => Uint8ClampedArray,
 ): { tint: Uint8ClampedArray; ratio: number; grid: ChangeGrid; offset: number } {
   const skip = skipMask(ignore, width, height);
-  const { offset, atZero, best } = bestOffset(
-    (candidate, limit) =>
-      changedCount(
-        before,
-        after,
-        width,
-        height,
-        beforeRows,
-        skip,
-        candidate,
-        PIXEL_TOLERANCE,
-        false,
-        limit,
-      ),
+  const { offset, atZero, best } = rankOffsets(
+    before,
+    after,
+    width,
+    height,
+    beforeRows,
+    skip,
+    PIXEL_TOLERANCE,
     step,
   );
   const diff = (pixels: Uint8ClampedArray, at: number, drawn: boolean) => ({

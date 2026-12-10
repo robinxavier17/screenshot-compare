@@ -5,7 +5,7 @@ Read this first at the start of every session (project instructions, "Session co
 |                |                                                                                                                            |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Active phase   | **Phase 1, Trustworthy results: in progress**                                                                              |
-| Active feature | Phase 1 quality review done ([report](phase-reports/PHASE_1.md)): not ready for approval. Open: ACC-05, ENG-02, ENG-03, D1 |
+| Active feature | ACC-05, ENG-02, ENG-03 (approved after the [Phase 1 review](phase-reports/PHASE_1.md)); D1 fixed                           |
 | Last updated   | 10 December 2026                                                                                                           |
 | Branch         | `feature/REL-02-03-visual-changes`: REL-02 + REL-03 (`cfc191e`), decisions (`293ae06`), REL-06 (`0c1b558`). Nothing pushed |
 | Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                      |
@@ -337,10 +337,10 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 
 ## Next steps
 
-1. Phase 1 quality review done on 10 December 2026: **not ready for approval** ([report](phase-reports/PHASE_1.md)). The delivered items pass every gate except one duplication finding (D1). Nothing has been pushed; REL-01, FR-103, REL-02 + REL-03 and REL-06 are committed on stacked feature branches.
-2. Product-owner decisions recorded on 10 December 2026: ADR-0007 accepted; Phase 0 signed off; FR-103 interpretation confirmed; ACC-02 decided as option (b), "Minor" (implemented in Phase 2); knock-on Visual rows accepted until REL-05. Still open: ADR-0005, corpus sources for ACC-06.
-3. Decisions requested by the Phase 1 review: accept the delivered items as increments; approve finishing ACC-05, ENG-02, ENG-03 and D1; approve pushing the stacked branches so CI runs.
-4. Remaining Phase 1 work, once approved: D1, then **ACC-05**, ENG-02, ENG-03.
+1. Phase 1 quality review done on 10 December 2026: not ready for approval ([report](phase-reports/PHASE_1.md)). Product owner decisions the same day: the delivered items (REL-01, FR-103, REL-02, REL-03, REL-06) are **accepted as increments**; finishing D1, ACC-05, ENG-02 and ENG-03 is **approved**; pushing the stacked branches is **approved** (no deployment, no merge into `main`).
+2. D1 fixed on `feature/REL-02-03-visual-changes` (duplication: 0 clones).
+3. Earlier decisions: ADR-0007 accepted; Phase 0 signed off; FR-103 interpretation confirmed; ACC-02 decided as option (b), "Minor" (Phase 2); knock-on Visual rows accepted until REL-05. Still open: ADR-0005, corpus sources for ACC-06.
+4. In progress: ACC-05, ENG-02, ENG-03 on `feature/ACC-05-ENG-02-03-ci-gates`.
 
 ## History
 
@@ -354,3 +354,4 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 | 10 Dec 2026 | 0, 1  | Product-owner decisions recorded: ADR-0007 accepted, Phase 0 signed off, FR-103 interpretation confirmed, ACC-02 = (b), knock-on Visual rows accepted.                                             |
 | 10 Dec 2026 | 1     | Independent review (2 high, 4 medium, 3 low findings) and REL-06 fixes. 249 unit, 17 E2E; text metrics unchanged; Visual checks 8 of 8 plus 1 known miss.                                          |
 | 10 Dec 2026 | 1     | Phase 1 quality review: all gates re-run (249 unit, 17 E2E, build, audit); accuracy identical to the REL-06 baseline; 1 duplication finding; not ready for approval (ACC-05, ENG-02, ENG-03 open). |
+| 10 Dec 2026 | 1     | Decisions: delivered items accepted as increments; D1, ACC-05, ENG-02, ENG-03 and pushing approved. D1 fixed (0 clones).                                                                           |
