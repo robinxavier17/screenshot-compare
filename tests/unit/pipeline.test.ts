@@ -262,6 +262,14 @@ describe("strict numeric validation in compareText (FR-103)", () => {
     expect(DEFAULT_OPTIONS.strictNumbers).toBe(true);
   });
 
+  // REL-06, AC 7 (L1): identical pixels mean OCR misread the number.
+  it("clears Number changed when pixel verification finds the pixels identical", () => {
+    const [row] = compare("Total £1,000", "Total £1.000", {}, () => 0);
+    expect(row.status).toBe("same");
+    expect(row.pixelVerified).toBe(true);
+    expect(row.numberChanged).toBeFalsy();
+  });
+
   // Every one of these was reported as Same before FR-103 (measured 10 Dec 2026).
   it.each([
     ["£10.00", "$10.00"],

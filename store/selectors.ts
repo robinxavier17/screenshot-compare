@@ -2,17 +2,18 @@
 
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { completenessOf } from "@/lib/core/completeness";
-import { compareText, rowKey, withVisualChanges, type ComparisonResult } from "@/lib/core/pipeline";
+import { compareText, rowKey, type ComparisonResult } from "@/lib/core/pipeline";
 import type { Completeness, Row } from "@/lib/core/types";
 import { regionDelta } from "@/lib/image/probe";
 import { buildLinkIndex, linkedIds } from "@/lib/view/overlay";
 import { ocrKey, useCompareStore } from "./compare";
 import type { CompareStore } from "./types";
 import {
+  applyPixelLayer,
   filterRows,
   pixelChangesKey,
   pixelLayerState,
+  resultCompleteness,
   statusLine,
   summarize,
   type StatusLine,
@@ -41,12 +42,7 @@ export function useResult(): ComparisonResult | null {
   return useMemo(() => {
     const { before, after } = images;
     if (!text || !layer || !before || !after) return text;
-    return withVisualChanges(text, layer.regions, {
-      width: layer.width,
-      height: layer.height,
-      beforeScale: layer.width / before.width,
-      afterScale: layer.width / after.width,
-    });
+    return applyPixelLayer(text, layer, { before, after });
   }, [text, layer, images]);
 }
 
@@ -133,8 +129,5 @@ export function useCompleteness(result: ComparisonResult | null): Completeness |
   const pixels = useCompareStore((s) =>
     pixelLayerState(pixelChangesKey(s), s.pixelChanges, s.pixelFailure),
   );
-  return useMemo(
-    () => (result ? completenessOf(result.emptySides, pixels, result.layoutShift) : null),
-    [result, pixels],
-  );
+  return useMemo(() => (result ? resultCompleteness(result, pixels) : null), [result, pixels]);
 }

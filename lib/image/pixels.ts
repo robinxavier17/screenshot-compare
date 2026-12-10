@@ -2,7 +2,7 @@
  * Pure pixel routines. They take RGBA arrays so they run the same in a Web
  * Worker, in the browser and in unit tests.
  */
-import type { PixelRegion } from "../core/types";
+import { buildGrid, type ChangeGrid } from "../core/grid";
 
 /** Half-width of the window used for the local mean brightness, at 1× scale. */
 const LOCAL_MEAN_RADIUS = 15;
@@ -127,12 +127,233 @@ export interface FractionRect {
   height: number;
 }
 
+/** Largest pixel layer, so tall pages stay fast and within canvas limits. */
+const MAX_LAYER_WIDTH = 1200;
+const MAX_LAYER_HEIGHT = 8000;
+
+export interface LayerGeometry {
+  /** Layer size in px: After scaled to fit the limits. */
+  width: number;
+  height: number;
+  /** Each screenshot's height when drawn at the layer width: exact, not rounded (REL-06, M1). */
+  afterDrawHeight: number;
+  beforeDrawHeight: number;
+  /** Layer px of Before below the layer that are not compared (REL-06, H2); 0 when none. */
+  croppedBefore: number;
+}
+
 /**
- * Compares two equally sized RGBA images. Rows at or beyond `beforeRows`
- * have no Before pixels and always count as changed. Pixels inside an
- * `ignore` rectangle are skipped and left out of the ratio. Returns a tint
- * layer (magenta where pixels differ, transparent elsewhere) and the share
- * of compared pixels that changed.
+ * Where both screenshots land on the pixel layer. After sets the size; Before
+ * is scaled to the same width by its own exact factor. A Before more than
+ * 1 layer px taller than the layer is reported as cropped.
+ */
+export function layerGeometry(
+  before: { width: number; height: number },
+  after: { width: number; height: number },
+): LayerGeometry {
+  let scale = Math.min(1, MAX_LAYER_WIDTH / after.width);
+  if (after.height * scale > MAX_LAYER_HEIGHT) scale = MAX_LAYER_HEIGHT / after.height;
+  const width = Math.max(1, Math.round(after.width * scale));
+  const height = Math.max(1, Math.round(after.height * scale));
+  const afterDrawHeight = (after.height * width) / after.width;
+  const beforeDrawHeight = (before.height * width) / before.width;
+  const extra = beforeDrawHeight - height;
+  return { width, height, afterDrawHeight, beforeDrawHeight, croppedBefore: extra > 1 ? extra : 0 };
+}
+
+/** Largest vertical offset tried between Before and After, in After px (REL-06, H1). */
+const MAX_ALIGNMENT = 3;
+/** Columns sampled when choosing the offset; every row is used. */
+const ALIGNMENT_COLUMN_STEP = 32;
+
+/** Ignore rectangles as a per-pixel skip mask. */
+function skipMask(ignore: readonly FractionRect[], width: number, height: number): Uint8Array {
+  const skip = new Uint8Array(width * height);
+  for (const rect of ignore) {
+    const x0 = Math.max(0, Math.floor(rect.x * width));
+    const x1 = Math.min(width, Math.ceil((rect.x + rect.width) * width));
+    const y0 = Math.max(0, Math.floor(rect.y * height));
+    const y1 = Math.min(height, Math.ceil((rect.y + rect.height) * height));
+    for (let y = y0; y < y1; y++) skip.fill(1, y * width + x0, y * width + x1);
+  }
+  return skip;
+}
+
+/** Largest channel difference between pixel `ai` of `a` and pixel `bi` of `b`. */
+function differenceAt(a: Uint8ClampedArray, ai: number, b: Uint8ClampedArray, bi: number) {
+  return Math.max(
+    Math.abs(a[ai] - b[bi]),
+    Math.abs(a[ai + 1] - b[bi + 1]),
+    Math.abs(a[ai + 2] - b[bi + 2]),
+  );
+}
+
+/**
+ * Compares After row `y` with Before row `y - offset`. Returns null when that
+ * Before row is outside the layer (an edge row with no counterpart, skipped),
+ * true when Before has no pixels there (After is taller), false otherwise.
+ */
+function rowState(y: number, offset: number, height: number, beforeRows: number) {
+  const source = y - offset;
+  if (source < 0 || source > height - 1) return null;
+  return source >= beforeRows;
+}
+
+/** Where After row `y` reads Before: start offsets of the two Before rows and the blend. */
+interface RowSource {
+  row0: number;
+  row1: number;
+  fraction: number;
+}
+
+function rowSource(
+  y: number,
+  offset: number,
+  width: number,
+  height: number,
+  drawnAtOffset: boolean,
+): RowSource {
+  // Before already drawn at the offset: same row, no interpolation needed.
+  const source = drawnAtOffset ? y : y - offset;
+  const row = Math.floor(source);
+  return {
+    row0: row * width * 4,
+    row1: Math.min(row + 1, height - 1) * width * 4,
+    fraction: source - row,
+  };
+}
+
+/**
+ * Largest channel difference between After pixel `x` of row starting at
+ * `afterRow` and Before read through `from`, interpolating between the two
+ * nearest Before rows when the offset is fractional (a capture offset on a
+ * downscaled layer).
+ */
+function shiftedDifference(
+  after: Uint8ClampedArray,
+  before: Uint8ClampedArray,
+  afterRow: number,
+  from: RowSource,
+  x: number,
+): number {
+  const a = afterRow + x * 4;
+  const b0 = from.row0 + x * 4;
+  if (!from.fraction) return differenceAt(after, a, before, b0);
+  const b1 = from.row1 + x * 4;
+  const keep = 1 - from.fraction;
+  let largest = 0;
+  for (let channel = 0; channel < 3; channel++) {
+    const value = before[b0 + channel] * keep + before[b1 + channel] * from.fraction;
+    largest = Math.max(largest, Math.abs(after[a + channel] - value));
+  }
+  return largest;
+}
+
+function changedCount(
+  before: Uint8ClampedArray,
+  after: Uint8ClampedArray,
+  width: number,
+  height: number,
+  beforeRows: number,
+  skip: Uint8Array,
+  offset: number,
+  tolerance: number,
+  drawnAtOffset = false,
+  limit = Infinity,
+): number {
+  let changed = 0;
+  for (let y = 0; y < height; y++) {
+    const missing = rowState(y, offset, height, beforeRows);
+    if (missing === null) continue;
+    const from = rowSource(y, offset, width, height, drawnAtOffset);
+    const afterRow = y * width * 4;
+    const keep = 1 - from.fraction;
+    for (let x = 0; x < width; x += ALIGNMENT_COLUMN_STEP) {
+      if (skip[y * width + x]) continue;
+      if (missing) {
+        changed++;
+        continue;
+      }
+      // Ranking offsets only needs a cheap signal: the green channel (most of luminance).
+      const g = x * 4 + 1;
+      const value = from.fraction
+        ? before[from.row0 + g] * keep + before[from.row1 + g] * from.fraction
+        : before[from.row0 + g];
+      if (Math.abs(after[afterRow + g] - value) > tolerance) changed++;
+    }
+    // Only the best candidate matters, so stop once this one is worse.
+    if (changed > limit) return changed;
+  }
+  return changed;
+}
+
+/**
+ * The vertical offset (After − Before, in layer px) with the fewest changed
+ * pixels, trying whole After pixels up to ±MAX_ALIGNMENT; `step` is layer px
+ * per After px, so on a downscaled layer the offset is fractional and Before
+ * rows are interpolated. Ties go to the smaller offset.
+ */
+function bestOffset(
+  count: (offset: number, limit: number) => number,
+  step: number,
+): { offset: number; atZero: number; best: number } {
+  const atZero = count(0, Infinity);
+  let offset = 0;
+  let best = atZero;
+  if (!atZero) return { offset, atZero, best };
+  for (let k = 1; k <= MAX_ALIGNMENT; k++)
+    for (const candidate of [k * step, -k * step]) {
+      const value = count(candidate, best);
+      if (value < best) {
+        offset = candidate;
+        best = value;
+      }
+    }
+  return { offset, atZero, best };
+}
+
+/**
+ * The vertical offset that clearly fits best: a non-zero offset is used only
+ * when it at least halves the changed pixels at offset 0. REL-06, H1: a
+ * capture that is 1–3 px off is not a page full of changes.
+ */
+export function alignmentOffset(
+  before: Uint8ClampedArray,
+  after: Uint8ClampedArray,
+  width: number,
+  height: number,
+  beforeRows = height,
+  ignore: readonly FractionRect[] = [],
+  tolerance = PIXEL_TOLERANCE,
+  step = 1,
+): number {
+  const skip = skipMask(ignore, width, height);
+  const { offset, atZero, best } = bestOffset(
+    (candidate, limit) =>
+      changedCount(
+        before,
+        after,
+        width,
+        height,
+        beforeRows,
+        skip,
+        candidate,
+        tolerance,
+        false,
+        limit,
+      ),
+    step,
+  );
+  return best * 2 <= atZero ? offset : 0;
+}
+
+/**
+ * Compares two RGBA images of the same size, After row `y` against Before
+ * row `y - offset`. Before rows at or beyond `beforeRows` have no pixels and
+ * count as changed; edge rows with no Before counterpart because of the
+ * offset are skipped, as are pixels inside an `ignore` rectangle. Returns a
+ * tint layer (magenta where pixels differ), the share of compared pixels
+ * that changed, and the change grid (REL-02, REL-03, REL-06).
  */
 export function diffPixels(
   before: Uint8ClampedArray,
@@ -142,105 +363,91 @@ export function diffPixels(
   beforeRows = height,
   ignore: readonly FractionRect[] = [],
   tolerance = PIXEL_TOLERANCE,
-): { tint: Uint8ClampedArray; ratio: number; regions: PixelRegion[] } {
+  offset = 0,
+  drawnAtOffset = false,
+): { tint: Uint8ClampedArray; ratio: number; grid: ChangeGrid } {
   const tint = new Uint8ClampedArray(width * height * 4);
-  const skip = new Uint8Array(width * height);
-  for (const rect of ignore) {
-    const x0 = Math.max(0, Math.floor(rect.x * width));
-    const x1 = Math.min(width, Math.ceil((rect.x + rect.width) * width));
-    const y0 = Math.max(0, Math.floor(rect.y * height));
-    const y1 = Math.min(height, Math.ceil((rect.y + rect.height) * height));
-    for (let y = y0; y < y1; y++) skip.fill(1, y * width + x0, y * width + x1);
-  }
-  const limit = Math.min(height, beforeRows) * width;
+  const skip = skipMask(ignore, width, height);
   const changedMask = new Uint8Array(width * height);
   let changed = 0;
   let compared = 0;
-  for (let pixel = 0, offset = 0; pixel < width * height; pixel++, offset += 4) {
-    if (skip[pixel]) continue;
-    compared++;
-    const differs = pixel >= limit || channelDifference(after, before, offset) > tolerance;
-    if (!differs) continue;
-    changed++;
-    changedMask[pixel] = 1;
-    tint.set(TINT, offset);
+  for (let y = 0; y < height; y++) {
+    const missing = rowState(y, offset, height, beforeRows);
+    if (missing === null) continue;
+    const from = rowSource(y, offset, width, height, drawnAtOffset);
+    const afterRow = y * width * 4;
+    for (let x = 0; x < width; x++) {
+      const pixel = y * width + x;
+      if (skip[pixel]) continue;
+      compared++;
+      const differs = missing || shiftedDifference(after, before, afterRow, from, x) > tolerance;
+      if (!differs) continue;
+      changed++;
+      changedMask[pixel] = 1;
+      tint.set(TINT, pixel * 4);
+    }
   }
   return {
     tint,
     ratio: compared ? changed / compared : 0,
-    regions: changedRegions(changedMask, width, height),
+    grid: buildGrid(changedMask, width, height),
   };
 }
 
-/** Changes closer than this many pixels belong to one region (glyphs of one word or label). */
-const REGION_CELL = 8;
-/** Regions with fewer changed pixels are antialiasing specks, not changes. */
-const MIN_REGION_PIXELS = 4;
-
 /**
- * Connected areas of changed pixels (REL-02, REL-03). The mask is binned
- * into REGION_CELL-sized cells; cells that touch (8-neighbourhood) form one
- * region, so nearby glyphs merge. Boxes are tight to the changed pixels
- * (end-exclusive), sorted top to bottom, then left to right.
+ * Chooses the alignment offset, then diffs at it. Used by the worker and its
+ * fallback. Interpolated rows pick the best candidate cheaply; when `redraw`
+ * is given, Before is then drawn at that exact offset by the canvas (the same
+ * resampling After went through) and the offset is kept only if that at
+ * least halves the changed pixels. Without `redraw` the interpolated rows
+ * decide.
  */
-export function changedRegions(
-  changed: Uint8Array,
+export function comparePixels(
+  before: Uint8ClampedArray,
+  after: Uint8ClampedArray,
   width: number,
   height: number,
-  cell = REGION_CELL,
-  minPixels = MIN_REGION_PIXELS,
-): PixelRegion[] {
-  const columns = Math.ceil(width / cell);
-  const rows = Math.ceil(height / cell);
-  // Per cell: changed-pixel count and tight bounds.
-  const count = new Uint32Array(columns * rows);
-  const bounds = new Int32Array(columns * rows * 4);
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++) {
-      if (!changed[y * width + x]) continue;
-      const c = Math.floor(y / cell) * columns + Math.floor(x / cell);
-      if (!count[c]++) bounds.set([x, y, x + 1, y + 1], c * 4);
-      else {
-        bounds[c * 4] = Math.min(bounds[c * 4], x);
-        bounds[c * 4 + 1] = Math.min(bounds[c * 4 + 1], y);
-        bounds[c * 4 + 2] = Math.max(bounds[c * 4 + 2], x + 1);
-        bounds[c * 4 + 3] = Math.max(bounds[c * 4 + 3], y + 1);
-      }
-    }
-
-  const regions: PixelRegion[] = [];
-  const visited = new Uint8Array(columns * rows);
-  const queue = new Int32Array(columns * rows);
-  for (let start = 0; start < count.length; start++) {
-    if (!count[start] || visited[start]) continue;
-    const region: PixelRegion = { x0: width, y0: height, x1: 0, y1: 0, pixels: 0 };
-    let head = 0;
-    let tail = 0;
-    queue[tail++] = start;
-    visited[start] = 1;
-    while (head < tail) {
-      const c = queue[head++];
-      region.pixels += count[c];
-      region.x0 = Math.min(region.x0, bounds[c * 4]);
-      region.y0 = Math.min(region.y0, bounds[c * 4 + 1]);
-      region.x1 = Math.max(region.x1, bounds[c * 4 + 2]);
-      region.y1 = Math.max(region.y1, bounds[c * 4 + 3]);
-      const cx = c % columns;
-      const cy = Math.floor(c / columns);
-      for (let dy = -1; dy <= 1; dy++)
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = cx + dx;
-          const ny = cy + dy;
-          if (nx < 0 || ny < 0 || nx >= columns || ny >= rows) continue;
-          const neighbour = ny * columns + nx;
-          if (!count[neighbour] || visited[neighbour]) continue;
-          visited[neighbour] = 1;
-          queue[tail++] = neighbour;
-        }
-    }
-    if (region.pixels >= minPixels) regions.push(region);
-  }
-  return regions.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
+  beforeRows: number,
+  ignore: readonly FractionRect[],
+  step = 1,
+  redraw?: (offset: number) => Uint8ClampedArray,
+): { tint: Uint8ClampedArray; ratio: number; grid: ChangeGrid; offset: number } {
+  const skip = skipMask(ignore, width, height);
+  const { offset, atZero, best } = bestOffset(
+    (candidate, limit) =>
+      changedCount(
+        before,
+        after,
+        width,
+        height,
+        beforeRows,
+        skip,
+        candidate,
+        PIXEL_TOLERANCE,
+        false,
+        limit,
+      ),
+    step,
+  );
+  const diff = (pixels: Uint8ClampedArray, at: number, drawn: boolean) => ({
+    ...diffPixels(pixels, after, width, height, beforeRows, ignore, PIXEL_TOLERANCE, at, drawn),
+    offset: at,
+  });
+  if (!offset || best >= atZero) return diff(before, 0, false);
+  if (!redraw) return best * 2 <= atZero ? diff(before, offset, false) : diff(before, 0, false);
+  const shifted = redraw(offset);
+  const exact = changedCount(
+    shifted,
+    after,
+    width,
+    height,
+    beforeRows,
+    skip,
+    offset,
+    PIXEL_TOLERANCE,
+    true,
+  );
+  return exact * 2 <= atZero ? diff(shifted, offset, true) : diff(before, 0, false);
 }
 
 /** Share of pixels that clearly differ (any channel off by more than CLEAR_DIFFERENCE). */

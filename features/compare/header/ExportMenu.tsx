@@ -37,12 +37,11 @@ export function ExportMenu({
   summary: Summary;
   completeness: Completeness | null;
 }) {
-  const { images, reviews, regions, pixelChanges, toast } = useCompareStore(
+  const { images, reviews, regions, toast } = useCompareStore(
     useShallow((s) => ({
       images: s.images,
       reviews: s.reviews,
       regions: s.regions,
-      pixelChanges: s.pixelChanges,
       toast: s.toast,
     })),
   );
@@ -58,12 +57,12 @@ export function ExportMenu({
       names: { before: images.before.name, after: images.after.name },
       summary: {
         matched: `${summary.matched}% matched`,
-        // Only a layer for the current inputs counts; a stale one would misreport.
-        pixelChange:
-          pixelChanges && completeness?.pixels === "ok"
-            ? formatPixelChange(pixelChanges.layer.ratio)
-            : null,
+        // Only a layer for the current inputs is in the result; a stale one would misreport.
+        pixelChange: result.pixelLayer
+          ? formatPixelChange(result.pixelLayer.ratio, result.pixelLayer.offset)
+          : null,
         ignoredRegions: regions.length,
+        pixelOffset: result.pixelLayer ? Math.round(result.pixelLayer.offset) : null,
       },
       completeness: completeness ?? undefined,
       crop: (side, box) => cropToDataUrl(images[side]!, box),

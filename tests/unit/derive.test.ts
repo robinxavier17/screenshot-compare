@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { reviewKey, type ComparisonResult } from "@/lib/core/pipeline";
 import type { Row } from "@/lib/core/types";
 import { completenessOf } from "@/lib/core/completeness";
+import { buildGrid } from "@/lib/core/grid";
 import {
+  applyPixelLayer,
   filterRows,
   formatPixelChange,
   pixelLayerState,
@@ -46,6 +48,8 @@ const result = (patch: Partial<ComparisonResult> = {}): ComparisonResult => ({
   empty: false,
   emptySides: [],
   layoutShift: null,
+  visualNotListed: 0,
+  pixelLayer: null,
   ...patch,
 });
 
@@ -120,6 +124,17 @@ describe("filterRows", () => {
     expect(
       filterRows(rows, { statusFilter: all, reviewFilter: "all", search: "12.99" }, {}),
     ).toEqual([changed]);
+  });
+
+  // REL-06, AC 9 (L3): Visual rows have no text, so search matches their label and kind.
+  it("finds Visual changes by their label and kind", () => {
+    const withVisual = [...rows, visualRow];
+    const find = (search: string) =>
+      filterRows(withVisual, { statusFilter: all, reviewFilter: "all", search }, {});
+    expect(find("visual")).toEqual([visualRow]);
+    expect(find("UNREAD")).toEqual([visualRow]);
+    expect(find("same text")).toEqual([]);
+    expect(find("badge")).toEqual([added]);
   });
 });
 
@@ -249,7 +264,11 @@ describe("statusLine", () => {
   });
 
   it("says No differences only when the pixel layer finished and found nothing", () => {
-    const clean = result({ rows: [same] });
+    // REL-06, AC 4: "found nothing" now means a pixel share of exactly 0.
+    const clean = result({
+      rows: [same],
+      pixelLayer: { ratio: 0, offset: 0, uncomparedBefore: null },
+    });
     const cleanSummary = summarize([same], {});
     expect(statusLine("ready", "", none, clean, cleanSummary, completenessOf([], "ok")).text).toBe(
       "No differences found.",
@@ -258,6 +277,44 @@ describe("statusLine", () => {
     expect(
       statusLine("ready", "", none, clean, cleanSummary, completenessOf([], "pending")).text,
     ).toBe("No text differences found.");
+  });
+
+  // REL-06, AC 4 (M2): changed pixels too small to list are not "No differences".
+  it("never says No differences while any pixel changed", () => {
+    const tiny = result({
+      rows: [same],
+      pixelLayer: { ratio: 0.00001, offset: 0, uncomparedBefore: null },
+    });
+    const line = statusLine(
+      "ready",
+      "",
+      none,
+      tiny,
+      summarize([same], {}),
+      completenessOf([], "ok"),
+    );
+    expect(line).toEqual({ text: "No text differences found.", tone: "info", busy: false });
+  });
+
+  // REL-06, AC 2 (H2): part of a taller Before was not compared.
+  it("warns, and never says No differences, when part of Before was not compared", () => {
+    const cropped = result({
+      rows: [same],
+      pixelLayer: { ratio: 0, offset: 0, uncomparedBefore: 150 },
+    });
+    const line = statusLine(
+      "ready",
+      "",
+      none,
+      cropped,
+      summarize([same], {}),
+      completenessOf([], "ok", null, 150),
+    );
+    expect(line).toEqual({
+      text: "No text differences found. The Before screenshot is 150 px taller than After, so its bottom 150 px were not checked for visual changes.",
+      tone: "warning",
+      busy: false,
+    });
   });
 
   it("warns when a shifted page meant visual changes were not checked", () => {
@@ -291,6 +348,13 @@ describe("formatting", () => {
     [0.35, "35% of pixels changed"],
   ])("formatPixelChange(%s)", (ratio, text) => expect(formatPixelChange(ratio)).toBe(text));
 
+  // REL-06, AC 1: an applied alignment is said, not hidden.
+  it("formatPixelChange names an alignment offset", () => {
+    expect(formatPixelChange(0, 1)).toBe("Pixels identical (aligned by 1 px)");
+    expect(formatPixelChange(0.024, -2)).toBe("2.4% of pixels changed (aligned by 2 px)");
+    expect(formatPixelChange(0.024, 0)).toBe("2.4% of pixels changed");
+  });
+
   it("plural", () => {
     expect(plural(1, "bug")).toBe("1 bug");
     expect(plural(0, "bug")).toBe("0 bugs");
@@ -298,7 +362,15 @@ describe("formatting", () => {
 });
 
 describe("pixel layer state (REL-01, AC 2)", () => {
-  const layer = { width: 1, height: 1, tint: new Uint8ClampedArray(4), ratio: 0, regions: [] };
+  const layer = {
+    width: 1,
+    height: 1,
+    tint: new Uint8ClampedArray(4),
+    ratio: 0,
+    grid: buildGrid(new Uint8Array(1), 1, 1),
+    offset: 0,
+    croppedBefore: 0,
+  };
   it("is ok for the current inputs, failed for a failure on them, pending otherwise", () => {
     expect(pixelLayerState("k1", { key: "k1", layer }, null)).toBe("ok");
     expect(pixelLayerState("k1", null, { key: "k1", message: "boom" })).toBe("failed");
@@ -306,5 +378,47 @@ describe("pixel layer state (REL-01, AC 2)", () => {
     // Results or failures for older inputs don't count.
     expect(pixelLayerState("k2", { key: "k1", layer }, null)).toBe("pending");
     expect(pixelLayerState("k2", null, { key: "k1", message: "boom" })).toBe("pending");
+  });
+});
+
+// REL-06, AC 10: the merge of the pixel layer into the result, formerly inside the
+// useResult hook, is a pure function.
+describe("applyPixelLayer", () => {
+  /** A 500 × 500 layer for a 1000 px wide After and a 2000 px wide Before. */
+  const layer = (patch: Record<string, unknown> = {}) => {
+    const mask = new Uint8Array(500 * 500);
+    for (let y = 50; y < 60; y++) mask.fill(1, y * 500 + 100, y * 500 + 150);
+    return {
+      width: 500,
+      height: 500,
+      tint: new Uint8ClampedArray(4),
+      ratio: 0.01,
+      grid: buildGrid(mask, 500, 500),
+      offset: 0,
+      croppedBefore: 0,
+      ...patch,
+    };
+  };
+  const sizes = { before: { width: 2000, height: 2000 }, after: { width: 1000, height: 1000 } };
+
+  it("adds Visual rows mapped onto each screenshot and records the layer summary", () => {
+    const out = applyPixelLayer(result({ rows: [same] }), layer(), sizes);
+    const visual = out.rows.filter((row) => row.status === "visual");
+    expect(visual).toHaveLength(1);
+    expect(visual[0].after).toMatchObject({ x0: 200, y0: 100, x1: 300, y1: 120 });
+    expect(visual[0].before).toMatchObject({ x0: 400, y0: 200, x1: 600, y1: 240 });
+    expect(out.pixelLayer).toEqual({ ratio: 0.01, offset: 0, uncomparedBefore: null });
+    expect(out.layoutShift).toBeNull();
+  });
+
+  it("converts the offset to After px and the cropped strip to Before px", () => {
+    const out = applyPixelLayer(
+      result({ rows: [same] }),
+      layer({ offset: 2, croppedBefore: 10 }),
+      sizes,
+    );
+    expect(out.pixelLayer).toEqual({ ratio: 0.01, offset: 4, uncomparedBefore: 40 });
+    // The Before box is moved back by the offset (2 layer px = 8 Before px).
+    expect(out.rows.find((row) => row.status === "visual")!.before).toMatchObject({ y0: 192 });
   });
 });

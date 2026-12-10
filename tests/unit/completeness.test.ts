@@ -8,6 +8,8 @@ describe("completeness record (REL-01, AC 1)", () => {
       text: { before: "read", after: "read" },
       pixels: "ok",
       layoutShift: null,
+      uncomparedBefore: null,
+      visualNotListed: 0,
     });
     expect(completenessOf([], "pending").complete).toBe(false);
     expect(completenessOf([], "failed").complete).toBe(false);
@@ -29,6 +31,8 @@ describe("layout shift (REL-02 + REL-03, AC 3)", () => {
       text: { before: "read", after: "read" },
       pixels: "ok",
       layoutShift: 40,
+      uncomparedBefore: null,
+      visualNotListed: 0,
     });
     expect(completenessOf([], "ok").layoutShift).toBeNull();
   });
@@ -36,6 +40,32 @@ describe("layout shift (REL-02 + REL-03, AC 3)", () => {
   it("explains that visual changes were not checked, rounding the shift", () => {
     expect(incompletenessNotes(completenessOf([], "ok", -12.6))).toEqual([
       "Content moved by about 13 px, so visual changes outside text were not checked.",
+    ]);
+  });
+});
+
+// REL-06, AC 2 and AC 8.
+describe("uncompared Before strip and unlisted Visual changes (REL-06)", () => {
+  it("make the result incomplete", () => {
+    expect(completenessOf([], "ok", null, 150)).toMatchObject({
+      complete: false,
+      uncomparedBefore: 150,
+    });
+    expect(completenessOf([], "ok", null, null, 12)).toMatchObject({
+      complete: false,
+      visualNotListed: 12,
+    });
+  });
+
+  it("explain what was not checked or not listed", () => {
+    expect(incompletenessNotes(completenessOf([], "ok", null, 149.6))).toEqual([
+      "The Before screenshot is 150 px taller than After, so its bottom 150 px were not checked for visual changes.",
+    ]);
+    expect(incompletenessNotes(completenessOf([], "ok", null, null, 1))).toEqual([
+      "1 more visual change was not listed.",
+    ]);
+    expect(incompletenessNotes(completenessOf([], "ok", null, null, 12))).toEqual([
+      "12 more visual changes were not listed.",
     ]);
   });
 });

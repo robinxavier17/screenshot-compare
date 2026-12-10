@@ -16,7 +16,13 @@ export interface ExportContext {
   rows: Row[];
   reviews: Record<string, ReviewState>;
   names: Record<Side, string>;
-  summary: { matched: string; pixelChange: string | null; ignoredRegions: number };
+  summary: {
+    matched: string;
+    pixelChange: string | null;
+    ignoredRegions: number;
+    /** Alignment offset of the pixel diff, in After px (REL-06); omitted by older callers. */
+    pixelOffset?: number | null;
+  };
   /** What the comparison covered (ADR-0007). Optional so older callers keep working. */
   completeness?: Completeness;
   /** Returns a PNG data URL of a padded crop around `box`, used by the HTML report. */

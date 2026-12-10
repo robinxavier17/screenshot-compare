@@ -2,14 +2,14 @@ import { insideAnyRegion } from "./regions";
 import { COMPARE_MODES, toItem, type CompareModeId, type MatchStrategy } from "./strategies";
 import { numbersDiffer } from "./numeric";
 import { normalize, similarity, type NormalizeOptions } from "./text";
-import { classifyRegions, type LayerGeometry } from "./visual";
+import type { ChangeGrid } from "./grid";
+import { classifyChanges, type LayerGeometry } from "./visual";
 import {
   SIDES,
   STATUS_ORDER,
   type Box,
   type OcrLine,
   type PerSide,
-  type PixelRegion,
   type Region,
   type Row,
   type Side,
@@ -102,6 +102,14 @@ export interface ComparisonResult {
   emptySides: Side[];
   /** Set when Visual changes were not listed because the whole page moved (see lib/core/visual.ts). */
   layoutShift: number | null;
+  /** Visual changes found but not listed because there were too many (REL-06). */
+  visualNotListed: number;
+  /**
+   * What the pixel layer for these inputs found, once it is ready (REL-06):
+   * the share of pixels changed, the alignment offset (After px) and the
+   * Before px it could not compare. Null until then.
+   */
+  pixelLayer: { ratio: number; offset: number; uncomparedBefore: number | null } | null;
 }
 
 /** Distance between box centres, relative to each image's size. */
@@ -139,12 +147,17 @@ function sameLine(item: Box, itemSize: Size, piece: Box, pieceSize: Size): boole
  */
 export function withVisualChanges(
   result: ComparisonResult,
-  regions: readonly PixelRegion[],
+  grid: ChangeGrid,
   geometry: LayerGeometry,
 ): ComparisonResult {
   const text = result.rows.filter((row) => row.status !== "visual");
-  const { rows, layoutShift } = classifyRegions(regions, text, geometry);
-  return { ...result, rows: sortRows([...text, ...rows]), layoutShift };
+  const { rows, layoutShift, notListed } = classifyChanges(grid, text, geometry);
+  return {
+    ...result,
+    rows: sortRows([...text, ...rows]),
+    layoutShift,
+    visualNotListed: notListed,
+  };
 }
 
 function sortRows(rows: Row[]): Row[] {
@@ -271,7 +284,8 @@ export function verifyRows(rows: Row[], delta: PixelDelta): { rows: Row[]; verif
     const value = delta(row.before, row.after);
     if (value === null || value > IDENTICAL_PIXELS) return row;
     verified++;
-    return { ...row, status: "same" as const, pixelVerified: true };
+    // Identical pixels mean OCR misread the text, numbers included (REL-06, L1).
+    return { ...row, status: "same" as const, pixelVerified: true, numberChanged: undefined };
   });
   return { rows: verified ? sortRows(out) : out, verified };
 }
@@ -295,7 +309,17 @@ export function compareText(input: ComparisonInput): ComparisonResult {
   const emptySides = SIDES.filter((side) => !lines[side].length);
   const empty = emptySides.length > 0;
   if (before.length * after.length > MAX_PAIRS)
-    return { rows: [], verified: 0, ignored, tooMany: true, empty, emptySides, layoutShift: null };
+    return {
+      rows: [],
+      verified: 0,
+      ignored,
+      tooMany: true,
+      empty,
+      emptySides,
+      layoutShift: null,
+      visualNotListed: 0,
+      pixelLayer: null,
+    };
   const rows = matchItems(
     before,
     after,
@@ -306,7 +330,16 @@ export function compareText(input: ComparisonInput): ComparisonResult {
   const checked =
     options.strictNumbers && !options.ignoreNumbers ? checkNumbers(rows, options.ignoreCase) : rows;
   const verified = pixelDelta ? verifyRows(checked, pixelDelta) : { rows: checked, verified: 0 };
-  return { ...verified, ignored, tooMany: false, empty, emptySides, layoutShift: null };
+  return {
+    ...verified,
+    ignored,
+    tooMany: false,
+    empty,
+    emptySides,
+    layoutShift: null,
+    visualNotListed: 0,
+    pixelLayer: null,
+  };
 }
 
 export function rowKey(row: Row | null): string {

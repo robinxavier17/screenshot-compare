@@ -112,6 +112,13 @@ export interface Completeness {
    * outside text could not be checked (REL-02 + REL-03); null otherwise.
    */
   layoutShift: number | null;
+  /**
+   * Before px at the bottom of a taller Before that the pixel layer could not
+   * compare (REL-06); null when Before was compared in full.
+   */
+  uncomparedBefore: number | null;
+  /** Visual changes found but not listed because there were too many (REL-06). */
+  visualNotListed: number;
 }
 
 export const STATUS_LABEL: Record<Status, string> = {

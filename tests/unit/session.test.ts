@@ -33,7 +33,17 @@ vi.mock("@/lib/image/pixel-changes", () => ({
     width: 1,
     height: 1,
     tint: new Uint8ClampedArray(4),
-    regions: [],
+    grid: {
+      cell: 8,
+      columns: 1,
+      rows: 1,
+      width: 1,
+      height: 1,
+      counts: new Uint32Array(1),
+      bounds: new Int32Array(4),
+    },
+    offset: 0,
+    croppedBefore: 0,
   })),
 }));
 

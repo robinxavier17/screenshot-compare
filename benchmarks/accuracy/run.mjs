@@ -51,12 +51,12 @@ const launch = () =>
 
 async function render() {
   const browser = await launch();
-  for (const c of CASES) {
+  for (const c of CASES.filter((c) => !only || c.id === only)) {
     const dir = path.join(corpus, c.id);
     await mkdir(dir, { recursive: true });
     for (const side of ["before", "after"]) {
       const page = await browser.newPage({
-        viewport: { width: c.width ?? 1280, height: c.height ?? 800 },
+        viewport: { width: c.width ?? 1280, height: c[`${side}Height`] ?? c.height ?? 800 },
         deviceScaleFactor: c.dpr ?? 1,
       });
       await page.setContent(c[side], { waitUntil: "load" });
@@ -66,7 +66,9 @@ async function render() {
     }
   }
   await browser.close();
-  console.log(`Rendered ${CASES.length} cases into ${path.relative(root, corpus)}`);
+  console.log(
+    `Rendered ${CASES.filter((c) => !only || c.id === only).length} cases into ${path.relative(root, corpus)}`,
+  );
 }
 
 async function serve() {
@@ -145,7 +147,7 @@ async function run() {
         const visualKinds = json.changes
           .filter((r) => r.status === "visual")
           .map((r) => r.visual.kind);
-        const visualCheck = checkVisual(c, visualKinds);
+        const visualCheck = checkVisual(c, visualKinds, status);
         results.push({
           id: c.id,
           category: c.category,
@@ -160,7 +162,7 @@ async function run() {
         });
         const mark = s.missed.length || s.falseAlarms.length ? "✗" : "✓";
         console.log(
-          `${mark} ${c.id.padEnd(24)} found ${s.found}/${s.expected} (detected ${s.detected})  false alarms ${s.falseAlarms.length}  visual ${visualKinds.length}${visualCheck === null ? "" : visualCheck ? " ✓" : " ✗"}  ${(ms / 1000).toFixed(1)} s`,
+          `${mark} ${c.id.padEnd(24)} found ${s.found}/${s.expected} (detected ${s.detected})  false alarms ${s.falseAlarms.length}  visual ${visualKinds.length}${VISUAL_MARK.get(visualCheck)}  ${(ms / 1000).toFixed(1)} s`,
         );
       }
       runs.push(results);
@@ -173,13 +175,26 @@ async function run() {
 }
 
 /**
- * Visual expectations (REL-02, REL-03): true or false when the case states
- * one (controls expect none), null when it does not.
+ * Visual and status expectations (REL-02, REL-03, REL-06): true or false when
+ * the case states one, "known miss" when a stated Visual change is missing
+ * and the case names the backlog item that will fix it, null otherwise.
+ * Controls without expectVisual must report no Visual rows.
  */
-function checkVisual(c, kinds) {
+const VISUAL_MARK = new Map([
+  [null, ""],
+  [true, " ✓"],
+  [false, " ✗"],
+  ["known miss", " (known miss)"],
+]);
+
+function checkVisual(c, kinds, status) {
+  if (c.expectStatus && !new RegExp(c.expectStatus).test(status)) return false;
+  if (c.expectVisual) {
+    if (c.expectVisual.every((kind) => kinds.includes(kind))) return true;
+    return c.knownVisualMiss ? "known miss" : false;
+  }
   if (c.category === "control") return kinds.length === 0;
-  if (!c.expectVisual) return null;
-  return c.expectVisual.every((kind) => kinds.includes(kind));
+  return c.expectStatus ? true : null;
 }
 
 function summarise(results) {
@@ -213,6 +228,7 @@ function summarise(results) {
     visualChecks: {
       passed: results.filter((r) => r.visualCheck === true).map((r) => r.id),
       failed: results.filter((r) => r.visualCheck === false).map((r) => r.id),
+      knownMisses: results.filter((r) => r.visualCheck === "known miss").map((r) => r.id),
       visualRows: total("visual"),
     },
     recall: pct(total("found"), total("expected")),

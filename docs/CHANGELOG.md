@@ -4,6 +4,19 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Fixed (REL-06, fixes from the independent review of REL-02 + REL-03)
+
+- Screenshots captured 1–3 px apart vertically no longer produce a page full of false Visual changes. The pixel diff aligns them first, and the pixel figure says so: "Pixels identical (aligned by 1 px)". JSON: `summary.pixelOffset` (After px; added field).
+- A Before screenshot taller than After is no longer partly ignored in silence. The result is marked incomplete: "The Before screenshot is 150 px taller than After, so its bottom 150 px were not checked for visual changes." JSON: `completeness.uncomparedBefore` (added field).
+- Screenshots of different heights were drawn at slightly different scales, which could create false Visual changes. Both are now drawn at one exact scale.
+- "No differences found." now needs a complete result with no changed pixels at all; tiny changes no longer read as an all-clear next to "<0.1% of pixels changed".
+- A text change no longer hides a nearby non-text change (an icon next to a changed price, the background of a card around it).
+- At most 200 Visual changes are listed, the largest; the rest are counted: "N more visual changes were not listed." JSON: `completeness.visualNotListed` (added field).
+- Searching the changes list now finds Visual changes by "visual", "unread" or "same text".
+- A row relabelled Same because its pixels are identical no longer keeps the "Number changed" tag.
+- Developer: `tsc` no longer type-checks the `out/` build folder, which made `npm run verify` fail after a source change until the next build.
+- Accuracy harness: three new cases (34 in all); `control-colour-only` now expects a Visual change and is reported as a known miss until REL-04. New baseline `docs/baselines/accuracy-2026-12-10-rel06.json`. Review: `docs/reviews/2026-12-10-REL-02-03-review.md`.
+
 ### Added (REL-02 + REL-03, visual changes)
 
 - Pixel changes that no text change explains are now listed as **Visual** changes you can step through, highlight and mark Expected or Bug, with a new "Visual" status chip. Two kinds:

@@ -197,6 +197,32 @@ test("a page that moved down is flagged instead of listing every moved pixel", a
   expect(await chipCount(page, "Visual")).toBe(0);
 });
 
+// REL-06, AC 2: part of a taller Before can't be compared, and the result says so.
+test("a taller Before is flagged instead of reading as no differences", async ({ page }) => {
+  const pair = path.join(__dirname, "..", "..", "fixtures", "accuracy", "height-before-taller");
+  await page.goto("/");
+  await page.getByTestId("before-file").setInputFiles(path.join(pair, "before.png"));
+  await expect(status(page)).toContainText("Choose the other screenshot");
+  await page.getByTestId("after-file").setInputFiles(path.join(pair, "after.png"));
+  await expect(status(page)).toContainText(
+    "The Before screenshot is 150 px taller than After, so its bottom 150 px were not checked for visual changes.",
+  );
+  await expect(status(page)).toHaveAttribute("data-tone", "warning");
+  await expect(status(page)).not.toContainText("No differences found.");
+  expect(await chipCount(page, "Visual")).toBe(0);
+});
+
+// REL-06, AC 10: the example's colour changes are listed as same-text Visual changes.
+test("the example lists its colour changes as Visual changes with the same text", async ({
+  page,
+}) => {
+  await openExample(page);
+  // Same is hidden by default; hide the text statuses to leave only Visual.
+  for (const label of ["Changed", "Removed", "Added"]) await chip(page, label).click();
+  await expect(changes(page).first()).toHaveAttribute("data-status", "visual");
+  await expect(changes(page).filter({ hasText: "Same text, pixels differ" })).toHaveCount(2);
+});
+
 test("drawing an ignore area removes the changes inside it from both screenshots", async ({
   page,
 }) => {
@@ -363,6 +389,8 @@ test("a failed pixel comparison is shown as a warning and recorded in the JSON e
     text: { before: "read", after: "read" },
     pixels: "failed",
     layoutShift: null,
+    uncomparedBefore: null,
+    visualNotListed: 0,
   });
 });
 

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { gridRegions } from "@/lib/core/grid";
 import {
+  alignmentOffset,
   brightMask,
-  changedRegions,
+  comparePixels,
   diffPixels,
+  layerGeometry,
   maskToRgba,
   regionDifference,
 } from "@/lib/image/pixels";
@@ -80,65 +83,121 @@ describe("regionDifference", () => {
 });
 
 // REL-02 + REL-03: connected regions of changed pixels.
-describe("changedRegions", () => {
-  /** A width×height changed-pixel mask with the given rectangles set. */
-  const mask = (width: number, height: number, rects: [number, number, number, number][]) => {
-    const changed = new Uint8Array(width * height);
-    for (const [x0, y0, x1, y1] of rects)
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) changed[y * width + x] = 1;
-    return changed;
-  };
-
-  it("finds nothing in an empty mask", () => {
-    expect(changedRegions(mask(100, 100, []), 100, 100)).toEqual([]);
-  });
-
-  it("returns one tight box for a single changed glyph", () => {
-    expect(changedRegions(mask(100, 100, [[20, 30, 26, 40]]), 100, 100)).toEqual([
-      { x0: 20, y0: 30, x1: 26, y1: 40, pixels: 60 },
-    ]);
-  });
-
-  it("merges glyphs closer than one cell into one region", () => {
-    const regions = changedRegions(
-      mask(100, 100, [
-        [10, 10, 15, 20],
-        [18, 10, 23, 20],
-      ]),
-      100,
-      100,
-    );
-    expect(regions).toEqual([{ x0: 10, y0: 10, x1: 23, y1: 20, pixels: 100 }]);
-  });
-
-  it("keeps changes far apart as separate regions, top to bottom", () => {
-    const regions = changedRegions(
-      mask(200, 200, [
-        [150, 150, 160, 160],
-        [10, 10, 20, 20],
-      ]),
-      200,
-      200,
-    );
-    expect(regions.map((r) => [r.x0, r.y0])).toEqual([
-      [10, 10],
-      [150, 150],
-    ]);
-  });
-
-  it("ignores specks smaller than the minimum pixel count", () => {
-    expect(changedRegions(mask(100, 100, [[50, 50, 51, 52]]), 100, 100)).toEqual([]);
-  });
-
+// REL-02 + REL-03: the diff carries a change grid; regions are grown from it (grid.test.ts).
+describe("diffPixels change grid", () => {
   it("is returned by diffPixels, and ignore areas leave no region", () => {
     const before = grey(40, 40, () => 255);
     const after = grey(40, 40, (x, y) => (x >= 5 && x < 12 && y >= 5 && y < 12 ? 0 : 255));
-    expect(diffPixels(before, after, 40, 40).regions).toEqual([
+    expect(gridRegions(diffPixels(before, after, 40, 40).grid)).toEqual([
       { x0: 5, y0: 5, x1: 12, y1: 12, pixels: 49 },
     ]);
     const ignored = diffPixels(before, after, 40, 40, 40, [
       { x: 0, y: 0, width: 0.5, height: 0.5 },
     ]);
-    expect(ignored.regions).toEqual([]);
+    expect(gridRegions(ignored.grid)).toEqual([]);
+  });
+});
+
+// REL-06, AC 1: small capture offsets between Before and After.
+describe("alignment", () => {
+  /** White, with a black bar on rows top..top+2 and a grey bar 20 rows lower. */
+  const page = (top: number) =>
+    grey(40, 60, (_, y) =>
+      y >= top && y < top + 3 ? 0 : y >= top + 20 && y < top + 23 ? 120 : 255,
+    );
+
+  it("diffs Before at an offset, skipping rows that have no counterpart", () => {
+    const before = page(10);
+    const after = page(11);
+    expect(diffPixels(before, after, 40, 60).ratio).toBeGreaterThan(0);
+    const aligned = diffPixels(before, after, 40, 60, 60, [], undefined, 1);
+    expect(aligned.ratio).toBe(0);
+    expect(gridRegions(aligned.grid)).toEqual([]);
+  });
+
+  it("finds the offset that clearly fits best, up to 3 px either way", () => {
+    expect(alignmentOffset(page(10), page(10), 40, 60, 60)).toBe(0);
+    expect(alignmentOffset(page(10), page(11), 40, 60, 60)).toBe(1);
+    expect(alignmentOffset(page(10), page(12), 40, 60, 60)).toBe(2);
+    expect(alignmentOffset(page(12), page(9), 40, 60, 60)).toBe(-3);
+    // Beyond the search range: no offset is used.
+    expect(alignmentOffset(page(10), page(15), 40, 60, 60)).toBe(0);
+  });
+
+  // A downscaled layer: 1 After px is less than 1 layer px, so offsets are fractional.
+  it("searches whole After pixels on a scaled layer, and diffs at fractional offsets", () => {
+    // Step 0.5 layer px per After px: a 1 layer px shift is 2 After px.
+    expect(alignmentOffset(page(10), page(11), 40, 60, 60, [], undefined, 0.5)).toBe(1);
+    // A smooth gradient moved by half a pixel matches exactly once interpolated.
+    const before = grey(8, 40, (_, y) => y * 6);
+    const after = grey(8, 40, (_, y) => Math.max(0, (y - 0.5) * 6));
+    expect(diffPixels(before, after, 8, 40, 40, [], 0, 0.5).ratio).toBe(0);
+  });
+
+  it("keeps offset 0 when shifting doesn't at least halve the changes", () => {
+    const before = grey(40, 60, () => 255);
+    const after = grey(40, 60, (x, y) => (x < 20 && y >= 20 && y < 40 ? 0 : 255));
+    expect(alignmentOffset(before, after, 40, 60, 60)).toBe(0);
+  });
+
+  it("comparePixels keeps an offset only if Before redrawn at it really fits", () => {
+    // The redraw returns Before drawn 1 px lower, exactly as the canvas would.
+    const fits = comparePixels(page(10), page(11), 40, 60, 60, [], 1, () => page(11));
+    expect(fits.offset).toBe(1);
+    expect(fits.ratio).toBe(0);
+    // A redraw that doesn't match (here: unshifted) rejects the offset.
+    const rejected = comparePixels(page(10), page(11), 40, 60, 60, [], 1, () => page(10));
+    expect(rejected.offset).toBe(0);
+    expect(rejected.ratio).toBeGreaterThan(0);
+  });
+
+  it("comparePixels aligns, then diffs: a 1 px nudge leaves nothing changed", () => {
+    const result = comparePixels(page(10), page(11), 40, 60, 60, []);
+    expect(result.offset).toBe(1);
+    expect(result.ratio).toBe(0);
+    expect(gridRegions(result.grid)).toEqual([]);
+  });
+});
+
+// REL-06, AC 2 and 3: both screenshots at one exact scale; a taller Before is reported.
+describe("layerGeometry", () => {
+  it("scales both screenshots by the same exact factor and reports the cropped strip", () => {
+    expect(layerGeometry({ width: 1280, height: 950 }, { width: 1280, height: 800 })).toEqual({
+      width: 1200,
+      height: 750,
+      afterDrawHeight: 750,
+      beforeDrawHeight: 890.625,
+      croppedBefore: 140.625,
+    });
+  });
+
+  it("reports nothing cropped when Before is not taller", () => {
+    expect(layerGeometry({ width: 1000, height: 800 }, { width: 1000, height: 800 })).toEqual({
+      width: 1000,
+      height: 800,
+      afterDrawHeight: 800,
+      beforeDrawHeight: 800,
+      croppedBefore: 0,
+    });
+    expect(
+      layerGeometry({ width: 500, height: 300 }, { width: 1000, height: 800 }).croppedBefore,
+    ).toBe(0);
+  });
+
+  it("ignores sub-pixel differences from rounding", () => {
+    // 1000 × 801 drawn at 1000 px wide is 801 px: 1 px taller than After is not cropped.
+    expect(
+      layerGeometry({ width: 1000, height: 801 }, { width: 1000, height: 800 }).croppedBefore,
+    ).toBe(0);
+    expect(
+      layerGeometry({ width: 1000, height: 802 }, { width: 1000, height: 800 }).croppedBefore,
+    ).toBe(2);
+  });
+
+  it("keeps very tall pages within the layer limits", () => {
+    const geometry = layerGeometry({ width: 1200, height: 20000 }, { width: 1200, height: 16000 });
+    expect(geometry.height).toBe(8000);
+    expect(geometry.width).toBe(600);
+    expect(geometry.beforeDrawHeight).toBe(10000);
   });
 });

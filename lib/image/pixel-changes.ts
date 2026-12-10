@@ -1,14 +1,11 @@
 "use client";
 
-import type { PixelRegion, Region } from "../core/types";
+import type { ChangeGrid } from "../core/grid";
+import type { Region } from "../core/types";
 import { readPixels } from "./canvas";
 import type { LoadedImage } from "./load";
-import { diffPixels, type FractionRect } from "./pixels";
+import { comparePixels, layerGeometry, type FractionRect } from "./pixels";
 import { imageWorker } from "./worker-client";
-
-/** The pixel diff runs at most this wide and this tall; plenty for a tint layer. */
-const MAX_LAYER_WIDTH = 1200;
-const MAX_LAYER_HEIGHT = 8000;
 
 export interface PixelChangeLayer {
   width: number;
@@ -17,10 +14,13 @@ export interface PixelChangeLayer {
   tint: Uint8ClampedArray;
   /** Share of compared pixels that changed. */
   ratio: number;
-  /** Connected areas of changed pixels, in layer coordinates (REL-02, REL-03). */
-  regions: PixelRegion[];
+  /** Changed pixels per 8 px cell, in layer coordinates (REL-02, REL-03, REL-06). */
+  grid: ChangeGrid;
+  /** Vertical offset (After − Before, layer px) the diff was aligned by (REL-06). */
+  offset: number;
+  /** Layer px at the bottom of a taller Before that were not compared (REL-06); 0 when none. */
+  croppedBefore: number;
 }
-
 /**
  * Tints every pixel that differs, outside ignore regions. Before is scaled
  * to After's width so same-layout screenshots line up. Runs in the image
@@ -31,11 +31,10 @@ export async function computePixelChanges(
   after: LoadedImage,
   ignore: readonly Region[],
 ): Promise<PixelChangeLayer> {
-  let scale = Math.min(1, MAX_LAYER_WIDTH / after.width);
-  if (after.height * scale > MAX_LAYER_HEIGHT) scale = MAX_LAYER_HEIGHT / after.height;
-  const width = Math.max(1, Math.round(after.width * scale));
-  const height = Math.max(1, Math.round(after.height * scale));
-  const beforeHeight = Math.round((before.height * width) / before.width);
+  const { width, height, afterDrawHeight, beforeDrawHeight, croppedBefore } = layerGeometry(
+    before,
+    after,
+  );
   const rects: FractionRect[] = ignore.map(({ x, y, width: w, height: h }) => ({
     x,
     y,
@@ -49,21 +48,43 @@ export async function computePixelChanges(
     createImageBitmap(after.bitmap),
   ]);
   const reply = await imageWorker.request(
-    { type: "diff", before: b, after: a, width, height, beforeHeight, ignore: rects },
+    {
+      type: "diff",
+      before: b,
+      after: a,
+      width,
+      height,
+      afterHeight: afterDrawHeight,
+      beforeHeight: beforeDrawHeight,
+      step: width / after.width,
+      ignore: rects,
+    },
     [b, a],
   );
-  if (reply?.type === "diff")
-    return { width, height, tint: reply.tint, ratio: reply.ratio, regions: reply.regions };
+  if (reply?.type === "diff") {
+    const { tint, ratio, grid, offset } = reply;
+    return { width, height, tint, ratio, grid, offset, croppedBefore };
+  }
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  const afterPixels = readPixels(ctx, a, width, height);
-  const beforePixels = readPixels(ctx, b, width, height, { drawHeight: beforeHeight });
+  const afterPixels = readPixels(ctx, a, width, height, { drawHeight: afterDrawHeight });
+  const beforePixels = readPixels(ctx, b, width, height, { drawHeight: beforeDrawHeight });
   return {
     width,
     height,
-    ...diffPixels(beforePixels, afterPixels, width, height, beforeHeight, rects),
+    ...comparePixels(
+      beforePixels,
+      afterPixels,
+      width,
+      height,
+      beforeDrawHeight,
+      rects,
+      width / after.width,
+      (offset) => readPixels(ctx, b, width, height, { drawHeight: beforeDrawHeight, top: offset }),
+    ),
+    croppedBefore,
   };
 }

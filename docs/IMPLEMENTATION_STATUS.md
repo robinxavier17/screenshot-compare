@@ -2,15 +2,90 @@
 
 Read this first at the start of every session (project instructions, "Session continuity").
 
-|                |                                                                                                                                                       |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                                                         |
-| Active feature | REL-02 + REL-03 done and committed. Next: ACC-05, then ENG-02                                                                                         |
-| Last updated   | 10 December 2026                                                                                                                                      |
-| Branch         | FR-103 committed on `feature/FR-103-strict-numbers` (`76dfce5`). REL-02 + REL-03 committed on `feature/REL-02-03-visual-changes` (`cfc191e`), from it |
-| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                                                 |
+|                |                                                                                                                                          |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                                            |
+| Active feature | REL-06 (review fixes) done, uncommitted. Next: ACC-05, then ENG-02                                                                       |
+| Last updated   | 10 December 2026                                                                                                                         |
+| Branch         | `feature/REL-02-03-visual-changes`: REL-02 + REL-03 (`cfc191e`), decisions (`293ae06`); REL-06 proposed on the same branch, before merge |
+| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                                    |
 
 ## Phase 1
+
+### REL-06: Fixes from the independent review
+
+Status: **Done**, 10 December 2026. The product owner asked for an independent review of REL-01, FR-103 and REL-02 + REL-03, then a fix plan, then the fixes. The review is saved in [reviews/2026-12-10-REL-02-03-review.md](reviews/2026-12-10-REL-02-03-review.md); the plan and its eleven acceptance criteria were written in [BACKLOG.md](BACKLOG.md#rel-06) before any code. The tests came next and failed first: 4 test files could not load the missing modules and 6 assertions failed. The 3 new corpus cases failed on the old build (`control-nudge-1` and `control-nudge-2`: 23 false Visual changes each; `height-before-taller`: 4 false Visual changes and no warning).
+
+What changed:
+
+- `lib/core/grid.ts` (new, pure): the change grid (changed pixels and tight bounds per 8 px cell), `markBox`, and `gridRegions`, which grows regions from the cells that are left. The worker sends the grid instead of finished regions.
+- `lib/core/visual.ts`: `classifyChanges` replaces `classifyRegions`. Text rows claim the cells they explain first, then regions are grown from the rest (M3). Before boxes are compared at the layer's alignment offset, and the page-shift check uses what remains after it (H1). At most 200 Visual rows, the largest; the rest are counted (L2).
+- `lib/image/pixels.ts`:
+  - `layerGeometry` draws both screenshots at one exact scale and reports a cropped Before strip (M1, H2).
+  - `alignmentOffset` and `comparePixels` try offsets of up to ±3 After px. On a downscaled layer the offset is fractional, so the best candidate is picked with interpolated rows, then Before is redrawn at that exact offset by the canvas and the offset is kept only if that at least halves the changed pixels (H1). `diffPixels` diffs at the offset, skipping edge rows with no counterpart.
+- `lib/image/canvas.ts`: `readPixels` can draw at a vertical offset. The worker and its fallback pass the redraw; bitmaps are now closed in a `finally`.
+- `lib/core/completeness.ts`: `uncomparedBefore` and `visualNotListed`, with their notes (H2, L2).
+- `lib/core/pipeline.ts`: `ComparisonResult` gains `visualNotListed` and `pixelLayer` (share changed, offset in After px, uncompared Before px). Pixel verification clears `numberChanged` (L1).
+- `store/derive.ts`: `applyPixelLayer` (pure; formerly inside the `useResult` hook) and `resultCompleteness`. The headline says "No differences found." only for a complete result with a pixel share of exactly 0 (M2). Search matches a Visual row's label and kind (L3). `formatPixelChange` adds "(aligned by N px)".
+- UI and exports: the pixel figure shows the alignment; JSON `summary.pixelOffset` (After px; null without a pixel layer).
+- Accuracy harness: `knownVisualMiss` and `expectStatus`; `control-colour-only` now expects a same-text Visual change and is reported as a known miss until REL-04 (M4). New cases `control-nudge-1`, `control-nudge-2` and `height-before-taller` (34 in all); `--render --only <id>` renders one case.
+- Found while implementing: `tsc` also type-checked the copy of the image worker inside the `out/` build folder, so after a source change `npm run verify` failed until the next build. `tsconfig.json` now excludes `out`.
+
+Review probes, re-run on the fixed production build (each pair fed through the app, results read from its JSON export):
+
+| Probe                                                                   | Before REL-06                                                | After REL-06                                                                                                            |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Page moved 1 px / 2 px (1280 wide)                                      | 23 false Visual changes each                                 | "No differences found.", "Pixels identical (aligned by 1 px / 2 px)"                                                    |
+| Page moved 1, 2, 3 px down and 2 px up (2560 wide, layer at 0.47 scale) | not measured                                                 | "No differences found." in all four, aligned by 1, 2, 3 and −2 px                                                       |
+| Before 150 px taller, block in the extra strip (1000 wide)              | "No differences found." and "Pixels identical"               | Warning: "The Before screenshot is 150 px taller than After, so its bottom 150 px were not checked for visual changes." |
+| Before 150 px taller (1280 wide, rounding case)                         | 4 false Visual changes                                       | 0 Visual changes, same warning                                                                                          |
+| 1×1 and 2×2 px change (2560 wide)                                       | "No differences found." next to "<0.1% of pixels changed"    | "No text differences found."                                                                                            |
+| Icon 6 px from a changed price; card background around it               | Not listed                                                   | Listed (unit tests)                                                                                                     |
+| 16,700-region noise pattern (pure functions, 1,000 text rows)           | 16,700 Visual rows; classification 142 ms on the main thread | 200 rows and "16500 more visual changes were not listed."; classification 23 ms                                         |
+
+Acceptance criteria (all met):
+
+| AC                                  | Evidence                                                                                                                                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Small offsets                    | `pixels.test.ts` "alignment" (6 tests); `visual.test.ts` offset tests; corpus `control-nudge-1` and `-2`: no text differences, no Visual rows; probes above; JSON `summary.pixelOffset`; `export.test.ts` |
+| 2. Taller Before                    | `layerGeometry` tests; `completeness.test.ts`; `derive.test.ts`; corpus `height-before-taller` (status note matched); E2E "a taller Before is flagged…"                                                   |
+| 3. Exact scale                      | `layerGeometry` test (890.625, not rounded); `height-before-taller`: 0 Visual rows                                                                                                                        |
+| 4. No false all-clear               | `derive.test.ts` "never says No differences while any pixel changed"; probes dot1, dot2                                                                                                                   |
+| 5. Text explains only its own cells | `visual.test.ts` icon and card tests; `grid.test.ts` merge distance (15 px merge, two cells apart don't); REL-02 + REL-03 AC 1 corrected                                                                  |
+| 6. Honest controls                  | Harness: `control-colour-only` reported as "known miss" (REL-04); controls without `expectVisual` must have 0 Visual rows                                                                                 |
+| 7. Pixel-identical rows             | `pipeline.test.ts` "clears Number changed…"                                                                                                                                                               |
+| 8. Bounded list                     | `visual.test.ts` cap test (250 regions → 200 largest, 50 counted); `completeness.test.ts` note                                                                                                            |
+| 9. Search                           | `derive.test.ts` "finds Visual changes by their label and kind"                                                                                                                                           |
+| 10. Test gaps                       | `applyPixelLayer` unit-tested (scales, offset in After px, uncompared strip in Before px); E2E asserts the example's 2 same-text Visual changes                                                           |
+| 11. No regression                   | Text metrics identical to the FR-103 baseline in all 31 existing cases; deterministic across 2 runs; performance below                                                                                    |
+
+Deliberate changes to existing tests (all others unchanged):
+
+- The 6 region tests moved from `pixels.test.ts` to `grid.test.ts`, because regions are now grown from the grid. Their expectations are unchanged.
+- `visual.test.ts`: the tests call `classifyChanges` with a grid instead of `classifyRegions` with regions; two exact results gain `notListed: 0`; the result fixture gains `visualNotListed` and `pixelLayer`.
+- `derive.test.ts` "says No differences only when the pixel layer finished and found nothing" now supplies a pixel share of 0 (AC 4). Fixtures gain the new fields.
+- Exact completeness objects in `completeness.test.ts`, `export.test.ts` and the E2E "a failed pixel comparison…" gain `uncomparedBefore: null` and `visualNotListed: 0`. The session test's mocked layer gains `grid`, `offset` and `croppedBefore`.
+
+Quality gates (run 10 December 2026; none assumed):
+
+| Gate                                            | Result                                                                                                                                                                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Type checking, linting (0 warnings), formatting | Pass                                                                                                                                                                                                                     |
+| Unit and integration                            | **249 passed** (was 219: 30 new)                                                                                                                                                                                         |
+| Coverage                                        | `lib/core` 100 % lines; all files 80.24 % lines (was 78.15 %)                                                                                                                                                            |
+| E2E (real OCR)                                  | **17 passed** (15 existing, one with the change listed above, plus 2 new)                                                                                                                                                |
+| Production build                                | Pass                                                                                                                                                                                                                     |
+| Unused code (knip), duplication (jscpd)         | 0 findings; 0 clones                                                                                                                                                                                                     |
+| Accuracy (34 cases, 2 runs, deterministic)      | Text metrics unchanged: strict recall 68.3 %, precision 54.9 %, control false alarms 1. Visual checks 8 passed, 0 failed, 1 known miss. Baseline `docs/baselines/accuracy-2026-12-10-rel06.json`                         |
+| Performance                                     | A/B on the same machine, alignment on against off, twice each: harness median 2,876 and 2,869 ms against 2,855 and 2,860 ms (within noise). Offset search on a 1,200 × 8,000 layer, worst case: 45–56 ms (in the worker) |
+| Security and privacy                            | No new network use or storage; privacy E2E passes                                                                                                                                                                        |
+
+Known limitations:
+
+- Only vertical offsets are aligned. A page moved 3 px sideways still lists 2 unread Visual changes (probe). REL-05 covers larger and horizontal moves.
+- After alignment, the up to 3 edge rows that have no counterpart are not compared.
+- When a page moved by 1–3 px and nothing else changed, the result is "No differences found." The pixel figure says "aligned by N px" and the JSON records the offset.
+- Knock-on Visual rows (accepted until REL-05): 2 cases gained one each, because merging no longer hides a moved element next to moved text (`struct-removed-row` 4 → 5, `struct-added-row` 3 → 4).
 
 ### REL-02 + REL-03: Visual changes
 
@@ -262,17 +337,18 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 
 ## Next steps
 
-1. Nothing has been pushed. REL-01, FR-103 and REL-02 + REL-03 are committed on stacked feature branches.
+1. Review REL-06, then commit it on `feature/REL-02-03-visual-changes` (commands in the completion report). Nothing has been pushed. REL-01, FR-103 and REL-02 + REL-03 are committed on stacked feature branches.
 2. Product-owner decisions recorded on 10 December 2026: ADR-0007 accepted; Phase 0 signed off; FR-103 interpretation confirmed; ACC-02 decided as option (b), "Minor" (implemented in Phase 2); knock-on Visual rows accepted until REL-05. Still open: ADR-0005, corpus sources for ACC-06.
 3. Next feature in Phase 1: **ACC-05** (accuracy harness in CI with a no-regression gate), then ENG-02 and ENG-03.
 
 ## History
 
-| Date        | Phase | Summary                                                                                                                                                |
-| ----------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 10 Dec 2026 | 0     | Baseline assessment, accuracy harness, governing documents. No product changes.                                                                        |
-| 10 Dec 2026 | 0     | Documentation layout reorganised (CLAUDE.md, benchmarks/, fixtures/, performance, security, changelog, phase report). 2.6 s median corrected.          |
-| 10 Dec 2026 | 1     | REL-01 done: degraded comparisons (pixel-layer failure, empty sides) surfaced in the UI and exports. 120 unit, 12 E2E; accuracy unchanged.             |
-| 10 Dec 2026 | 1     | FR-103 done: strict numeric validation. 189 unit, 13 E2E; strict recall 56.1 → 68.3 % on 31 cases; no new false alarms.                                |
-| 10 Dec 2026 | 1     | REL-02 + REL-03 done: Visual changes listed and counted; shifted pages flagged. 219 unit, 15 E2E; text metrics unchanged; Visual checks 6 of 6.        |
-| 10 Dec 2026 | 0, 1  | Product-owner decisions recorded: ADR-0007 accepted, Phase 0 signed off, FR-103 interpretation confirmed, ACC-02 = (b), knock-on Visual rows accepted. |
+| Date        | Phase | Summary                                                                                                                                                   |
+| ----------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 10 Dec 2026 | 0     | Baseline assessment, accuracy harness, governing documents. No product changes.                                                                           |
+| 10 Dec 2026 | 0     | Documentation layout reorganised (CLAUDE.md, benchmarks/, fixtures/, performance, security, changelog, phase report). 2.6 s median corrected.             |
+| 10 Dec 2026 | 1     | REL-01 done: degraded comparisons (pixel-layer failure, empty sides) surfaced in the UI and exports. 120 unit, 12 E2E; accuracy unchanged.                |
+| 10 Dec 2026 | 1     | FR-103 done: strict numeric validation. 189 unit, 13 E2E; strict recall 56.1 → 68.3 % on 31 cases; no new false alarms.                                   |
+| 10 Dec 2026 | 1     | REL-02 + REL-03 done: Visual changes listed and counted; shifted pages flagged. 219 unit, 15 E2E; text metrics unchanged; Visual checks 6 of 6.           |
+| 10 Dec 2026 | 0, 1  | Product-owner decisions recorded: ADR-0007 accepted, Phase 0 signed off, FR-103 interpretation confirmed, ACC-02 = (b), knock-on Visual rows accepted.    |
+| 10 Dec 2026 | 1     | Independent review (2 high, 4 medium, 3 low findings) and REL-06 fixes. 249 unit, 17 E2E; text metrics unchanged; Visual checks 8 of 8 plus 1 known miss. |

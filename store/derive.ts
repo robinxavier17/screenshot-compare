@@ -4,19 +4,27 @@
  * subscriptions and memoisation.
  */
 import { completenessOf, incompletenessNotes } from "@/lib/core/completeness";
-import { reviewKey, type ComparisonResult } from "@/lib/core/pipeline";
+import {
+  VISUAL_KIND_LABEL,
+  reviewKey,
+  withVisualChanges,
+  type ComparisonResult,
+} from "@/lib/core/pipeline";
 import {
   SIDES,
   SIDE_NAME,
+  STATUS_LABEL,
   type Completeness,
   type PerSide,
   type PixelLayerState,
   type Region,
   type ReviewState,
   type Row,
+  type Size,
   type Status,
 } from "@/lib/core/types";
 import type { LoadedImage } from "@/lib/image/load";
+import type { PixelChangeLayer } from "@/lib/image/pixel-changes";
 import type { CompareStore, Phase, ReviewFilter } from "./types";
 
 export interface Summary {
@@ -92,11 +100,58 @@ export function filterRows(rows: readonly Row[], filters: RowFilters, reviews: R
     if (reviewFilter === "unreviewed" && state) return false;
     if ((reviewFilter === "expected" || reviewFilter === "bug") && state !== reviewFilter)
       return false;
-    return (
-      !query ||
-      `${row.before?.text ?? ""} ${row.after?.text ?? ""}`.toLocaleLowerCase().includes(query)
-    );
+    return !query || searchText(row).includes(query);
   });
+}
+
+/** What search matches: the text on both sides, or a Visual row's label and kind (REL-06). */
+const searchText = (row: Row) =>
+  (row.visual
+    ? `${STATUS_LABEL.visual} ${VISUAL_KIND_LABEL[row.visual]}`
+    : `${row.before?.text ?? ""} ${row.after?.text ?? ""}`
+  ).toLocaleLowerCase();
+
+/**
+ * Adds what the pixel layer found to a text result (REL-02, REL-03, REL-06):
+ * Visual rows mapped onto each screenshot, the layout shift, and the layer
+ * summary (share changed, alignment offset in After px, uncompared Before px).
+ */
+export function applyPixelLayer(
+  result: ComparisonResult,
+  layer: PixelChangeLayer,
+  sizes: PerSide<Size>,
+): ComparisonResult {
+  const beforeScale = layer.width / sizes.before.width;
+  const afterScale = layer.width / sizes.after.width;
+  const merged = withVisualChanges(result, layer.grid, {
+    width: layer.width,
+    height: layer.height,
+    beforeScale,
+    afterScale,
+    offset: layer.offset,
+  });
+  return {
+    ...merged,
+    pixelLayer: {
+      ratio: layer.ratio,
+      offset: layer.offset / afterScale,
+      uncomparedBefore: layer.croppedBefore > 0 ? layer.croppedBefore / beforeScale : null,
+    },
+  };
+}
+
+/** The completeness record for a result and the pixel layer state (ADR-0007). */
+export function resultCompleteness(
+  result: ComparisonResult,
+  pixels: PixelLayerState,
+): Completeness {
+  return completenessOf(
+    result.emptySides,
+    pixels,
+    result.layoutShift,
+    result.pixelLayer?.uncomparedBefore ?? null,
+    result.visualNotListed,
+  );
 }
 
 /** Identifies the inputs of a pixel diff, or "" when a screenshot is missing. */
@@ -162,7 +217,7 @@ export function statusLine(
     };
   // Without a completeness record the pixel layer is unknown: not announced,
   // and never "No differences". Empty sides still come from the result itself.
-  const known = completeness ?? completenessOf(result.emptySides, "pending", result.layoutShift);
+  const known = completeness ?? resultCompleteness(result, "pending");
   const visual = summary.counts.visual;
   const textDifferences = summary.textDifferences;
   let text: string;
@@ -170,9 +225,10 @@ export function statusLine(
     text = `${plural(textDifferences, "text difference")} and ${plural(visual, "visual change")} found.`;
   else if (visual) text = `No text differences found. ${plural(visual, "visual change")} found.`;
   else if (textDifferences) text = `${plural(textDifferences, "difference")} found.`;
+  // REL-06, AC 4: "No differences" needs a complete result whose pixels didn't change at all.
   else
     text =
-      known.pixels === "ok" && known.layoutShift === null
+      known.complete && result.pixelLayer?.ratio === 0
         ? "No differences found."
         : "No text differences found.";
   if (result.verified)
@@ -186,9 +242,13 @@ export function statusLine(
   return { text: [text, ...notes].join(" "), tone: "warning", busy: false };
 }
 
-/** "Pixels identical", "<0.1% of pixels changed", "2.4% …" or "35% …". */
-export function formatPixelChange(ratio: number): string {
-  if (ratio === 0) return "Pixels identical";
+/**
+ * "Pixels identical", "<0.1% of pixels changed", "2.4% …" or "35% …", plus
+ * "(aligned by N px)" when the diff was aligned (REL-06).
+ */
+export function formatPixelChange(ratio: number, offset = 0): string {
   const percent = ratio < 0.001 ? "<0.1" : (ratio * 100).toFixed(ratio < 0.1 ? 1 : 0);
-  return `${percent}% of pixels changed`;
+  const text = ratio === 0 ? "Pixels identical" : `${percent}% of pixels changed`;
+  const aligned = Math.round(Math.abs(offset));
+  return aligned ? `${text} (aligned by ${aligned} px)` : text;
 }

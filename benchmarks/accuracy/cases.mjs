@@ -11,8 +11,12 @@
  * because the app may group a phrase with its neighbours on the same line.
  *
  * expectVisual (REL-02, REL-03) names the Visual change kinds a case must
- * report, beyond its text changes. Controls must report none. Other cases
- * are not checked for Visual rows.
+ * report, beyond its text changes. Controls without expectVisual must report
+ * none. Other cases are not checked for Visual rows. knownVisualMiss names
+ * the backlog item that will fix a Visual change the app can't see yet: the
+ * case is then reported as a known miss rather than a failure (REL-06).
+ * expectStatus is a pattern the status line must match (REL-06).
+ * beforeHeight / afterHeight give one side its own viewport height.
  *
  * Categories let the report show where accuracy is weak. Cases are kept
  * small and readable: one idea per case, plus a few dense "realistic" ones.
@@ -89,7 +93,7 @@ const withRows = (changes, rows = BASE_ROWS) =>
 
 // ---------- the corpus ----------
 
-/** @type {Array<{id:string, category:string, note:string, width?:number, height?:number, dpr?:number, before:string, after:string, expected:Array<{status:string, before?:string, after?:string}>, expectVisual?:Array<"unread"|"same-text">}>} */
+/** @type {Array<{id:string, category:string, note:string, width?:number, height?:number, dpr?:number, before:string, after:string, expected:Array<{status:string, before?:string, after?:string}>, expectVisual?:Array<"unread"|"same-text">, knownVisualMiss?:string, expectStatus?:string, beforeHeight?:number, afterHeight?:number}>} */
 export const CASES = [
   // Controls: nothing changed in the text. Any reported change is a false alarm.
   {
@@ -107,6 +111,9 @@ export const CASES = [
     before: page({ rows: BASE_ROWS }),
     after: page({ rows: BASE_ROWS, ink: "#1f2937", muted: "#6b7280" }),
     expected: [],
+    // The colours did change; the pixel tolerance can't see it yet (REL-06, AC 6).
+    expectVisual: ["same-text"],
+    knownVisualMiss: "REL-04",
   },
   {
     id: "control-shift-down",
@@ -114,6 +121,24 @@ export const CASES = [
     note: "Whole page moves down 40 px, no text changes",
     before: page({ rows: BASE_ROWS }),
     after: page({ rows: BASE_ROWS, topPad: 40 }),
+    expected: [],
+  },
+
+  // REL-06, AC 1: a capture offset of 1 or 2 px is not a change.
+  {
+    id: "control-nudge-1",
+    category: "control",
+    note: "Whole page moves down 1 px, nothing else changes",
+    before: page({ rows: BASE_ROWS }),
+    after: page({ rows: BASE_ROWS, topPad: 1 }),
+    expected: [],
+  },
+  {
+    id: "control-nudge-2",
+    category: "control",
+    note: "Whole page moves down 2 px, nothing else changes",
+    before: page({ rows: BASE_ROWS }),
+    after: page({ rows: BASE_ROWS, topPad: 2 }),
     expected: [],
   },
 
@@ -317,6 +342,22 @@ export const CASES = [
     before: page({ rows: BASE_ROWS }),
     after: page({ rows: withRows({ "Renewal date": "21 March 2026" }), topPad: 60 }),
     expected: [{ status: "changed", before: "14 March", after: "21 March" }],
+  },
+
+  // REL-06, AC 2 and 3: Before is taller, with a block only in the extra strip.
+  {
+    id: "height-before-taller",
+    category: "layout shift",
+    note: "Before is 950 px tall with a block below 800 px; After is 800 px",
+    beforeHeight: 950,
+    before: page({
+      rows: BASE_ROWS,
+      extra:
+        '<div style="position:absolute;top:870px;left:100px;width:300px;height:60px;background:#2a5ad0"></div>',
+    }),
+    after: page({ rows: BASE_ROWS }),
+    expected: [],
+    expectStatus: "Before screenshot is 150 px taller than After",
   },
 
   // FR-103: numeric edits that "Ignore punctuation" used to hide.

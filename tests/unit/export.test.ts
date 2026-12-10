@@ -109,6 +109,23 @@ describe("html report", () => {
 });
 
 // REL-01, AC 5: exports say when a comparison is incomplete.
+// REL-06, AC 1: the alignment offset is recorded next to the pixel figure.
+describe("pixel offset in exports", () => {
+  it("JSON records summary.pixelOffset when the caller passes it", () => {
+    const ctx = context();
+    ctx.summary = {
+      ...ctx.summary,
+      pixelChange: "Pixels identical (aligned by 1 px)",
+      pixelOffset: 1,
+    };
+    const data = JSON.parse(jsonExporter.build(ctx));
+    expect(data.summary).toMatchObject({
+      pixelChange: "Pixels identical (aligned by 1 px)",
+      pixelOffset: 1,
+    });
+  });
+});
+
 describe("completeness in exports", () => {
   const incomplete = completenessOf(["after"], "failed");
   const withCompleteness = (completeness: Completeness | undefined) => ({
@@ -124,6 +141,8 @@ describe("completeness in exports", () => {
       text: { before: "read", after: "empty" },
       pixels: "failed",
       layoutShift: null,
+      uncomparedBefore: null,
+      visualNotListed: 0,
     });
     // Every field that existed before is unchanged; only `completeness` differs.
     delete data.completeness;

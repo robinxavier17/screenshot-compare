@@ -28,7 +28,6 @@ export function ChangeFilters({
     statusFilter,
     reviewFilter,
     search,
-    pixelRatio,
     toggleStatus,
     setDifferencesOnly,
     setReviewFilter,
@@ -38,7 +37,6 @@ export function ChangeFilters({
       statusFilter: state.statusFilter,
       reviewFilter: state.reviewFilter,
       search: state.search,
-      pixelRatio: state.pixelChanges?.layer.ratio ?? null,
       toggleStatus: state.toggleStatus,
       setDifferencesOnly: state.setDifferencesOnly,
       setReviewFilter: state.setReviewFilter,
@@ -81,14 +79,14 @@ export function ChangeFilters({
         </span>
       ) : (
         // Only a layer for the current inputs is shown; a stale one would misreport.
-        pixelRatio !== null &&
+        result?.pixelLayer &&
         completeness?.pixels === "ok" && (
           <span
             data-testid="pixel-stat"
             className="inline-flex items-center gap-1.5 rounded-full bg-pixel-change/10 px-2.5 py-0.5 text-xs tabular-nums before:size-2 before:rounded-sm before:bg-pixel-change"
             title="Share of pixels that differ, outside ignored areas"
           >
-            {formatPixelChange(pixelRatio)}
+            {formatPixelChange(result.pixelLayer.ratio, result.pixelLayer.offset)}
           </span>
         )
       )}
