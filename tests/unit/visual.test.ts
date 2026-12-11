@@ -216,6 +216,18 @@ describe("classifyChanges after the review (REL-06)", () => {
   });
 });
 
+// REL-07, AC 3: a reordered Same row no longer explains the pixels under it.
+describe("reordered rows (REL-07)", () => {
+  it("lists the pixel change of a reordered Same row instead of explaining it", () => {
+    const moved = same(at("b1", "£10.00", 700, 200), at("a1", "£10.00", 700, 440));
+    const grid = changes(region(702, 205, 790, 235), region(702, 445, 790, 475));
+    expect(classifyChanges(grid, [moved], GEOMETRY).rows).toEqual([]);
+    const rows = classifyChanges(grid, [{ ...moved, reordered: true }], GEOMETRY).rows;
+    expect(rows).toHaveLength(2);
+    expect(rows.every((row) => row.status === "visual")).toBe(true);
+  });
+});
+
 describe("withVisualChanges", () => {
   const base = (rows: Row[]): ComparisonResult => ({
     rows,

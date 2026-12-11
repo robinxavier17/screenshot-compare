@@ -112,6 +112,38 @@ describe("overlay", () => {
   });
 });
 
+// UX-01: matching text is highlighted by how exactly it matched.
+describe("match kind of Same highlights", () => {
+  const same = (before: TextItem, after: TextItem, patch: Partial<Row> = {}): Row => ({
+    before,
+    after,
+    status: "same",
+    score: 1,
+    ...patch,
+  });
+  const matchOf = (r: Row) =>
+    buildOverlay([r], "after", { width: 1000, height: 1000 }).map((box) => box.match);
+
+  it("marks identical text on both sides as an exact match", () => {
+    expect(matchOf(same(item("b", "Save changes"), item("a", "Save changes")))).toEqual(["exact"]);
+  });
+
+  it("marks text equal only after the ignore options as equivalent", () => {
+    // Letter case and punctuation differ; the options made them equal.
+    expect(matchOf(same(item("b", "Log in"), item("a", "LOG IN!")))).toEqual(["equivalent"]);
+  });
+
+  it("marks a pair made Same by identical pixels as equivalent", () => {
+    const verified = same(item("b", "£9.99"), item("a", "£9 .99"), { pixelVerified: true });
+    expect(matchOf(verified)).toEqual(["equivalent"]);
+  });
+
+  it("gives differences no match kind", () => {
+    const changed: Row = { ...row(item("b", "£9.99"), item("a", "£12.99")) };
+    expect(matchOf(changed)).toEqual([undefined]);
+  });
+});
+
 describe("link index", () => {
   it("joins items transitively across rows", () => {
     // o1 merged with n1 and n2; o3 is on its own.

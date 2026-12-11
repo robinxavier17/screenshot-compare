@@ -1,6 +1,6 @@
 # ADR-0006: A labelled accuracy corpus as the measure of comparison quality
 
-- Status: Accepted for the harness (Phase 0). The CI gate is Proposed (Phase 1).
+- Status: Accepted for the harness (Phase 0). The CI gate is implemented (ACC-05) and ran green in GitHub CI on 10 December 2026.
 - Date: 10 December 2026 (paths updated the same day, when the repository layout was reorganised before review)
 
 ## Context

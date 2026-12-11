@@ -72,6 +72,13 @@ export interface Row {
   numberChanged?: boolean;
   /** Set on Visual rows only: why the pixel change was listed. */
   visual?: VisualKind;
+  /** Paired by position because the content was reordered (REL-07, ADR-0008). */
+  repositioned?: boolean;
+  /**
+   * Reordered, but nothing now sits at its old position: kept as a text match,
+   * and it no longer explains the pixels under it (REL-07).
+   */
+  reordered?: boolean;
 }
 
 /**

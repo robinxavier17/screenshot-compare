@@ -223,3 +223,30 @@ describe("Visual changes in exports", () => {
     expect(page).toContain("Pixels changed where no text was read");
   });
 });
+
+// REL-07, AC 8: rows re-paired by position say so wherever the match type is shown.
+describe("rows matched by position in exports", () => {
+  const swapped: Row = {
+    before: item("b-price", "£10.00", 700, 200),
+    after: item("a-price", "£20.00", 700, 200),
+    status: "changed",
+    score: 0.67,
+    numberChanged: true,
+    repositioned: true,
+  };
+  const ctx = () => ({ ...context(), rows: [swapped] });
+
+  it("JSON, CSV, Markdown and HTML show the match type", () => {
+    expect(JSON.parse(jsonExporter.build(ctx())).changes[0]).toMatchObject({
+      status: "changed",
+      match: "Matched by position",
+      numberChanged: true,
+    });
+    expect(csvExporter.build(ctx())).toContain("Matched by position");
+    // Markdown has no Match column: like "(regrouped)", it goes in the status cell.
+    expect(markdownExporter.build(ctx())).toContain(
+      "| Changed (matched by position) | £10.00 | £20.00 |",
+    );
+    expect(htmlExporter.build(ctx())).toContain("Matched by position");
+  });
+});

@@ -29,6 +29,20 @@ export interface OverlayBox {
   height: number;
   /** Word highlights as percentages of the box. Only changed words for changed rows. */
   marks: OverlayMark[];
+  /**
+   * Same rows only (UX-01): "exact" when the text is identical on both sides,
+   * "equivalent" when it is equal only because of the ignore options or
+   * because the pixels were identical.
+   */
+  match?: SameMatch;
+}
+
+type SameMatch = "exact" | "equivalent";
+
+/** How a Same row matched; undefined for every other status. */
+function sameMatch(row: Row): SameMatch | undefined {
+  if (row.status !== "same") return undefined;
+  return row.before && row.after && row.before.text === row.after.text ? "exact" : "equivalent";
 }
 
 /** Builds the clickable highlight boxes for one viewer. */
@@ -75,6 +89,7 @@ export function buildOverlay(
       width: (boxWidth / size.width) * 100,
       height: (boxHeight / size.height) * 100,
       marks,
+      match: sameMatch(row),
     });
   }
   return boxes;

@@ -98,28 +98,28 @@ flowchart LR
 
 ## Performance
 
-| Area          | What was done                                                                                                                        | Result                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| Text matching | Banded Levenshtein (Ukkonen) with early exit at the threshold; property-tested against the textbook algorithm on 20,000 random cases | **9.8–10.3× faster**: 800 × 800 items 2.0 s → 0.20 s (`npm run bench`, 2-vCPU cloud container, 10 December 2026) |
-| OCR           | One Tesseract worker per screenshot, so both are read in parallel; worker, WebAssembly core and model are self-hosted                | Demo pair: 3.9 s with the original single-file app → 2.9 s (median of 3 cold runs)                               |
-| Pixel work    | Pixel diff and light-on-dark mask run in a Web Worker with `OffscreenCanvas`                                                         | The page stays responsive during processing                                                                      |
-| Re-matching   | OCR is cached per image and language, and pixel verification is cached per box pair                                                  | Settings, filters, swap and ignore areas update without reading the text again                                   |
-| Rendering     | Virtualised changes list (TanStack Virtual), memoised highlight components, OCR library loaded on demand                             | Long lists stay smooth; 215 KB of gzipped JavaScript on first load (budget 250 KB)                               |
+| Area          | What was done                                                                                                                        | Result                                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Text matching | Banded Levenshtein (Ukkonen) with early exit at the threshold; property-tested against the textbook algorithm on 20,000 random cases | **8–10× faster**: 800 × 800 items about 2.0 s → 0.2–0.25 s (`npm run bench`, 2-vCPU cloud container, four runs on 10 December 2026: 8.2–10.3×) |
+| OCR           | One Tesseract worker per screenshot, so both are read in parallel; worker, WebAssembly core and model are self-hosted                | Demo pair: 3.9 s with the original single-file app → 2.9 s (median of 3 cold runs)                                                             |
+| Pixel work    | Pixel diff and light-on-dark mask run in a Web Worker with `OffscreenCanvas`                                                         | The page stays responsive during processing                                                                                                    |
+| Re-matching   | OCR is cached per image and language, and pixel verification is cached per box pair                                                  | Settings, filters, swap and ignore areas update without reading the text again                                                                 |
+| Rendering     | Virtualised changes list (TanStack Virtual), memoised highlight components, OCR library loaded on demand                             | Long lists stay smooth; 215 KB of gzipped JavaScript on first load (budget 250 KB)                                                             |
 
 ## Accuracy
 
-Comparison quality is measured, not assumed. A labelled corpus of 34 screenshot pairs (edits, numbers, structure, rendering, shifted pages, controls with no change) runs through the production build with real OCR, and every reported change is scored against the expected one ([test strategy](docs/TEST_STRATEGY.md#accuracy)).
+Comparison quality is measured, not assumed. A labelled corpus of 35 screenshot pairs (edits, numbers, structure, reordered values, rendering, shifted pages, controls with no change) runs through the production build with real OCR, and every reported change is scored against the expected one ([test strategy](docs/TEST_STRATEGY.md#accuracy)).
 
-| Measure (10 December 2026)                        | Result                                               |
-| ------------------------------------------------- | ---------------------------------------------------- |
-| Strict recall / precision (right status and text) | 68.3 % / 54.9 %                                      |
-| Lenient recall / precision (change found at all)  | 87.8 % / 86.3 %                                      |
-| Control false alarms                              | 1 (OCR misreads a recoloured page)                   |
-| Visual checks                                     | 8 passed, 1 known miss (small colour change, REL-04) |
-| Repeat runs                                       | Identical                                            |
-| End-to-end time, 1280 × 800 pair                  | 2.85 s median (2-vCPU cloud container)               |
+| Measure (11 December 2026)                        | Result                                                                |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| Strict recall / precision (right status and text) | 69.8 % / 56.6 %                                                       |
+| Lenient recall / precision (change found at all)  | 88.4 % / 86.8 %                                                       |
+| Control false alarms                              | 1 (OCR misreads a recoloured page)                                    |
+| Visual checks                                     | 8 passed, 1 known miss (small colour change, REL-04)                  |
+| Repeat runs                                       | Identical                                                             |
+| End-to-end time, 1280 × 800 pair                  | 2.85–3.35 s median (2-vCPU cloud container; varies by day, same code) |
 
-Raw results: [`docs/baselines/accuracy-2026-12-10-rel06.json`](docs/baselines/accuracy-2026-12-10-rel06.json). CI fails if accuracy drops below this baseline (`npm run accuracy:gate`, thresholds in [`benchmarks/accuracy/thresholds.json`](benchmarks/accuracy/thresholds.json)). Raising the strict figures is the goal of Phase 2 of the [roadmap](docs/IMPLEMENTATION_ROADMAP.md).
+Raw results: [`docs/baselines/accuracy-2026-12-11-rel07.json`](docs/baselines/accuracy-2026-12-11-rel07.json). CI fails if accuracy drops below this baseline (`npm run accuracy:gate`, thresholds in [`benchmarks/accuracy/thresholds.json`](benchmarks/accuracy/thresholds.json)). Raising the strict figures is the goal of Phase 2 of the [roadmap](docs/IMPLEMENTATION_ROADMAP.md).
 
 ## Testing
 

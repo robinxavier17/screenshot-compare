@@ -4,6 +4,30 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Changed (UX-01, matching text highlight)
+
+- Matching text (the Same filter) is easier to read. Text identical on both sides now has a light green fill with no underline or outline, and the fill sits just outside the letters. Text that is equal only because of the ignore options or identical pixels keeps a plain grey fill. A selected or hovered match has a deeper fill; no ring or line is drawn over matching text. Highlights for differences are unchanged.
+
+### Backlog (11 December 2026)
+
+- Proposed TXT-01 (report text size changes, with an option to ignore them), INP-01 (load an image from a URL in the web app) and INP-02 (capture a web page from a URL through the CLI, locally).
+
+### Fixed (REL-07, reordered content)
+
+- Values that swap rows (for example two prices in a pricing table) are now reported. Before, each value found its identical twin and the result read "No text differences found." with nothing listed. Now each position is compared with what it shows: "£10.00 → £20.00" at row 1, "£20.00 → £10.00" at row 2, labelled "Matched by position", with "Number changed". Shifts, insertions and removals are unaffected ([ADR-0008](adr/0008-reordered-content-matched-by-position.md)).
+- Exports: re-paired rows have the match type "Matched by position" (JSON `match`, CSV, HTML); Markdown adds "(matched by position)" to the status.
+- Accuracy corpus: new case `struct-swapped-values` (35 cases); strict recall 69.8 %, precision 56.6 %. New baseline `docs/baselines/accuracy-2026-12-11-rel07.json`; the CI thresholds moved up with it.
+
+### Documentation (11 December 2026)
+
+- Phases 6–8 added to the roadmap (region categories and business rules; SDK and Playwright integration; MCP server), with proposed items VIS-01, RUL-01, SDK-01, PWT-01, MCP-01.
+
+### Documentation (implementation audit, 10 December 2026)
+
+- New `docs/IMPLEMENTATION_AUDIT.md`: every backlog item and requirement verified against source, tests and the running build; every check re-run; scorecard; architectural readiness; next ten tasks.
+- Statuses brought up to date: ACC-05 and ENG-02 done (green in GitHub CI); NFR-03 and FR-21 partial because content swapped between rows is hidden (REL-07 proposed); FR-01, FR-02 and FR-16 under-tested; ADR-0006's CI gate implemented. README benchmark range widened to what repeated runs show (8.2–10.3×).
+- Proposed backlog items: REL-07, ACC-07, ENG-09, ARC-01.
+
 ### Added (ACC-05, ENG-02, ENG-03: CI gates and README)
 
 - CI now fails if accuracy drops below the committed baseline: a new `accuracy` job builds the app, runs the labelled corpus twice and runs `npm run accuracy:gate`, keeping the results as an artifact. Thresholds: `benchmarks/accuracy/thresholds.json`, kept equal to the baseline they name by a unit test.
