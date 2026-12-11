@@ -44,6 +44,7 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 | [ENG-08](#eng-08) | Performance on tall pages and large batches                             | P3       | 5     | NFR-06               | Not started                                  |
 | [ENG-05](#eng-05) | Dependency updates                                                      | P3       | any   | —                    | Not started                                  |
 | [UX-01](#ux-01)   | Readable highlight for matching text                                    | P2       | any   | FR-11                | Done (11 Dec 2026)                           |
+| [UX-02](#ux-02)   | Fill-only highlights in distinct colours for every status               | P2       | any   | FR-11                | Done (11 Dec 2026)                           |
 | [VIS-01](#vis-01) | Region categories for Visual changes (icon, colour, layout, image)      | P2       | 6     | FR-21                | Proposed (11 Dec 2026)                       |
 | [RUL-01](#rul-01) | Business rules checked against results                                  | P2       | 6     | —                    | Proposed (11 Dec 2026)                       |
 | [SDK-01](#sdk-01) | Reusable SDK with a documented public API                               | P2       | 7     | FR-40                | Proposed (11 Dec 2026)                       |
@@ -496,8 +497,20 @@ Acceptance criteria, written before implementation:
 2. **The letters are never covered.** The fill extends 2 px beyond the OCR box, so the ascenders and descenders stay clear. No line or ring is drawn on matching text.
 3. **Equivalent matches stay grey.** Same text that is equal only because of the ignore options (case, punctuation) or identical pixels keeps the neutral grey fill, without an underline, so "exact" and "treated as equal" can still be told apart.
 4. **Selection and hover stay visible without a ring.** A selected match has a deeper fill in its colour, a hovered one a slightly deeper fill (revised 11 December 2026 at the product owner's request: rings made text harder to read).
-5. **Differences are unchanged.** Changed, Removed, Added and Visual highlights keep their colours and underline.
+5. **Differences are unchanged.** Changed, Removed, Added and Visual highlights keep their colours and underline. (Superseded the same day by [UX-02](#ux-02), which removes the underline everywhere.)
 6. **Tested.** Unit tests cover the exact / equivalent / no-match classification (`lib/view/overlay.ts`); screenshots of the example comparison checked in light and dark mode, and with a match selected.
+
+### UX-02
+
+**Status: Done, 11 December 2026.** Requested by the product owner after UX-01: remove the underline and ring from every comparison highlight and show each status by colour alone.
+
+Acceptance criteria, written before implementation:
+
+1. **Fill only, for every status.** Changed, Removed, Added, Same and Visual highlights are a plain colour fill: no underline, no outline, no ring, in any state.
+2. **Distinct colours.** Removed red, Added yellow, Same (exact) green, Same (equivalent) grey. Changed moves from amber to blue so it can't be confused with Added's yellow; Visual stays pink. The status chips, the list and the HTML export use the same colours.
+3. **Readable.** The fill extends 2 px beyond the OCR box so letters are never covered; status text colours meet WCAG AA (at least 4.5:1) in light and dark mode.
+4. **Selection and hover without a ring.** Hover deepens the fill a little and selection deepens it more.
+5. **Tested.** Unit tests for the fill rule (`lib/view/highlight.ts`): no underline or ring in any state; rest, hover and selection strengths. Screenshots of both viewers checked.
 
 ## Phases 6–8: proposed by the product owner, 11 December 2026
 

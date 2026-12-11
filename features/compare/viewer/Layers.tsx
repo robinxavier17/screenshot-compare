@@ -5,6 +5,7 @@ import { CloseIcon } from "@/components/ui/icons";
 import { rowKey } from "@/lib/core/pipeline";
 import type { Region } from "@/lib/core/types";
 import type { PixelChangeLayer } from "@/lib/image/pixel-changes";
+import { highlightFill } from "@/lib/view/highlight";
 import type { OverlayBox } from "@/lib/view/overlay";
 import { useCompareStore } from "@/store/compare";
 import type { Draft } from "./usePointerTools";
@@ -17,32 +18,11 @@ const percentBox = (left: number, top: number, width: number, height: number) =>
   height: `${height}%`,
 });
 
-const markShadow = (selected: boolean, hovered: boolean) =>
-  selected
-    ? "0 0 0 2px var(--c), inset 0 -3px var(--c)"
-    : hovered
-      ? "inset 0 -3px var(--c)"
-      : "inset 0 -2px color-mix(in srgb, var(--c) 70%, transparent)";
-
-/**
- * Matching text (UX-01): a plain fill, with no line or ring anywhere near the
- * letters. The fill reaches 2 px beyond the OCR box (which hugs the glyphs);
- * hover and selection only deepen the fill.
- */
-const matchFill = (selected: boolean, hovered: boolean) => {
-  const fill = selected
-    ? "color-mix(in srgb, var(--c) 32%, transparent)"
-    : hovered
-      ? "color-mix(in srgb, var(--c) 22%, transparent)"
-      : "var(--hl)";
-  return { background: fill, boxShadow: `0 0 0 2px ${fill}` };
-};
-
 // Actions are read at call time instead of subscribed to, so hundreds of
 // highlights add no store subscriptions.
 const actions = () => useCompareStore.getState();
 
-/** One clickable OCR item: changed words are marked, the rest is invisible. */
+/** One clickable OCR item: its words are filled in the status colour, the rest is invisible. */
 export const Highlight = memo(function Highlight({
   box,
   selected,
@@ -76,12 +56,10 @@ export const Highlight = memo(function Highlight({
       {box.marks.map((mark, index) => (
         <span
           key={index}
-          className="pointer-events-none absolute rounded-[3px] bg-[var(--hl)]"
+          className="pointer-events-none absolute rounded-[2px]"
           style={{
             ...percentBox(mark.left, mark.top, mark.width, mark.height),
-            ...(box.match
-              ? matchFill(selected, hovered)
-              : { boxShadow: markShadow(selected, hovered) }),
+            ...highlightFill(selected, hovered),
           }}
         />
       ))}

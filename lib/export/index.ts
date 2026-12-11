@@ -236,7 +236,7 @@ h1{margin:0 0 4px;font-size:22px}h3{margin:0 0 4px;font-size:11px;letter-spacing
 img{max-width:100%;border:1px solid #dde2e9;border-radius:6px;background:#fff}
 del{color:#be2a35;background:#be2a3520;text-decoration:line-through}ins{color:#18793a;background:#18793a22;text-decoration:none;font-weight:600}
 .none{color:#586372;font-style:italic}
-.changed{--c:#935700}.removed{--c:#be2a35}.added{--c:#18793a}.visual{--c:#b0105a}.same{--c:#586372}
+.changed{--c:#1d5fbf}.removed{--c:#be2a35}.added{--c:#7a5800}.visual{--c:#b0105a}.same{--c:#586372}
 @media(max-width:700px){.sides{grid-template-columns:1fr}}
 </style>
 </head>
