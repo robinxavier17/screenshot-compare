@@ -24,6 +24,20 @@ const markShadow = (selected: boolean, hovered: boolean) =>
       ? "inset 0 -3px var(--c)"
       : "inset 0 -2px color-mix(in srgb, var(--c) 70%, transparent)";
 
+/**
+ * Matching text (UX-01): a plain fill, with no line or ring anywhere near the
+ * letters. The fill reaches 2 px beyond the OCR box (which hugs the glyphs);
+ * hover and selection only deepen the fill.
+ */
+const matchFill = (selected: boolean, hovered: boolean) => {
+  const fill = selected
+    ? "color-mix(in srgb, var(--c) 32%, transparent)"
+    : hovered
+      ? "color-mix(in srgb, var(--c) 22%, transparent)"
+      : "var(--hl)";
+  return { background: fill, boxShadow: `0 0 0 2px ${fill}` };
+};
+
 // Actions are read at call time instead of subscribed to, so hundreds of
 // highlights add no store subscriptions.
 const actions = () => useCompareStore.getState();
@@ -49,8 +63,9 @@ export const Highlight = memo(function Highlight({
       title={box.item.text}
       data-testid="highlight"
       data-status={box.status}
+      data-match={box.match}
       tabIndex={interactive ? 0 : -1}
-      className={`status-${box.status} absolute ${selected || hovered ? "z-[4]" : ""} ${interactive ? "" : "pointer-events-none"}`}
+      className={`status-${box.status} ${box.match === "exact" ? "match-exact" : ""} absolute ${selected || hovered ? "z-[4]" : ""} ${interactive ? "" : "pointer-events-none"}`}
       style={percentBox(box.left, box.top, box.width, box.height)}
       onMouseEnter={() => actions().hover(key)}
       onMouseLeave={() => actions().hover("")}
@@ -64,7 +79,9 @@ export const Highlight = memo(function Highlight({
           className="pointer-events-none absolute rounded-[3px] bg-[var(--hl)]"
           style={{
             ...percentBox(mark.left, mark.top, mark.width, mark.height),
-            boxShadow: markShadow(selected, hovered),
+            ...(box.match
+              ? matchFill(selected, hovered)
+              : { boxShadow: markShadow(selected, hovered) }),
           }}
         />
       ))}

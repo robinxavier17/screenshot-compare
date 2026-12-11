@@ -10,6 +10,18 @@ Read this first at the start of every session (project instructions, "Session co
 | Branch         | `main` at `ee299c7` (Phase 0 and 1 merged, deployed). Audit `4c08cd0` on `docs/implementation-audit`; REL-07 proposed on `feature/REL-07-reordered-content`, from it |
 | Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                                                                |
 
+## Any time
+
+### UX-01: Readable highlight for matching text
+
+Requested by the product owner on 11 December 2026. Acceptance criteria: [BACKLOG.md](BACKLOG.md#ux-01).
+
+- `lib/view/overlay.ts`: each highlight box gets `match` — `"exact"` when a Same row's text is identical on both sides, `"equivalent"` when it is Same only through the ignore options or identical pixels, none for differences.
+- `features/compare/viewer/Layers.tsx` and `app/globals.css`: matching text uses a fill that extends 2 px past the OCR box and no underline; exact matches use the new light green tokens `--hl-match` / `--match`; equivalent matches keep the grey `--hl-same`. Hover and selection deepen the fill; no ring is drawn.
+- Tests: 4 new unit tests in `tests/unit/view.test.ts` (written first; 3 failed before the change, all pass after).
+- Checked by screenshots of the example comparison with the Same filter on: light mode, dark mode, and a selected match ("Dashboard", `aria-pressed=true`, deeper fill, no ring).
+- The accuracy harness was not re-run: the change is in presentation only (`lib/view`, the viewer and CSS) and does not touch comparison results.
+
 ## Phase 1
 
 ### REL-07: Reordered content

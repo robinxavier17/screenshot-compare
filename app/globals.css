@@ -23,6 +23,9 @@
   --added: light-dark(#18793a, #6fd59c);
   --visual: light-dark(#b0105a, #ff86b5);
   --hl-same: light-dark(#8a94a326, #9ba7b51f);
+  /* Exact matches (UX-01): a light mint fill, lighter than Added's green. */
+  --hl-match: light-dark(#86efac5c, #4ade8033);
+  --match: light-dark(#16a34a, #4ade80);
   --hl-changed: light-dark(#ffbf2e5c, #f3c25c40);
   --hl-removed: light-dark(#ff4d5a40, #ff6b7640);
   --hl-added: light-dark(#2fc06a3d, #4fd18a38);
@@ -71,6 +74,11 @@
 .status-same {
   --c: var(--same);
   --hl: var(--hl-same);
+}
+/* Matching text (UX-01): exact matches in mint, equivalent ones in grey. */
+.match-exact {
+  --c: var(--match);
+  --hl: var(--hl-match);
 }
 .status-changed {
   --c: var(--changed);

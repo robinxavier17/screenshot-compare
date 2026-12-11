@@ -18,6 +18,8 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 | [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10               | Done (10 Dec 2026)                           |
 | [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12         | Not started                                  |
 | [ACC-02](#acc-02) | Review the default text options (case and punctuation)                  | P1       | 2     | FR-13                | Not started                                  |
+| [TXT-01](#txt-01) | Report text size changes; option to ignore them                         | P2       | 2     | FR-13                | Proposed (11 Dec 2026)                       |
+| [INP-01](#inp-01) | Load an image from a URL in the web app                                 | P2       | 2     | —                    | Proposed (11 Dec 2026)                       |
 | [ACC-03](#acc-03) | Record the active options in exports                                    | P1       | 2     | FR-13                | Not started                                  |
 | [ACC-04](#acc-04) | OCR robustness: bordered controls and low-contrast text                 | P1       | 2     | FR-10                | Not started                                  |
 | [REL-04](#rel-04) | Pixel tolerance and resolution that catch real colour changes           | P1       | 2     | FR-22                | Not started                                  |
@@ -32,6 +34,7 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 | [ENG-06](#eng-06) | Lint rule enforcing layer boundaries                                    | P1       | 3     | Architecture §2      | Not started                                  |
 | [VRT-01](#vrt-01) | Node.js adapters and a shared orchestration module                      | P2       | 3     | FR-40                | Not started                                  |
 | [VRT-02](#vrt-02) | CLI: compare pairs, JSON and JUnit output, exit codes                   | P2       | 3     | FR-40                | Not started                                  |
+| [INP-02](#inp-02) | Capture a web page from a URL (CLI, Playwright, local)                  | P2       | 3     | FR-40                | Proposed (11 Dec 2026)                       |
 | [VRT-06](#vrt-06) | Save and reopen a review session (local file)                           | P2       | 3     | FR-33                | Not started                                  |
 | [VRT-03](#vrt-03) | Baselines: approve and compare against stored screenshots               | P2       | 4     | FR-41                | Not started                                  |
 | [VRT-04](#vrt-04) | Batch comparison with a summary                                         | P2       | 4     | FR-42                | Not started                                  |
@@ -40,6 +43,7 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 | [ENG-07](#eng-07) | Automated accessibility checks (axe) in E2E                             | P2       | 5     | NFR-08               | Not started                                  |
 | [ENG-08](#eng-08) | Performance on tall pages and large batches                             | P3       | 5     | NFR-06               | Not started                                  |
 | [ENG-05](#eng-05) | Dependency updates                                                      | P3       | any   | —                    | Not started                                  |
+| [UX-01](#ux-01)   | Readable highlight for matching text                                    | P2       | any   | FR-11                | Done (11 Dec 2026)                           |
 | [VIS-01](#vis-01) | Region categories for Visual changes (icon, colour, layout, image)      | P2       | 6     | FR-21                | Proposed (11 Dec 2026)                       |
 | [RUL-01](#rul-01) | Business rules checked against results                                  | P2       | 6     | —                    | Proposed (11 Dec 2026)                       |
 | [SDK-01](#sdk-01) | Reusable SDK with a documented public API                               | P2       | 7     | FR-40                | Proposed (11 Dec 2026)                       |
@@ -407,6 +411,14 @@ Acceptance criteria (proposed): JSON gains `formatVersion` and the active option
 
 Acceptance criteria (proposed): `compareScreenshots(inputs, adapters, options)` in `lib/core` returns the result and its completeness without React or Zustand; the store uses it; all E2E tests and the accuracy gate pass unchanged; a unit test runs it with fake adapters.
 
+### TXT-01
+
+**Report text size changes.** Requested by the product owner, 11 December 2026. Evidence: a line enlarged from 28 to 34 px with the same words gives "No text differences found. 2 visual changes found.", so the size change only appears as an unexplained visual change. Intent: a Same row whose text height changes beyond a tolerance is reported as "Text size changed", and Settings → Ignore gains "Text size" to suppress it. Acceptance criteria are written when the item is planned; it sits next to ACC-02 because both decide which text differences are reported by default.
+
+### INP-01
+
+**Image from a URL.** Requested by the product owner, 11 December 2026. Intent: either side can be loaded by pasting an image URL; the browser fetches it, so nothing passes through a server. Caveat: only servers that allow cross-origin requests (CORS) can be fetched, and the error message must say so plainly. Acceptance criteria are written when planned.
+
 ## Phase 3: Platform foundations
 
 ### ENG-06
@@ -426,6 +438,10 @@ Acceptance criteria:
 ### VRT-02
 
 **CLI**: `screenshot-compare before.png after.png --format json|junit --fail-on changed,removed,added` (exact interface defined first). Runs fully offline for English. Exit codes: 0 no unexpected changes, 1 changes, 2 incomplete comparison (per ADR-0007).
+
+### INP-02
+
+**Web page from a URL.** Requested by the product owner, 11 December 2026. Intent: the CLI (VRT-02) takes page URLs, captures them with Playwright on the user's machine at a fixed viewport, and compares the captures. Capturing stays local, so no screenshot leaves the machine. Depends on VRT-01 and VRT-02. Acceptance criteria are written when planned.
 
 ### VRT-06
 
@@ -469,6 +485,19 @@ Profile the tall page (7.9 s for 1280 × 3200 against 2.6 s for 1280 × 800) and
 - minor updates: `tailwindcss` and `@tailwindcss/turbopack` 4.3.5
 - major updates: `typescript` 7, `@types/node` 26. Each major update is a separate, tested change.
 - `npm audit`: 0 vulnerabilities.
+
+### UX-01
+
+**Status: Done, 11 December 2026.** Requested by the product owner: matching text was drawn with a grey rounded box and an underline that ran through the letters, which made it hard to read and looked distorted.
+
+Acceptance criteria, written before implementation:
+
+1. **Exact matches are light green.** Same text that is identical on both sides is highlighted with a light green fill only: no underline and no outline.
+2. **The letters are never covered.** The fill extends 2 px beyond the OCR box, so the ascenders and descenders stay clear. No line or ring is drawn on matching text.
+3. **Equivalent matches stay grey.** Same text that is equal only because of the ignore options (case, punctuation) or identical pixels keeps the neutral grey fill, without an underline, so "exact" and "treated as equal" can still be told apart.
+4. **Selection and hover stay visible without a ring.** A selected match has a deeper fill in its colour, a hovered one a slightly deeper fill (revised 11 December 2026 at the product owner's request: rings made text harder to read).
+5. **Differences are unchanged.** Changed, Removed, Added and Visual highlights keep their colours and underline.
+6. **Tested.** Unit tests cover the exact / equivalent / no-match classification (`lib/view/overlay.ts`); screenshots of the example comparison checked in light and dark mode, and with a match selected.
 
 ## Phases 6–8: proposed by the product owner, 11 December 2026
 
