@@ -4,6 +4,10 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Changed (UX-02, colour-only highlights)
+
+- Every comparison highlight is now a plain colour fill, with no underline or ring: Removed red, Added yellow, Same green (grey when equal only through the ignore options), Changed blue (was amber, too close to the new yellow), Visual pink. Hover and selection deepen the fill. The status chips, the list and the HTML export use the same colours.
+
 ### Changed (UX-01, matching text highlight)
 
 - Matching text (the Same filter) is easier to read. Text identical on both sides now has a light green fill with no underline or outline, and the fill sits just outside the letters. Text that is equal only because of the ignore options or identical pixels keeps a plain grey fill. A selected or hovered match has a deeper fill; no ring or line is drawn over matching text. Highlights for differences are unchanged.

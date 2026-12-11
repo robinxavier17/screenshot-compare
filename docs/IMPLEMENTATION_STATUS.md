@@ -12,6 +12,16 @@ Read this first at the start of every session (project instructions, "Session co
 
 ## Any time
 
+### UX-02: Colour-only highlights
+
+Requested by the product owner on 11 December 2026. Acceptance criteria: [BACKLOG.md](BACKLOG.md#ux-02).
+
+- `lib/view/highlight.ts` (new): `highlightFill(selected, hovered)`, the one fill rule for every highlight; the underline (`markShadow`) is removed from `features/compare/viewer/Layers.tsx`.
+- `app/globals.css`: Added is yellow (`--added`, `--hl-added`), Changed is blue (`--changed`, `--hl-changed`); `lib/export/index.ts` HTML report colours match.
+- Contrast of status text: 5.9–6.5:1 on white, 8.1–11.8:1 on the dark panel (WCAG AA needs 4.5:1).
+- Tests: 5 new unit tests in `tests/unit/highlight.test.ts`, written first (they failed because the module did not exist).
+- Checked by screenshots of the example comparison, Before and After viewers, light and dark mode.
+
 ### UX-01: Readable highlight for matching text
 
 Requested by the product owner on 11 December 2026. Acceptance criteria: [BACKLOG.md](BACKLOG.md#ux-01).

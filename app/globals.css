@@ -18,17 +18,17 @@
   --primary: light-dark(#2b59d1, #3567e0);
   --primary-hover: light-dark(#2148b0, #4b7bf0);
   --same: var(--muted);
-  --changed: light-dark(#935700, #f3c25c);
+  --changed: light-dark(#1d5fbf, #82b4ff);
   --removed: light-dark(#be2a35, #ff8f97);
-  --added: light-dark(#18793a, #6fd59c);
+  --added: light-dark(#7a5800, #f5d04a);
   --visual: light-dark(#b0105a, #ff86b5);
   --hl-same: light-dark(#8a94a326, #9ba7b51f);
-  /* Exact matches (UX-01): a light mint fill, lighter than Added's green. */
+  /* UX-02 colours: Same (exact) green, Removed red, Added yellow, Changed blue. */
   --hl-match: light-dark(#86efac5c, #4ade8033);
   --match: light-dark(#16a34a, #4ade80);
-  --hl-changed: light-dark(#ffbf2e5c, #f3c25c40);
+  --hl-changed: light-dark(#3b82f638, #60a5fa38);
   --hl-removed: light-dark(#ff4d5a40, #ff6b7640);
-  --hl-added: light-dark(#2fc06a3d, #4fd18a38);
+  --hl-added: light-dark(#ffd60a66, #facc1540);
   --hl-visual: light-dark(#ff2d7833, #ff2d7838);
   --viewer: light-dark(#e6eaf0, #0a0d11);
   --pixel-change: #ff2d78;
