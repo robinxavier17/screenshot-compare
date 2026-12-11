@@ -4,6 +4,16 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Fixed (REL-07, reordered content)
+
+- Values that swap rows (for example two prices in a pricing table) are now reported. Before, each value found its identical twin and the result read "No text differences found." with nothing listed. Now each position is compared with what it shows: "£10.00 → £20.00" at row 1, "£20.00 → £10.00" at row 2, labelled "Matched by position", with "Number changed". Shifts, insertions and removals are unaffected ([ADR-0008](adr/0008-reordered-content-matched-by-position.md)).
+- Exports: re-paired rows have the match type "Matched by position" (JSON `match`, CSV, HTML); Markdown adds "(matched by position)" to the status.
+- Accuracy corpus: new case `struct-swapped-values` (35 cases); strict recall 69.8 %, precision 56.6 %. New baseline `docs/baselines/accuracy-2026-12-11-rel07.json`; the CI thresholds moved up with it.
+
+### Documentation (11 December 2026)
+
+- Phases 6–8 added to the roadmap (region categories and business rules; SDK and Playwright integration; MCP server), with proposed items VIS-01, RUL-01, SDK-01, PWT-01, MCP-01.
+
 ### Documentation (implementation audit, 10 December 2026)
 
 - New `docs/IMPLEMENTATION_AUDIT.md`: every backlog item and requirement verified against source, tests and the running build; every check re-run; scorecard; architectural readiness; next ten tasks.

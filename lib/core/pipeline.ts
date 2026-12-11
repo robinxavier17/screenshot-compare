@@ -3,6 +3,7 @@ import { COMPARE_MODES, toItem, type CompareModeId, type MatchStrategy } from ".
 import { numbersDiffer } from "./numeric";
 import { normalize, similarity, type NormalizeOptions } from "./text";
 import type { ChangeGrid } from "./grid";
+import { repositionReordered } from "./reposition";
 import { classifyChanges, type LayerGeometry } from "./visual";
 import {
   SIDES,
@@ -320,13 +321,16 @@ export function compareText(input: ComparisonInput): ComparisonResult {
       visualNotListed: 0,
       pixelLayer: null,
     };
-  const rows = matchItems(
+  const matched = matchItems(
     before,
     after,
     sizes,
     { ...options, threshold: options.threshold / 100 },
     mode.matching,
   );
+  // Content reordered between rows is reported by position (REL-07, ADR-0008).
+  const repositioned = repositionReordered(matched, sizes, options);
+  const rows = repositioned === matched ? matched : sortRows(repositioned);
   const checked =
     options.strictNumbers && !options.ignoreNumbers ? checkNumbers(rows, options.ignoreCase) : rows;
   const verified = pixelDelta ? verifyRows(checked, pixelDelta) : { rows: checked, verified: 0 };
@@ -372,5 +376,6 @@ export function matchType(row: Row): string {
   if (row.visual) return VISUAL_KIND_LABEL[row.visual];
   if (!row.before || !row.after) return "Unmatched";
   if (row.pixelVerified) return "Pixel-identical";
+  if (row.repositioned) return "Matched by position";
   return row.regrouped ? "Regrouped" : row.score === 1 ? "Exact" : "Fuzzy";
 }

@@ -108,18 +108,18 @@ flowchart LR
 
 ## Accuracy
 
-Comparison quality is measured, not assumed. A labelled corpus of 34 screenshot pairs (edits, numbers, structure, rendering, shifted pages, controls with no change) runs through the production build with real OCR, and every reported change is scored against the expected one ([test strategy](docs/TEST_STRATEGY.md#accuracy)).
+Comparison quality is measured, not assumed. A labelled corpus of 35 screenshot pairs (edits, numbers, structure, reordered values, rendering, shifted pages, controls with no change) runs through the production build with real OCR, and every reported change is scored against the expected one ([test strategy](docs/TEST_STRATEGY.md#accuracy)).
 
-| Measure (10 December 2026)                        | Result                                               |
-| ------------------------------------------------- | ---------------------------------------------------- |
-| Strict recall / precision (right status and text) | 68.3 % / 54.9 %                                      |
-| Lenient recall / precision (change found at all)  | 87.8 % / 86.3 %                                      |
-| Control false alarms                              | 1 (OCR misreads a recoloured page)                   |
-| Visual checks                                     | 8 passed, 1 known miss (small colour change, REL-04) |
-| Repeat runs                                       | Identical                                            |
-| End-to-end time, 1280 × 800 pair                  | 2.85 s median (2-vCPU cloud container)               |
+| Measure (11 December 2026)                        | Result                                                                |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| Strict recall / precision (right status and text) | 69.8 % / 56.6 %                                                       |
+| Lenient recall / precision (change found at all)  | 88.4 % / 86.8 %                                                       |
+| Control false alarms                              | 1 (OCR misreads a recoloured page)                                    |
+| Visual checks                                     | 8 passed, 1 known miss (small colour change, REL-04)                  |
+| Repeat runs                                       | Identical                                                             |
+| End-to-end time, 1280 × 800 pair                  | 2.85–3.35 s median (2-vCPU cloud container; varies by day, same code) |
 
-Raw results: [`docs/baselines/accuracy-2026-12-10-rel06.json`](docs/baselines/accuracy-2026-12-10-rel06.json). CI fails if accuracy drops below this baseline (`npm run accuracy:gate`, thresholds in [`benchmarks/accuracy/thresholds.json`](benchmarks/accuracy/thresholds.json)). Raising the strict figures is the goal of Phase 2 of the [roadmap](docs/IMPLEMENTATION_ROADMAP.md).
+Raw results: [`docs/baselines/accuracy-2026-12-11-rel07.json`](docs/baselines/accuracy-2026-12-11-rel07.json). CI fails if accuracy drops below this baseline (`npm run accuracy:gate`, thresholds in [`benchmarks/accuracy/thresholds.json`](benchmarks/accuracy/thresholds.json)). Raising the strict figures is the goal of Phase 2 of the [roadmap](docs/IMPLEMENTATION_ROADMAP.md).
 
 ## Testing
 

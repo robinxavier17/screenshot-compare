@@ -11,5 +11,6 @@ Each record captures one significant decision: the context, the decision and its
 | [0005](0005-node-adapters-behind-shared-interfaces.md)    | Node.js adapters behind the same interfaces as the browser         | Proposed                             |
 | [0006](0006-labelled-accuracy-corpus.md)                  | A labelled accuracy corpus as the measure of comparison quality    | Accepted (harness); CI gate proposed |
 | [0007](0007-results-declare-completeness.md)              | Every result declares its completeness                             | Accepted (10 Dec 2026)               |
+| [0008](0008-reordered-content-matched-by-position.md)     | Reordered content is matched by position                           | Accepted (11 Dec 2026)               |
 
 Template: copy any record, take the next number, and set the status to Proposed until it is reviewed.

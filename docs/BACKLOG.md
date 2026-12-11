@@ -6,41 +6,46 @@ Priority: **P0** must happen before new features (correctness or honesty of resu
 
 Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)).
 
-| ID                | Title                                                                   | Priority | Phase | Requirement          | Status                              |
-| ----------------- | ----------------------------------------------------------------------- | -------- | ----- | -------------------- | ----------------------------------- |
-| [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03               | Done (10 Dec 2026)                  |
-| [FR-103](#fr-103) | Strict numeric and punctuation validation                               | P0       | 1     | FR-103, FR-13        | Done (10 Dec 2026)                  |
-| [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03        | Done (10 Dec 2026)                  |
-| [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21                | Done; rework in REL-07              |
-| [REL-06](#rel-06) | Fixes from the independent review of REL-02 + REL-03                    | P0       | 1     | NFR-03, FR-17, FR-21 | Done (10 Dec 2026)                  |
-| [REL-07](#rel-07) | Report content reordered between rows (audit A1)                        | P0       | 1     | FR-11, FR-21, NFR-03 | Proposed (audit)                    |
-| [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05               | Done (10 Dec 2026)                  |
-| [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10               | Done (10 Dec 2026)                  |
-| [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12         | Not started                         |
-| [ACC-02](#acc-02) | Review the default text options (case and punctuation)                  | P1       | 2     | FR-13                | Not started                         |
-| [ACC-03](#acc-03) | Record the active options in exports                                    | P1       | 2     | FR-13                | Not started                         |
-| [ACC-04](#acc-04) | OCR robustness: bordered controls and low-contrast text                 | P1       | 2     | FR-10                | Not started                         |
-| [REL-04](#rel-04) | Pixel tolerance and resolution that catch real colour changes           | P1       | 2     | FR-22                | Not started                         |
-| [REL-05](#rel-05) | Alignment-tolerant pixel diff for shifted content                       | P1       | 2     | FR-23                | Not started                         |
-| [ACC-06](#acc-06) | Grow the corpus: real screenshots, languages, mobile, dark mode         | P1       | 2     | NFR-05               | Not started                         |
-| [SEC-01](#sec-01) | Content-Security-Policy that enforces local-first                       | P1       | 2     | NFR-02               | Not started                         |
-| [SEC-02](#sec-02) | Least-privilege CI token and pinned actions                             | P1       | 2     | NFR-02               | Not started                         |
-| [ENG-01](#eng-01) | Raise coverage of the OCR and image adapters and store hooks            | P1       | 2     | NFR-10               | Not started                         |
-| [ACC-07](#acc-07) | Compression and rendering-noise controls (audit A2)                     | P1       | 2     | NFR-05               | Proposed (audit)                    |
-| [ENG-09](#eng-09) | Versioned result schema and contract tests (audit A4)                   | P1       | 2     | FR-32, FR-40         | Proposed (audit)                    |
-| [ARC-01](#arc-01) | Headless comparison function (first part of VRT-01)                     | P1       | 2     | FR-40, FR-42         | Proposed (audit)                    |
-| [ENG-06](#eng-06) | Lint rule enforcing layer boundaries                                    | P1       | 3     | Architecture §2      | Not started                         |
-| [VRT-01](#vrt-01) | Node.js adapters and a shared orchestration module                      | P2       | 3     | FR-40                | Not started                         |
-| [VRT-02](#vrt-02) | CLI: compare pairs, JSON and JUnit output, exit codes                   | P2       | 3     | FR-40                | Not started                         |
-| [VRT-06](#vrt-06) | Save and reopen a review session (local file)                           | P2       | 3     | FR-33                | Not started                         |
-| [VRT-03](#vrt-03) | Baselines: approve and compare against stored screenshots               | P2       | 4     | FR-41                | Not started                         |
-| [VRT-04](#vrt-04) | Batch comparison with a summary                                         | P2       | 4     | FR-42                | Not started                         |
-| [VRT-05](#vrt-05) | GitHub Action                                                           | P2       | 4     | FR-43                | Not started                         |
-| [ENG-04](#eng-04) | Cross-browser E2E and determinism (Firefox, WebKit)                     | P2       | 5     | NFR-04, NFR-09       | Not started                         |
-| [ENG-07](#eng-07) | Automated accessibility checks (axe) in E2E                             | P2       | 5     | NFR-08               | Not started                         |
-| [ENG-08](#eng-08) | Performance on tall pages and large batches                             | P3       | 5     | NFR-06               | Not started                         |
-| [ENG-05](#eng-05) | Dependency updates                                                      | P3       | any   | —                    | Not started                         |
-| [ENG-03](#eng-03) | README accuracy fixes                                                   | P3       | 1     | —                    | Done (range corrected by the audit) |
+| ID                | Title                                                                   | Priority | Phase | Requirement          | Status                                       |
+| ----------------- | ----------------------------------------------------------------------- | -------- | ----- | -------------------- | -------------------------------------------- |
+| [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03               | Done (10 Dec 2026)                           |
+| [FR-103](#fr-103) | Strict numeric and punctuation validation                               | P0       | 1     | FR-103, FR-13        | Done (10 Dec 2026)                           |
+| [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03        | Done (10 Dec 2026)                           |
+| [REL-03](#rel-03) | Count pixel-only changes in the headline and list them                  | P0       | 1     | FR-21                | Done (10 Dec 2026; reorders fixed by REL-07) |
+| [REL-06](#rel-06) | Fixes from the independent review of REL-02 + REL-03                    | P0       | 1     | NFR-03, FR-17, FR-21 | Done (10 Dec 2026)                           |
+| [REL-07](#rel-07) | Report content reordered between rows (audit A1)                        | P0       | 1     | FR-11, FR-21, NFR-03 | Done (11 Dec 2026)                           |
+| [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05               | Done (10 Dec 2026)                           |
+| [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10               | Done (10 Dec 2026)                           |
+| [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12         | Not started                                  |
+| [ACC-02](#acc-02) | Review the default text options (case and punctuation)                  | P1       | 2     | FR-13                | Not started                                  |
+| [ACC-03](#acc-03) | Record the active options in exports                                    | P1       | 2     | FR-13                | Not started                                  |
+| [ACC-04](#acc-04) | OCR robustness: bordered controls and low-contrast text                 | P1       | 2     | FR-10                | Not started                                  |
+| [REL-04](#rel-04) | Pixel tolerance and resolution that catch real colour changes           | P1       | 2     | FR-22                | Not started                                  |
+| [REL-05](#rel-05) | Alignment-tolerant pixel diff for shifted content                       | P1       | 2     | FR-23                | Not started                                  |
+| [ACC-06](#acc-06) | Grow the corpus: real screenshots, languages, mobile, dark mode         | P1       | 2     | NFR-05               | Not started                                  |
+| [SEC-01](#sec-01) | Content-Security-Policy that enforces local-first                       | P1       | 2     | NFR-02               | Not started                                  |
+| [SEC-02](#sec-02) | Least-privilege CI token and pinned actions                             | P1       | 2     | NFR-02               | Not started                                  |
+| [ENG-01](#eng-01) | Raise coverage of the OCR and image adapters and store hooks            | P1       | 2     | NFR-10               | Not started                                  |
+| [ACC-07](#acc-07) | Compression and rendering-noise controls (audit A2)                     | P1       | 2     | NFR-05               | Accepted (11 Dec 2026)                       |
+| [ENG-09](#eng-09) | Versioned result schema and contract tests (audit A4)                   | P1       | 2     | FR-32, FR-40         | Accepted (11 Dec 2026)                       |
+| [ARC-01](#arc-01) | Headless comparison function (first part of VRT-01)                     | P1       | 2     | FR-40, FR-42         | Accepted (11 Dec 2026)                       |
+| [ENG-06](#eng-06) | Lint rule enforcing layer boundaries                                    | P1       | 3     | Architecture §2      | Not started                                  |
+| [VRT-01](#vrt-01) | Node.js adapters and a shared orchestration module                      | P2       | 3     | FR-40                | Not started                                  |
+| [VRT-02](#vrt-02) | CLI: compare pairs, JSON and JUnit output, exit codes                   | P2       | 3     | FR-40                | Not started                                  |
+| [VRT-06](#vrt-06) | Save and reopen a review session (local file)                           | P2       | 3     | FR-33                | Not started                                  |
+| [VRT-03](#vrt-03) | Baselines: approve and compare against stored screenshots               | P2       | 4     | FR-41                | Not started                                  |
+| [VRT-04](#vrt-04) | Batch comparison with a summary                                         | P2       | 4     | FR-42                | Not started                                  |
+| [VRT-05](#vrt-05) | GitHub Action                                                           | P2       | 4     | FR-43                | Not started                                  |
+| [ENG-04](#eng-04) | Cross-browser E2E and determinism (Firefox, WebKit)                     | P2       | 5     | NFR-04, NFR-09       | Not started                                  |
+| [ENG-07](#eng-07) | Automated accessibility checks (axe) in E2E                             | P2       | 5     | NFR-08               | Not started                                  |
+| [ENG-08](#eng-08) | Performance on tall pages and large batches                             | P3       | 5     | NFR-06               | Not started                                  |
+| [ENG-05](#eng-05) | Dependency updates                                                      | P3       | any   | —                    | Not started                                  |
+| [VIS-01](#vis-01) | Region categories for Visual changes (icon, colour, layout, image)      | P2       | 6     | FR-21                | Proposed (11 Dec 2026)                       |
+| [RUL-01](#rul-01) | Business rules checked against results                                  | P2       | 6     | —                    | Proposed (11 Dec 2026)                       |
+| [SDK-01](#sdk-01) | Reusable SDK with a documented public API                               | P2       | 7     | FR-40                | Proposed (11 Dec 2026)                       |
+| [PWT-01](#pwt-01) | Playwright integration (matcher or fixture)                             | P2       | 7     | FR-40                | Proposed (11 Dec 2026)                       |
+| [MCP-01](#mcp-01) | Local MCP server                                                        | P3       | 8     | —                    | Proposed (11 Dec 2026)                       |
+| [ENG-03](#eng-03) | README accuracy fixes                                                   | P3       | 1     | —                    | Done (range corrected by the audit)          |
 
 ---
 
@@ -282,15 +287,22 @@ Acceptance criteria, refined 10 December 2026 (the Phase 1 review found more sta
 
 ### REL-07
 
+**Status: Done, 11 December 2026.** All eight acceptance criteria met; evidence in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#rel-07-reordered-content).
+
 **Report content reordered between rows.** Proposed by the [implementation audit](IMPLEMENTATION_AUDIT.md) (finding A1, high), 10 December 2026. Evidence: two prices swapped between table rows (Basic £10 ↔ Pro £20) give "No text differences found." with no listed change. Matching pairs identical text wherever it sits, and a moved Same row explains its own pixel change (`lib/core/visual.ts`).
 
-Acceptance criteria (proposed; to be confirmed before implementation):
+Approved by the product owner on 11 December 2026 as the last Phase 1 item. Design: [ADR-0008](adr/0008-reordered-content-matched-by-position.md).
 
-1. In a table of three rows, swapping the prices of rows 1 and 2 reports two changes, each at the right row: Changed, or a new status "Moved" if the ADR chooses it.
-2. A consistent block move (a page shift, or rows moved up after a removal) still produces no extra rows.
-3. A moved Same row explains pixel regions only when its block moved together.
-4. Corpus: new case `struct-swapped-values` is found; no existing case gets worse; the accuracy gate passes.
-5. An ADR records the model chosen.
+Acceptance criteria, refined 11 December 2026 before implementation:
+
+1. **Reorders are detected by order inversion.** Two matched pairs in the same column (their Before boxes, or their After boxes, overlap horizontally) whose vertical order is reversed between Before and After, by more than the move tolerance, are both **reordered**. A page shift, an insertion or a removal never inverts order, so it never triggers this.
+2. **Reordered items are re-paired by position.** Each reordered Before item is paired with the reordered After item that now sits where it was (same column, overlapping its old line). The pair is Same if the text is equal, otherwise Changed, and its match type is "Matched by position". Strict numbers and pixel verification then apply as usual. A reordered item with no counterpart at its old position keeps its text match, but is marked reordered.
+3. **A reordered Same row no longer explains pixel changes.** Only rows that moved with their block explain the pixels under them, so the pixel change of an unpaired reorder is listed as a Visual change.
+4. **Swapped prices.** A table of three rows (Basic £10.00, Pro £20.00, Team £30.00) with the first two prices swapped reports exactly two changes: "£10.00 → £20.00" at row 1 and "£20.00 → £10.00" at row 2, both with "Number changed". The headline is "2 differences found."
+5. **Single-column reorders.** A list A, B, C reordered to B, A, C reports "A → B" and "B → A" at their positions.
+6. **Block moves are untouched.** A removed row (rows below move up), an added row, a 40 px page shift and identical rows keep today's results exactly: unit tests plus every corpus case unchanged.
+7. **Corpus:** a new case `struct-swapped-values` (prices swapped in a pricing table) is found strictly. The accuracy gate passes with no existing case worse, and the baseline is updated.
+8. **Exports** show the match type "Matched by position" for re-paired rows: JSON `match`, the CSV Match column and the HTML card; Markdown, which has no Match column, adds "(matched by position)" to the status cell, as it does for "(regrouped)".
 
 ## Phase 2: Comparison accuracy
 
@@ -457,3 +469,27 @@ Profile the tall page (7.9 s for 1280 × 3200 against 2.6 s for 1280 × 800) and
 - minor updates: `tailwindcss` and `@tailwindcss/turbopack` 4.3.5
 - major updates: `typescript` 7, `@types/node` 26. Each major update is a separate, tested change.
 - `npm audit`: 0 vulnerabilities.
+
+## Phases 6–8: proposed by the product owner, 11 December 2026
+
+Added after the [implementation audit](IMPLEMENTATION_AUDIT.md#6-architectural-readiness). Acceptance criteria are written when each phase is planned; the notes below record the intent and the prerequisites the audit identified.
+
+### VIS-01
+
+**Region categories for Visual changes.** Label each Visual change with what kind of change it is (an icon, a colour, a layout move, an image), as a typed field next to the existing kind. Prerequisites: REL-04 (colour tolerance), REL-05 (alignment). Labels must be deterministic and measured on the corpus; anything AI-assisted stays secondary and labelled (product principle 3).
+
+### RUL-01
+
+**Business rules.** Rules checked after matching, with rule IDs in results: for example "prices must not change", "this region may change", "these words are expected to change". Prerequisites: ENG-09 (versioned schema), ARC-01. Needs an ADR for the rule model.
+
+### SDK-01
+
+**Reusable SDK.** A documented public API over the headless comparison function, with Node adapters. Prerequisites: ARC-01, ENG-09, VRT-01, ENG-06.
+
+### PWT-01
+
+**Playwright integration.** A matcher or fixture that compares a page against a baseline screenshot with the same engine. Prerequisites: SDK-01, VRT-03 (baselines).
+
+### MCP-01
+
+**Local MCP server.** Lets an AI assistant run comparisons on the user's machine. Prerequisites: SDK-01, and first an ADR on privacy: results returned to an AI client leave the comparison engine, so the project rule "do not transmit screenshots externally without approval" needs an explicit decision on what may be returned (results only, never images, by default).

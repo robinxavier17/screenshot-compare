@@ -1,0 +1,1442 @@
+{
+  "appCommit": "4c08cd0 + REL-07 (uncommitted at measurement)",
+  "previousBaseline": "accuracy-2026-12-10-rel06.json (34 cases); 1 case added (struct-swapped-values)",
+  "measuredAt": "2026-12-11T11:15:02.922Z",
+  "environment": {
+    "node": "v22.23.5",
+    "platform": "linux-x64",
+    "chromium": "chromium",
+    "machine": "Cloud Linux container, 2 vCPU, headless Chromium (Playwright)"
+  },
+  "repeat": 2,
+  "deterministic": true,
+  "summary": {
+    "cases": 35,
+    "perfectCases": 25,
+    "visualChecks": {
+      "passed": [
+        "control-identical",
+        "control-shift-down",
+        "control-nudge-1",
+        "control-nudge-2",
+        "edit-button",
+        "subtle-punctuation",
+        "subtle-case",
+        "height-before-taller"
+      ],
+      "failed": [],
+      "knownMisses": ["control-colour-only"],
+      "visualRows": 18
+    },
+    "recall": 69.8,
+    "precision": 56.6,
+    "lenientRecall": 88.4,
+    "lenientPrecision": 86.8,
+    "expected": 43,
+    "reported": 53,
+    "falseAlarms": 23,
+    "controlFalseAlarms": 1,
+    "timeMs": {
+      "median": 2889,
+      "max": 9420,
+      "first": 3522
+    },
+    "byCategory": {
+      "control": {
+        "cases": 5,
+        "expected": 0,
+        "found": 0,
+        "detected": 0,
+        "reported": 1,
+        "correct": 0,
+        "explained": 0,
+        "falseAlarms": 1,
+        "recall": null,
+        "precision": 0,
+        "lenientRecall": null,
+        "lenientPrecision": 0
+      },
+      "word edit": {
+        "cases": 3,
+        "expected": 3,
+        "found": 0,
+        "detected": 2,
+        "reported": 4,
+        "correct": 0,
+        "explained": 4,
+        "falseAlarms": 4,
+        "recall": 0,
+        "precision": 0,
+        "lenientRecall": 66.7,
+        "lenientPrecision": 100
+      },
+      "numbers": {
+        "cases": 3,
+        "expected": 4,
+        "found": 4,
+        "detected": 4,
+        "reported": 4,
+        "correct": 4,
+        "explained": 4,
+        "falseAlarms": 0,
+        "recall": 100,
+        "precision": 100,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "subtle": {
+        "cases": 4,
+        "expected": 4,
+        "found": 2,
+        "detected": 2,
+        "reported": 2,
+        "correct": 2,
+        "explained": 2,
+        "falseAlarms": 0,
+        "recall": 50,
+        "precision": 100,
+        "lenientRecall": 50,
+        "lenientPrecision": 100
+      },
+      "added/removed": {
+        "cases": 4,
+        "expected": 7,
+        "found": 7,
+        "detected": 7,
+        "reported": 7,
+        "correct": 7,
+        "explained": 7,
+        "falseAlarms": 0,
+        "recall": 100,
+        "precision": 100,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "small text": {
+        "cases": 1,
+        "expected": 1,
+        "found": 1,
+        "detected": 1,
+        "reported": 1,
+        "correct": 1,
+        "explained": 1,
+        "falseAlarms": 0,
+        "recall": 100,
+        "precision": 100,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "light on dark": {
+        "cases": 2,
+        "expected": 2,
+        "found": 1,
+        "detected": 2,
+        "reported": 3,
+        "correct": 1,
+        "explained": 3,
+        "falseAlarms": 2,
+        "recall": 50,
+        "precision": 33.3,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "low contrast": {
+        "cases": 1,
+        "expected": 1,
+        "found": 0,
+        "detected": 0,
+        "reported": 6,
+        "correct": 0,
+        "explained": 0,
+        "falseAlarms": 6,
+        "recall": 0,
+        "precision": 0,
+        "lenientRecall": 0,
+        "lenientPrecision": 0
+      },
+      "fonts": {
+        "cases": 2,
+        "expected": 2,
+        "found": 1,
+        "detected": 2,
+        "reported": 3,
+        "correct": 1,
+        "explained": 3,
+        "falseAlarms": 2,
+        "recall": 50,
+        "precision": 33.3,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "hidpi": {
+        "cases": 1,
+        "expected": 1,
+        "found": 1,
+        "detected": 1,
+        "reported": 1,
+        "correct": 1,
+        "explained": 1,
+        "falseAlarms": 0,
+        "recall": 100,
+        "precision": 100,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "layout shift": {
+        "cases": 2,
+        "expected": 1,
+        "found": 1,
+        "detected": 1,
+        "reported": 1,
+        "correct": 1,
+        "explained": 1,
+        "falseAlarms": 0,
+        "recall": 100,
+        "precision": 100,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "strict numbers": {
+        "cases": 5,
+        "expected": 5,
+        "found": 5,
+        "detected": 5,
+        "reported": 5,
+        "correct": 5,
+        "explained": 5,
+        "falseAlarms": 0,
+        "recall": 100,
+        "precision": 100,
+        "lenientRecall": 100,
+        "lenientPrecision": 100
+      },
+      "dense": {
+        "cases": 2,
+        "expected": 12,
+        "found": 7,
+        "detected": 11,
+        "reported": 15,
+        "correct": 7,
+        "explained": 15,
+        "falseAlarms": 8,
+        "recall": 58.3,
+        "precision": 46.7,
+        "lenientRecall": 91.7,
+        "lenientPrecision": 100
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "control-identical",
+      "category": "control",
+      "ms": 3522,
+      "status": "No differences found.",
+      "pixelChange": "Pixels identical",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": true,
+      "visual": 0,
+      "detected": 0,
+      "explained": 0,
+      "expected": 0,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "control-colour-only",
+      "category": "control",
+      "ms": 3402,
+      "status": "1 difference found.",
+      "pixelChange": "Pixels identical",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": "known miss",
+      "visual": 0,
+      "detected": 0,
+      "explained": 0,
+      "expected": 0,
+      "found": 0,
+      "reported": 1,
+      "correct": 0,
+      "missed": [],
+      "falseAlarms": [
+        {
+          "status": "added",
+          "before": null,
+          "after": "Cancel"
+        }
+      ]
+    },
+    {
+      "id": "control-shift-down",
+      "category": "control",
+      "ms": 3388,
+      "status": "No text differences found. Content moved by about 40 px, so visual changes outside text were not checked.",
+      "pixelChange": "3.1% of pixels changed",
+      "completeness": {
+        "complete": false,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": 40,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": true,
+      "visual": 0,
+      "detected": 0,
+      "explained": 0,
+      "expected": 0,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "control-nudge-1",
+      "category": "control",
+      "ms": 3366,
+      "status": "No differences found.",
+      "pixelChange": "Pixels identical (aligned by 1 px)",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": true,
+      "visual": 0,
+      "detected": 0,
+      "explained": 0,
+      "expected": 0,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "control-nudge-2",
+      "category": "control",
+      "ms": 2864,
+      "status": "No differences found.",
+      "pixelChange": "Pixels identical (aligned by 2 px)",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": true,
+      "visual": 0,
+      "detected": 0,
+      "explained": 0,
+      "expected": 0,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "edit-word",
+      "category": "word edit",
+      "ms": 3388,
+      "status": "2 differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 2,
+      "expected": 1,
+      "found": 0,
+      "reported": 2,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "billed monthly",
+          "after": "billed annually"
+        }
+      ],
+      "falseAlarms": [
+        {
+          "status": "removed",
+          "before": "Pro, billed monthly",
+          "after": null
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "Pro, billed annually"
+        }
+      ]
+    },
+    {
+      "id": "edit-title",
+      "category": "word edit",
+      "ms": 2887,
+      "status": "2 differences found.",
+      "pixelChange": "0.2% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 2,
+      "expected": 1,
+      "found": 0,
+      "reported": 2,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "Account settings",
+          "after": "Profile settings"
+        }
+      ],
+      "falseAlarms": [
+        {
+          "status": "removed",
+          "before": "Account settings",
+          "after": null
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "Profile settings"
+        }
+      ]
+    },
+    {
+      "id": "edit-button",
+      "category": "word edit",
+      "ms": 3355,
+      "status": "No text differences found. 1 visual change found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": ["unread"],
+      "visualCheck": true,
+      "visual": 1,
+      "detected": 0,
+      "explained": 0,
+      "expected": 1,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "Cancel",
+          "after": "Discard"
+        }
+      ],
+      "falseAlarms": []
+    },
+    {
+      "id": "number-price",
+      "category": "numbers",
+      "ms": 2868,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "number-date-year",
+      "category": "numbers",
+      "ms": 3349,
+      "status": "2 differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 2,
+      "explained": 2,
+      "expected": 2,
+      "found": 2,
+      "reported": 2,
+      "correct": 2,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "number-count",
+      "category": "numbers",
+      "ms": 2844,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "subtle-one-letter",
+      "category": "subtle",
+      "ms": 3363,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "subtle-punctuation",
+      "category": "subtle",
+      "ms": 3394,
+      "status": "No text differences found. 1 visual change found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": ["same-text"],
+      "visualCheck": true,
+      "visual": 1,
+      "detected": 0,
+      "explained": 0,
+      "expected": 1,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "Pro, billed",
+          "after": "Pro billed"
+        }
+      ],
+      "falseAlarms": []
+    },
+    {
+      "id": "subtle-case",
+      "category": "subtle",
+      "ms": 2860,
+      "status": "No text differences found. 3 visual changes found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": ["unread", "same-text", "unread"],
+      "visualCheck": true,
+      "visual": 3,
+      "detected": 0,
+      "explained": 0,
+      "expected": 1,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "Save changes",
+          "after": "Save Changes"
+        }
+      ],
+      "falseAlarms": []
+    },
+    {
+      "id": "subtle-email",
+      "category": "subtle",
+      "ms": 2857,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "struct-removed-row",
+      "category": "added/removed",
+      "ms": 2889,
+      "status": "2 text differences and 5 visual changes found.",
+      "pixelChange": "1.9% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": ["unread", "unread", "unread", "unread", "unread"],
+      "visualCheck": null,
+      "visual": 5,
+      "detected": 2,
+      "explained": 2,
+      "expected": 2,
+      "found": 2,
+      "reported": 2,
+      "correct": 2,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "struct-swapped-values",
+      "category": "added/removed",
+      "ms": 2879,
+      "status": "2 differences found.",
+      "pixelChange": "0.2% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 2,
+      "explained": 2,
+      "expected": 2,
+      "found": 2,
+      "reported": 2,
+      "correct": 2,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "struct-added-row",
+      "category": "added/removed",
+      "ms": 2830,
+      "status": "2 text differences and 4 visual changes found.",
+      "pixelChange": "1.9% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": ["unread", "unread", "unread", "unread"],
+      "visualCheck": null,
+      "visual": 4,
+      "detected": 2,
+      "explained": 2,
+      "expected": 2,
+      "found": 2,
+      "reported": 2,
+      "correct": 2,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "struct-nav-item",
+      "category": "added/removed",
+      "ms": 3347,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "render-small-text",
+      "category": "small text",
+      "ms": 2834,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "render-light-on-dark",
+      "category": "light on dark",
+      "ms": 2857,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "render-button-on-dark",
+      "category": "light on dark",
+      "ms": 2846,
+      "status": "2 text differences and 3 visual changes found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": ["unread", "unread", "unread"],
+      "visualCheck": null,
+      "visual": 3,
+      "detected": 1,
+      "explained": 2,
+      "expected": 1,
+      "found": 0,
+      "reported": 2,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "Save changes",
+          "after": "Update profile"
+        }
+      ],
+      "falseAlarms": [
+        {
+          "status": "removed",
+          "before": "Save changes",
+          "after": null
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "Update profile"
+        }
+      ]
+    },
+    {
+      "id": "render-low-contrast",
+      "category": "low contrast",
+      "ms": 2854,
+      "status": "6 differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 0,
+      "explained": 0,
+      "expected": 1,
+      "found": 0,
+      "reported": 6,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "2025",
+          "after": "2026"
+        }
+      ],
+      "falseAlarms": [
+        {
+          "status": "removed",
+          "before": "2S Nortt",
+          "after": null
+        },
+        {
+          "status": "removed",
+          "before": "202",
+          "after": null
+        },
+        {
+          "status": "changed",
+          "before": "d Ltd",
+          "after": "nd Ltd"
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "N"
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "tt"
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "ZUZ0"
+        }
+      ]
+    },
+    {
+      "id": "render-serif",
+      "category": "fonts",
+      "ms": 3345,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "render-mono",
+      "category": "fonts",
+      "ms": 2878,
+      "status": "2 differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 2,
+      "expected": 1,
+      "found": 0,
+      "reported": 2,
+      "correct": 0,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "5 of 10",
+          "after": "7 of 10"
+        }
+      ],
+      "falseAlarms": [
+        {
+          "status": "removed",
+          "before": "5",
+          "after": null
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "7"
+        }
+      ]
+    },
+    {
+      "id": "render-hidpi",
+      "category": "hidpi",
+      "ms": 3868,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "shift-with-edit",
+      "category": "layout shift",
+      "ms": 3355,
+      "status": "1 difference found. Content moved by about 60 px, so visual changes outside text were not checked.",
+      "pixelChange": "3.2% of pixels changed",
+      "completeness": {
+        "complete": false,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": 60,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "height-before-taller",
+      "category": "layout shift",
+      "ms": 3337,
+      "status": "No text differences found. The Before screenshot is 150 px taller than After, so its bottom 150 px were not checked for visual changes.",
+      "pixelChange": "Pixels identical",
+      "completeness": {
+        "complete": false,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": 150,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": true,
+      "visual": 0,
+      "detected": 0,
+      "explained": 0,
+      "expected": 0,
+      "found": 0,
+      "reported": 0,
+      "correct": 0,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "strict-currency",
+      "category": "strict numbers",
+      "ms": 3343,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "strict-negative",
+      "category": "strict numbers",
+      "ms": 2839,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "strict-percent",
+      "category": "strict numbers",
+      "ms": 2879,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "strict-thousands",
+      "category": "strict numbers",
+      "ms": 2844,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "strict-reference",
+      "category": "strict numbers",
+      "ms": 2856,
+      "status": "1 difference found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 1,
+      "explained": 1,
+      "expected": 1,
+      "found": 1,
+      "reported": 1,
+      "correct": 1,
+      "missed": [],
+      "falseAlarms": []
+    },
+    {
+      "id": "dense-release",
+      "category": "dense",
+      "ms": 3350,
+      "status": "12 text differences and 1 visual change found.",
+      "pixelChange": "0.6% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": ["unread"],
+      "visualCheck": null,
+      "visual": 1,
+      "detected": 8,
+      "explained": 12,
+      "expected": 9,
+      "found": 4,
+      "reported": 12,
+      "correct": 4,
+      "missed": [
+        {
+          "status": "changed",
+          "before": "Account settings",
+          "after": "Account"
+        },
+        {
+          "status": "changed",
+          "before": "Pro,",
+          "after": "Business,"
+        },
+        {
+          "status": "changed",
+          "before": "9.99",
+          "after": "24.00"
+        },
+        {
+          "status": "changed",
+          "before": "available",
+          "after": "required"
+        },
+        {
+          "status": "changed",
+          "before": "Cancel",
+          "after": "Discard"
+        }
+      ],
+      "falseAlarms": [
+        {
+          "status": "removed",
+          "before": "Account settings",
+          "after": null
+        },
+        {
+          "status": "removed",
+          "before": "Two-factor sign-in is now available",
+          "after": null
+        },
+        {
+          "status": "removed",
+          "before": "Pro, billed monthly",
+          "after": null
+        },
+        {
+          "status": "removed",
+          "before": "\u00a39.99 per month",
+          "after": null
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "Account"
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "Two-factor sign-in is now required"
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "Business, billed monthly"
+        },
+        {
+          "status": "added",
+          "before": null,
+          "after": "\u00a324.00 per month"
+        }
+      ]
+    },
+    {
+      "id": "dense-tall",
+      "category": "dense",
+      "ms": 9420,
+      "status": "3 differences found.",
+      "pixelChange": "<0.1% of pixels changed",
+      "completeness": {
+        "complete": true,
+        "text": {
+          "before": "read",
+          "after": "read"
+        },
+        "pixels": "ok",
+        "layoutShift": null,
+        "uncomparedBefore": null,
+        "visualNotListed": 0
+      },
+      "visualKinds": [],
+      "visualCheck": null,
+      "visual": 0,
+      "detected": 3,
+      "explained": 3,
+      "expected": 3,
+      "found": 3,
+      "reported": 3,
+      "correct": 3,
+      "missed": [],
+      "falseAlarms": []
+    }
+  ]
+}

@@ -76,7 +76,7 @@ export const markdownExporter: Exporter = {
       "| --- | --- | --- | --- | --- |",
       ...ctx.rows.map(
         (r) =>
-          `| ${STATUS_LABEL[r.status]}${r.regrouped ? " (regrouped)" : ""}${r.visual ? ` (${VISUAL_KIND_LABEL[r.visual]})` : ""} | ${escape(r.before?.text)} | ${escape(r.after?.text)} | ${percent(r) || "—"} | ${review(ctx, r) || "—"} |`,
+          `| ${STATUS_LABEL[r.status]}${r.regrouped ? " (regrouped)" : ""}${r.repositioned ? " (matched by position)" : ""}${r.visual ? ` (${VISUAL_KIND_LABEL[r.visual]})` : ""} | ${escape(r.before?.text)} | ${escape(r.after?.text)} | ${percent(r) || "—"} | ${review(ctx, r) || "—"} |`,
       ),
     ].join("\n");
   },

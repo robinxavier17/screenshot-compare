@@ -349,7 +349,11 @@ Then continue Phase 2 with ACC-04 and REL-05, and Phase 3 with VRT-01 (Node adap
 
 They could become Phases 6–8 if the product owner wants them.
 
-## 9. Documentation updated by this audit
+## 9. Resolution (11 December 2026)
+
+The product owner approved the audit's recommendations: REL-07 as the last Phase 1 item; ACC-07, ENG-09 and ARC-01 into Phase 2; Phases 6–8 added to the roadmap. **A1 is fixed by REL-07** ([ADR-0008](adr/0008-reordered-content-matched-by-position.md)): the audit's rendered table now reads "2 differences found.", both prices at their rows, and the new corpus case `struct-swapped-values` passes. Evidence: [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md#rel-07-reordered-content). The other findings remain scheduled as listed in §8.
+
+## 10. Documentation updated by this audit
 
 - This document.
 - IMPLEMENTATION_STATUS.md: Phase 1 state (CI green, merged, deployed), audit findings, next tasks.

@@ -250,6 +250,30 @@ export const CASES = [
       { status: "removed", before: "alex@northwind.co" },
     ],
   },
+  // REL-07 (ADR-0008): values swapped between rows, the implementation audit's finding A1.
+  {
+    id: "struct-swapped-values",
+    category: "added/removed",
+    note: "Two prices swap rows in a pricing table",
+    before: page({
+      rows: [
+        ["Basic plan", "£10.00 per month"],
+        ["Pro plan", "£20.00 per month"],
+        ["Team plan", "£30.00 per month"],
+      ],
+    }),
+    after: page({
+      rows: [
+        ["Basic plan", "£20.00 per month"],
+        ["Pro plan", "£10.00 per month"],
+        ["Team plan", "£30.00 per month"],
+      ],
+    }),
+    expected: [
+      { status: "changed", before: "£10.00 per month", after: "£20.00 per month" },
+      { status: "changed", before: "£20.00 per month", after: "£10.00 per month" },
+    ],
+  },
   {
     id: "struct-added-row",
     category: "added/removed",

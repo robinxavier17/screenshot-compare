@@ -129,6 +129,8 @@ export function classifyChanges(
       if (after) unchangedText.push(after);
       continue;
     }
+    // A reordered row moved against its block: its pixels are a change, not an explanation (REL-07).
+    if (row.reordered) continue;
     if (before) markBox(grid, explained, before, BOX_MARGIN);
     if (after) markBox(grid, explained, after, BOX_MARGIN);
   }

@@ -5,12 +5,54 @@ Read this first at the start of every session (project instructions, "Session co
 |                |                                                                                                                                                                      |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Active phase   | **Phase 1, Trustworthy results: in progress**                                                                                                                        |
-| Active feature | None. [Implementation audit](IMPLEMENTATION_AUDIT.md) done 10 Dec 2026: Phase 1 exit criteria met, merged and deployed; one new P0 (REL-07) proposed before approval |
+| Active feature | REL-07 done, uncommitted: the last Phase 1 item. Phase 1 ready for approval                                                                                          |
 | Last updated   | 10 December 2026                                                                                                                                                     |
-| Branch         | `main` at `ee299c7`: Phase 0 and Phase 1 merged (pull requests #5 and #3) and deployed to GitHub Pages; CI green                                                     |
+| Branch         | `main` at `ee299c7` (Phase 0 and 1 merged, deployed). Audit `4c08cd0` on `docs/implementation-audit`; REL-07 proposed on `feature/REL-07-reordered-content`, from it |
 | Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                                                                |
 
 ## Phase 1
+
+### REL-07: Reordered content
+
+Status: **Done**, 11 December 2026. The last Phase 1 item, approved by the product owner after the [implementation audit](IMPLEMENTATION_AUDIT.md) found that two prices swapped between table rows gave "No text differences found." with nothing listed (finding A1). Design: [ADR-0008](adr/0008-reordered-content-matched-by-position.md). Eight acceptance criteria were refined in [BACKLOG.md](BACKLOG.md#rel-07) before the code. Tests came first and failed: 4 of the 8 pipeline tests (the 4 block-move guards passed already), the classifier test, and the new corpus case (0 of 2 found).
+
+What changed:
+
+- `lib/core/reposition.ts` (new, pure): `repositionReordered`. Two matched pairs in the same column whose vertical order is reversed are reordered. Each reordered Before item is re-paired with what now sits at its old position (another reordered item, or an Added one), as Same or Changed by its text. Reordered items with nothing at their old position keep their match and are marked `reordered`. Cost: 3 ms for 200 pairs, 5 ms for 600, 20 ms for 1,200.
+- `lib/core/pipeline.ts`: runs it between matching and the number check; match type "Matched by position". `lib/core/types.ts`: `Row.repositioned`, `Row.reordered`.
+- `lib/core/visual.ts`: a reordered row no longer explains the pixels under it.
+- `lib/export/index.ts`: Markdown adds "(matched by position)" to the status cell; JSON, CSV and HTML show the match type.
+- Corpus: new case `struct-swapped-values` (35 cases). New baseline `docs/baselines/accuracy-2026-12-11-rel07.json`; `thresholds.json` raised to it (35 cases, 69.8 %, 56.6 %, 1).
+
+Acceptance criteria (all met):
+
+| AC                                     | Evidence                                                                                                                                                                                                                                        |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Order inversion                     | `reposition.test.ts`: swaps, a list and a rotation detected; different columns never compared                                                                                                                                                   |
+| 2. Re-paired by position               | `reposition.test.ts`: rotation of three; an item with nothing at its old position keeps its match, marked `reordered`                                                                                                                           |
+| 3. Reordered rows don't explain pixels | `visual.test.ts` "lists the pixel change of a reordered Same row"                                                                                                                                                                               |
+| 4. Swapped prices                      | Unit: two Changed rows at rows 1 and 2, "Number changed", "Matched by position". Corpus: "2 differences found.", 2 of 2. The audit's own rendered table, re-run in the production build: "2 differences found." with both changes at their rows |
+| 5. Single-column reorder               | `reposition.test.ts`                                                                                                                                                                                                                            |
+| 6. Block moves untouched               | Unit: removed row, inserted row, 40 px shift, identical values. Corpus: all 34 existing cases identical to the REL-06 baseline (two runs)                                                                                                       |
+| 7. Corpus                              | `struct-swapped-values` found strictly; gate passed                                                                                                                                                                                             |
+| 8. Exports                             | `export.test.ts` "rows matched by position in exports"                                                                                                                                                                                          |
+
+Quality gates (run 11 December 2026):
+
+| Gate                                                                                                                    | Result                                                                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run verify` from a clean state (format, lint with 0 warnings, types, knip, jscpd, unit tests with coverage, build) | Pass. **269 tests** (was 259: 10 new). 0 clones. All files 81.2 % lines                                                                                                                                            |
+| E2E                                                                                                                     | **17 passed**                                                                                                                                                                                                      |
+| Accuracy, `--repeat 2`, gate                                                                                            | 35 cases, deterministic, strict recall 69.8 % (was 68.3 %), precision 56.6 % (was 54.9 %), lenient 88.4 % / 86.8 %, control false alarms 1, 25 fully correct; gate passed                                          |
+| Performance                                                                                                             | A/B on the same machine, previous build against REL-07, twice each: harness median 3,347 and 3,367 ms against 3,346 and 3,346 ms (no change). Today's machine is slower than yesterday's (2.85 s), for both builds |
+
+Deliberate changes to existing tests: none. The new tests were added; `thresholds.json` moved to the new baseline (its consistency test passes).
+
+Known limitations:
+
+- Identical values swapping places stay invisible: correct, as the page looks the same.
+- A removal among identical repeated rows is still reported at the wrong row (audit A3; ACC-01).
+- A reorder is reported per position ("A → B", "B → A"), not as "A moved down". A "Moved" view could come with VIS-01 (ADR-0008).
 
 ### ACC-05, ENG-02, ENG-03: CI gates and README
 
@@ -379,11 +421,10 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 
 ## Next steps
 
-1. **Implementation audit, 10 December 2026** ([IMPLEMENTATION_AUDIT.md](IMPLEMENTATION_AUDIT.md)). Every check re-run on `main` (`ee299c7`): 259 unit and integration tests, 17 E2E tests, build, lint, types, formatting, knip, jscpd, `npm audit` all pass; the accuracy gate passes, identical to baseline. GitHub CI is green on the branch, the pull requests and `main`; the site is deployed.
-2. ACC-05 and ENG-02 are **Done**: their last criterion, a green CI run, was met on GitHub.
-3. **Phase 1 is not genuinely complete**: the audit found that content swapped between rows is hidden (A1, high). Proposed: **REL-07**, then put Phase 1 up for approval.
-4. Next ten tasks, with acceptance criteria: [audit §8](IMPLEMENTATION_AUDIT.md#8-next-implementation-plan). Recommended next phase: Phase 2, with three foundations added (ENG-09, ARC-01, ACC-07 proposed in the backlog).
-5. Product-owner decisions requested: approve REL-07 as the Phase 1 close-out; accept the audit's proposed backlog items; decide whether to add the capabilities in audit §6 (region categories, business rules, SDK and Playwright integration, MCP server) to the roadmap; corpus sources for ACC-06 and ADR-0005 are still open.
+1. **REL-07 done** (11 December 2026): the last Phase 1 item. With it, every Phase 1 item is done and the audit's release-blocking finding (A1) is fixed. **Phase 1 is ready for approval.**
+2. Product-owner decisions on 11 December 2026: REL-07 approved as the Phase 1 close-out; ACC-07, ENG-09 and ARC-01 accepted into Phase 2; Phases 6–8 added to the roadmap (VIS-01, RUL-01, SDK-01, PWT-01, MCP-01 proposed).
+3. Next, after approval: Phase 2. The order recommended by the audit (§8): ACC-01, ENG-09 with ACC-03, ACC-07, ACC-02, REL-04, SEC-01 with SEC-02, ENG-01 with the input tests, ARC-01; then ACC-04 and REL-05.
+4. Still open: ADR-0005; corpus sources for ACC-06.
 
 ## History
 
@@ -400,3 +441,4 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 | 10 Dec 2026 | 1     | Decisions: delivered items accepted as increments; D1, ACC-05, ENG-02, ENG-03 and pushing approved. D1 fixed (0 clones).                                                                           |
 | 10 Dec 2026 | 1     | ACC-05, ENG-02, ENG-03: accuracy gate, CI parity, README. 259 unit, 17 E2E, gate passed locally; awaiting the first CI run.                                                                        |
 | 10 Dec 2026 | 1     | Merged into `main` (pull requests #5, #3) and deployed; CI green. Implementation audit: all checks pass; new findings A1–A10; REL-07 proposed.                                                     |
+| 11 Dec 2026 | 1     | Decisions recorded; Phases 6–8 added. REL-07: reordered content matched by position. 269 unit, 17 E2E; strict recall 69.8 %; Phase 1 ready for approval.                                           |
