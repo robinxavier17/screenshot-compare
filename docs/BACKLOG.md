@@ -16,7 +16,8 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 | [REL-07](#rel-07) | Report content reordered between rows (audit A1)                        | P0       | 1     | FR-11, FR-21, NFR-03 | Done (11 Dec 2026)                           |
 | [ACC-05](#acc-05) | Accuracy harness in CI with a no-regression gate                        | P0       | 1     | NFR-05               | Done (10 Dec 2026)                           |
 | [ENG-02](#eng-02) | CI parity: format, unused-code and accuracy checks; `verify` matches CI | P0       | 1     | NFR-10               | Done (10 Dec 2026)                           |
-| [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12         | Not started                                  |
+| [ACC-01](#acc-01) | Position-aware matching: in-place edits reported as Changed             | P1       | 2     | FR-11, FR-12         | Done (15 Dec 2026)                           |
+| [ACC-08](#acc-08) | Text that wraps differently matched as a flow of words                  | P1       | 2     | FR-11, FR-12         | Done (15 Dec 2026)                           |
 | [ACC-02](#acc-02) | Review the default text options (case and punctuation)                  | P1       | 2     | FR-13                | Not started                                  |
 | [TXT-01](#txt-01) | Report text size changes; option to ignore them                         | P2       | 2     | FR-13                | Proposed (11 Dec 2026)                       |
 | [INP-01](#inp-01) | Load an image from a URL in the web app                                 | P2       | 2     | —                    | Proposed (11 Dec 2026)                       |
@@ -313,14 +314,37 @@ Acceptance criteria, refined 11 December 2026 before implementation:
 
 ### ACC-01
 
-**Position-aware matching.** Evidence: 8 of the 13 strict misses in the baseline are edits reported as Removed + Added, because the matcher pairs only texts at least 75 % similar and ignores position ("Account settings" → "Profile settings" is 56 % similar).
+**Position-aware matching.** Status: Done, 15 December 2026 ([ADR-0009](adr/0009-edits-in-place-matched-by-position.md)). Strict recall 69.8 % → 86.0 %, precision 56.6 % → 86.0 % (35 cases); all 8 targeted misses recovered.
 
-Acceptance criteria:
+Evidence, re-measured on the REL-07 baseline (`accuracy-2026-12-11-rel07.json`, 35 cases, strict recall 69.8 %, 30 of 43): 8 of the 13 strict misses are edits reported as Removed + Added, because the matcher pairs only texts at least 75 % similar ("Account settings" → "Profile settings" is 56 % similar). The other 5 are not position problems: 2 are hidden by the default ignore options (ACC-02), 2 are a bordered button OCR does not read (ACC-04), 1 is low-contrast OCR noise (ACC-04).
 
-- New match strategy, added to the registry: after the similarity pass, unmatched Before and After items that overlap in normalised position (same row, overlapping horizontal extent, after correcting for a global vertical shift) are paired as Changed, with the word diff.
-- Unit tests: in-place edits, moved and edited items, real removals next to real additions (must stay unpaired), shifted pages.
-- Accuracy harness: strict recall rises from 63.9 % with no new false alarms on controls. Expected effect: up to 8 recovered changes (strict recall up to about 86 %).
-- The default mode switches only if the harness and E2E agree, recorded in a new ADR.
+Acceptance criteria (refreshed 12 December 2026, before implementation):
+
+1. **Pairing by position.** After text matching and the REL-07 reorder step, a Removed item and an Added item are paired as one Changed row, with the word diff, when they sit in the same place: same line (vertical overlap of at least half the smaller height, after correcting for the vertical shift of the nearest matched pair) and overlapping horizontally.
+2. **One-to-one, best overlap first.** Each item is paired at most once; when several candidates qualify, the largest overlap wins.
+3. **Real removals and additions stay apart.** A removed item and an added item that do not overlap in position (side by side on one line, or on different lines) stay Removed and Added.
+4. **Shifted pages.** Content pushed down by an inserted row is compared at its shifted position, so an edit below an insertion is still paired, and the inserted row stays Added.
+5. **Visible as a position match.** Paired rows show "Matched by position" as their match type and "(matched by position)" in the Markdown export, as REL-07 rows do.
+6. **In the strategy registry.** Position pairing is a property of the match strategy: on for the fuzzy modes (UI elements, Whole lines, Single words), off for Exact whole lines, whose users ask for exact text matches only.
+7. **Measured.** Accuracy harness, run twice: deterministic; strict recall rises above 69.8 % (up to 88.4 % if all 8 are recovered); control false alarms do not rise above 1; no failed visual checks. Thresholds and baseline updated.
+8. **Recorded.** Unit tests for criteria 1–6; E2E passes; the decision to turn it on by default is recorded in ADR-0009.
+9. **Aligned layouts only** (added 15 December 2026 with ACC-08). Pairing by position runs only when the two layouts line up; on a reflowed layout unrelated text can land on the same spot.
+
+### ACC-08
+
+**Text that wraps differently.** Status: Done, 15 December 2026 ([ADR-0010](adr/0010-text-that-reflows-is-matched-as-a-word-flow.md)). Requested by the product owner on 15 December 2026: comparing a narrow card against a full-width page matched only 7 of 208 rows, because every paragraph wraps at different words and matching compares lines.
+
+Acceptance criteria, written before implementation:
+
+1. **Word-flow matching.** Text that matching leaves unpaired is read word by word in reading order and aligned like a document diff; shared runs become Same, so text present on both sides is never reported as a difference because of where it wraps.
+2. **Only the edits are reported.** Words that differ inside reflowed text are Changed (when both sides have some), Removed or Added; everything around them is Same.
+3. **Moved sections** of at least 4 words in the same order are Same.
+4. **No coincidences.** A shared run needs 3 words or 15 letters, judged per sentence; a whole short sentence next to a matched one counts. A run never takes the opening words of another paragraph.
+5. **Line-sized rows.** Every Same row covers one line on each side, so highlights stay word-sized; rows show "Matched in text flow".
+6. **Layout detection.** Exact matches decide whether the layouts line up; position steps (REL-07, ACC-01) run only on aligned layouts.
+7. **Honest result.** On different layouts, no Visual rows are listed, the result is marked incomplete (`layoutsDiffer`), and the status line says how the text was compared.
+8. **No regression.** Same-layout results unchanged: the 35 existing benchmark cases give identical results.
+9. **Measured and tested.** Three new benchmark cases (control, edits, moved paragraphs), fully correct; unit tests for alignment, flow, layout and completeness; an E2E test loading a reflowed pair; long pages compared in well under a second.
 
 ### ACC-02
 

@@ -239,6 +239,15 @@ describe("withVisualChanges", () => {
     layoutShift: null,
     visualNotListed: 0,
     pixelLayer: null,
+    layout: "aligned",
+  });
+
+  // ACC-08: pixels of two different layouts say nothing about changes.
+  it("lists no Visual rows when the layouts differ", () => {
+    const input = { ...base([]), layout: "reflowed" as const };
+    const out = withVisualChanges(input, changes(region(600, 10, 640, 30)), GEOMETRY);
+    expect(out.rows).toEqual([]);
+    expect(out.visualNotListed).toBe(0);
   });
 
   it("adds Visual rows in display order, after text changes and before Same", () => {

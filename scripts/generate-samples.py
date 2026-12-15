@@ -7,8 +7,10 @@ contains a deliberate mix of changes, so the example shows every kind of
 result:
   text changed   price £9.99 -> £12.99, "5 team members" -> "10 team members",
                  Copyright 2019 -> 2026, Cancel -> Discard
-  removed        "Postal address" field
-  added          "Phone number" field, "Team" menu item, info banner
+  replaced       "Postal address" field -> "Phone number" field, in the same
+                 place (reported as Changed, matched by position: ACC-01)
+  removed        the user's name "Alex M." in the header
+  added          "Team" menu item, info banner
                  (placed so nothing shifts: the pixel layer stays focused)
   visual only    plan badge colour, primary button colour
 """
@@ -90,7 +92,8 @@ def draw_page(after: bool) -> Image.Image:
             d.rectangle((x, 56, x + width(item, 15, True), 60), fill="#4f46e5")
         x += width(item, 15, active) + 40
     d.ellipse((1150, 16, 1178, 44), fill="#c7d2fe")
-    text((1188, 21), "Alex M.", 15)
+    if not after:
+        text((1188, 21), "Alex M.", 15)
 
     # Sidebar
     d.rectangle((0, 61, 220, HEIGHT), fill="white")

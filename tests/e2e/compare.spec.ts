@@ -34,14 +34,19 @@ test("first visit explains the tool and the example finds every kind of change",
 
   await page.getByRole("button", { name: "Try it with example screenshots" }).click();
   await expect(status(page)).toContainText(FINISHED);
-  await expect(changes(page).filter({ hasText: "Postal address" })).toHaveAttribute(
+  await expect(changes(page).filter({ hasText: "Alex M." })).toHaveAttribute(
     "data-status",
     "removed",
   );
-  await expect(changes(page).filter({ hasText: "Phone number" })).toHaveAttribute(
+  await expect(changes(page).filter({ hasText: "New: two-factor" })).toHaveAttribute(
     "data-status",
     "added",
   );
+  // A field replaced by another in the same place is one change (ACC-01).
+  const replaced = changes(page).filter({ hasText: "Postal address" });
+  await expect(replaced).toHaveAttribute("data-status", "changed");
+  await expect(replaced).toContainText("Phone number");
+  await expect(replaced).toContainText("Matched by position");
   const copyright = changes(page).filter({ hasText: "Copyright" });
   await expect(copyright).toHaveAttribute("data-status", "changed");
   await expect(copyright.locator("del")).toHaveText("2019");
@@ -182,6 +187,31 @@ test("a change OCR could not read is listed as a Visual change and can be review
   expect(json.completeness).toMatchObject({ complete: true, pixels: "ok", layoutShift: null });
 });
 
+// ACC-08: the same text laid out as a narrow card and as a wide page.
+test("text that wraps differently is matched word for word; only the edits are listed", async ({
+  page,
+}) => {
+  const pair = path.join(__dirname, "..", "..", "fixtures", "accuracy", "reflow-edits");
+  await page.goto("/");
+  await page.getByTestId("before-file").setInputFiles(path.join(pair, "before.png"));
+  await expect(status(page)).toContainText("Choose the other screenshot");
+  await page.getByTestId("after-file").setInputFiles(path.join(pair, "after.png"));
+  await expect(status(page)).toContainText(
+    "The screenshots have different layouts, so text was compared as a flow of words",
+  );
+  await expect(status(page)).toContainText("2 differences found.");
+  const edited = changes(page).filter({ hasText: "14" });
+  await expect(edited).toHaveAttribute("data-status", "changed");
+  await expect(edited).toContainText("20");
+  await expect(changes(page).filter({ hasText: "Fees apply." })).toHaveAttribute(
+    "data-status",
+    "added",
+  );
+  expect(await chipCount(page, "Removed")).toBe(0);
+  expect(await chipCount(page, "Visual")).toBe(0);
+  expect(await chipCount(page, "Same")).toBeGreaterThan(5);
+});
+
 // REL-02 + REL-03: a page that moved as a whole is not listed region by region.
 test("a page that moved down is flagged instead of listing every moved pixel", async ({ page }) => {
   const pair = path.join(__dirname, "..", "..", "fixtures", "accuracy", "control-shift-down");
@@ -308,10 +338,7 @@ test("exports: CSV with reviews, a self-contained HTML report and Markdown to th
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await openExample(page);
-  await changes(page)
-    .filter({ hasText: "Postal address" })
-    .getByRole("button", { name: "Bug" })
-    .click();
+  await changes(page).filter({ hasText: "Alex M." }).getByRole("button", { name: "Bug" }).click();
 
   const exportAs = async (name: string) => {
     await page.getByRole("button", { name: "Export" }).click();
@@ -327,7 +354,7 @@ test("exports: CSV with reviews, a self-contained HTML report and Markdown to th
   const csv = await exportAs("Download CSV");
   expect(csv.name).toBe("screenshot-compare-report.csv");
   expect(csv.body).toContain('"Status","Before","After","Similarity","Match","Review"');
-  expect(csv.body).toContain('"Removed","Postal address","","","Unmatched","Bug"');
+  expect(csv.body).toContain('"Removed","Alex M.","","","Unmatched","Bug"');
 
   const report = await exportAs("Download HTML report");
   expect(report.name).toBe("screenshot-compare-report.html");
@@ -337,7 +364,7 @@ test("exports: CSV with reviews, a self-contained HTML report and Markdown to th
 
   const json = JSON.parse((await exportAs("Download JSON")).body);
   expect(json.changes.find((c: { review: string }) => c.review === "bug").before.text).toBe(
-    "Postal address",
+    "Alex M.",
   );
 
   await page.getByRole("button", { name: "Export" }).click();
@@ -346,7 +373,7 @@ test("exports: CSV with reviews, a self-contained HTML report and Markdown to th
     page.getByTestId("toast").filter({ hasText: "Markdown table copied." }),
   ).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
-    "| Removed | Postal address | — | — | Bug |",
+    "| Removed | Alex M. | — | — | Bug |",
   );
 });
 
@@ -391,6 +418,7 @@ test("a failed pixel comparison is shown as a warning and recorded in the JSON e
     layoutShift: null,
     uncomparedBefore: null,
     visualNotListed: 0,
+    layoutsDiffer: false,
   });
 });
 

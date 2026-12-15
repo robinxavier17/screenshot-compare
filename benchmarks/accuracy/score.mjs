@@ -16,6 +16,14 @@ function detectedBy(e, reported) {
   const strict = reported.findIndex((r) => satisfies(r, e));
   if (strict >= 0) return [strict];
   if (e.status !== "changed") return null;
+  // A Changed row over part of the label (OCR split it into elements).
+  const partial = reported.findIndex(
+    (r) =>
+      r.status === "changed" &&
+      overlaps(r.before?.text, e.before) &&
+      overlaps(r.after?.text, e.after),
+  );
+  if (partial >= 0) return [partial];
   const removed = reported.findIndex(
     (r) => r.status === "removed" && overlaps(r.before?.text, e.before),
   );

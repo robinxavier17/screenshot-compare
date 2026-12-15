@@ -3,6 +3,9 @@ import { COMPARE_MODES, toItem, type CompareModeId, type MatchStrategy } from ".
 import { numbersDiffer } from "./numeric";
 import { normalize, similarity, type NormalizeOptions } from "./text";
 import type { ChangeGrid } from "./grid";
+import { recoverReflow } from "./flow";
+import { classifyLayout, type Layout } from "./layout";
+import { pairByPosition } from "./position";
 import { repositionReordered } from "./reposition";
 import { classifyChanges, type LayerGeometry } from "./visual";
 import {
@@ -111,6 +114,8 @@ export interface ComparisonResult {
    * Before px it could not compare. Null until then.
    */
   pixelLayer: { ratio: number; offset: number; uncomparedBefore: number | null } | null;
+  /** Whether the two layouts line up (ACC-08, ADR-0010). */
+  layout: Layout;
 }
 
 /** Distance between box centres, relative to each image's size. */
@@ -152,6 +157,9 @@ export function withVisualChanges(
   geometry: LayerGeometry,
 ): ComparisonResult {
   const text = result.rows.filter((row) => row.status !== "visual");
+  // Pixels of two different layouts say nothing about changes (ACC-08).
+  if (result.layout === "reflowed")
+    return { ...result, rows: text, layoutShift: null, visualNotListed: 0 };
   const { rows, layoutShift, notListed } = classifyChanges(grid, text, geometry);
   return {
     ...result,
@@ -293,7 +301,8 @@ export function verifyRows(rows: Row[], delta: PixelDelta): { rows: Row[]; verif
 
 /**
  * The comparison pipeline: group → drop ignored regions → guard size →
- * match → strict numbers → pixel-verify. Pure and synchronous, so it is cheap to re-run
+ * match → reflow recovery → (aligned layouts only) reorders → pair by
+ * position → strict numbers → pixel-verify. Pure and synchronous, so it is cheap to re-run
  * whenever a setting changes, and simple to test.
  */
 export function compareText(input: ComparisonInput): ComparisonResult {
@@ -320,6 +329,7 @@ export function compareText(input: ComparisonInput): ComparisonResult {
       layoutShift: null,
       visualNotListed: 0,
       pixelLayer: null,
+      layout: "unknown",
     };
   const matched = matchItems(
     before,
@@ -328,9 +338,20 @@ export function compareText(input: ComparisonInput): ComparisonResult {
     { ...options, threshold: options.threshold / 100 },
     mode.matching,
   );
-  // Content reordered between rows is reported by position (REL-07, ADR-0008).
-  const repositioned = repositionReordered(matched, sizes, options);
-  const rows = repositioned === matched ? matched : sortRows(repositioned);
+  // Positions can only be compared when the layouts line up (ADR-0010).
+  const layout = classifyLayout(matched, sizes);
+  // Text that wraps differently is matched as a flow of words (ACC-08, ADR-0010).
+  const flowed = mode.matching.readFlow
+    ? recoverReflow(matched, { before, after }, options, layout)
+    : matched;
+  let placed = flowed;
+  if (layout !== "reflowed") {
+    // Content reordered between rows is reported by position (REL-07, ADR-0008).
+    placed = repositionReordered(placed, sizes, options);
+    // Edits in place that text matching missed are paired by position (ACC-01, ADR-0009).
+    if (mode.matching.pairByPosition) placed = pairByPosition(placed, sizes, options);
+  }
+  const rows = placed === matched ? matched : sortRows(placed);
   const checked =
     options.strictNumbers && !options.ignoreNumbers ? checkNumbers(rows, options.ignoreCase) : rows;
   const verified = pixelDelta ? verifyRows(checked, pixelDelta) : { rows: checked, verified: 0 };
@@ -343,6 +364,7 @@ export function compareText(input: ComparisonInput): ComparisonResult {
     layoutShift: null,
     visualNotListed: 0,
     pixelLayer: null,
+    layout,
   };
 }
 
@@ -376,6 +398,7 @@ export function matchType(row: Row): string {
   if (row.visual) return VISUAL_KIND_LABEL[row.visual];
   if (!row.before || !row.after) return "Unmatched";
   if (row.pixelVerified) return "Pixel-identical";
+  if (row.flow) return "Matched in text flow";
   if (row.repositioned) return "Matched by position";
   return row.regrouped ? "Regrouped" : row.score === 1 ? "Exact" : "Fuzzy";
 }

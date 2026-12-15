@@ -2,13 +2,42 @@
 
 Read this first at the start of every session (project instructions, "Session continuity").
 
-|                |                                                                                                                                                                      |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Active phase   | **Phase 1, Trustworthy results: in progress**                                                                                                                        |
-| Active feature | REL-07 done, uncommitted: the last Phase 1 item. Phase 1 ready for approval                                                                                          |
-| Last updated   | 10 December 2026                                                                                                                                                     |
-| Branch         | `main` at `ee299c7` (Phase 0 and 1 merged, deployed). Audit `4c08cd0` on `docs/implementation-audit`; REL-07 proposed on `feature/REL-07-reordered-content`, from it |
-| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                                                                |
+|                |                                                                                                                            |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Active phase   | **Phase 2, Accuracy: in progress** (started 12 December 2026)                                                              |
+| Active feature | ACC-01 and ACC-08 done, uncommitted; next Phase 2 item: ACC-02                                                             |
+| Last updated   | 15 December 2026                                                                                                           |
+| Branch         | `main` at `d7c2357` (Phases 0 and 1, UX-01, UX-02 merged); ACC-01 and ACC-08 uncommitted, for `feature/ACC-01-08-matching` |
+| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                      |
+| Phase 1        | Complete and signed off on 12 December 2026: [phase report](phase-reports/PHASE_1.md)                                      |
+
+## Phase 2
+
+### ACC-08: Text that wraps differently
+
+Requested by the product owner on 15 December 2026, after a real comparison of a narrow card against a full-width page matched only 7 of 208 rows. Acceptance criteria: [BACKLOG.md](BACKLOG.md#acc-08). Decision: [ADR-0010](adr/0010-text-that-reflows-is-matched-as-a-word-flow.md). The product owner's screenshots were not used for development or tests; all test text is invented.
+
+- New: `lib/core/align.ts` (word alignment: prefix/suffix, patience anchors, DP), `lib/core/flow.ts` (reflow recovery), `lib/core/layout.ts` (aligned / reflowed / unknown), `lib/core/place.ts` (geometry shared with REL-07 and ACC-01).
+- Pipeline: match → layout → reflow recovery → (aligned layouts only) REL-07 reorders and ACC-01 pairing → strict numbers → pixel-verify. Strategy flag `readFlow` (off for Exact whole lines).
+- Completeness gains `layoutsDiffer`; on different layouts no Visual rows are listed and the status line says so (JSON export field added; existing fields unchanged).
+- Corpus: `control-reflow`, `reflow-edits`, `reflow-moved` (38 cases). The 35 existing fixtures are byte-identical to `main`.
+
+| Check                        | Result                                                                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit tests                   | 307 passed: 12 flow, 5 alignment, layout guard, completeness and Visual tests written first                                                                         |
+| `npm run verify`             | Passed: format, lint, types, dead code, 0 clones, coverage 84.2 % lines, build                                                                                      |
+| E2E                          | 18 passed, including a new test that loads a reflowed pair                                                                                                          |
+| Accuracy, `--repeat 2`, gate | 38 cases, deterministic; strict recall and precision 87.0 % / 87.0 %; lenient 89.1 % / 89.1 %; the 35 existing cases unchanged; control false alarms 1; gate passed |
+| Performance                  | 3,000-word reflowed page with 3 % edits: 34 ms, every edit found; harness median 2,845 ms                                                                           |
+
+### ACC-01: Position-aware matching
+
+Started 12 December 2026, done 15 December 2026. Acceptance criteria: [BACKLOG.md](BACKLOG.md#acc-01). Decision: [ADR-0009](adr/0009-edits-in-place-matched-by-position.md).
+
+- `lib/core/position.ts`: leftover Removed and Added text in the same place (same line, overlapping columns, shift of the nearest matched rows) is one Changed row, "Matched by position". Strategy flag `pairByPosition`.
+- 35 cases: strict recall 69.8 % → 86.0 %, precision 56.6 % → 86.0 %, false alarms 23 → 6. Lenient scoring now also credits a Changed row over part of a label (`benchmarks/accuracy/score.mjs`, tested).
+- Built-in example: "Postal address" → "Phone number" (a field replaced in the same place) is now one Changed row; the example's After image lost the header name "Alex M." (only those pixels changed; `scripts/generate-samples.py` updated) so it still shows a Removed row. Two E2E tests updated.
+- Worst case measured directly: 600 × 600 leftovers paired in 28 ms.
 
 ## Any time
 
@@ -464,3 +493,5 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 | 10 Dec 2026 | 1     | ACC-05, ENG-02, ENG-03: accuracy gate, CI parity, README. 259 unit, 17 E2E, gate passed locally; awaiting the first CI run.                                                                        |
 | 10 Dec 2026 | 1     | Merged into `main` (pull requests #5, #3) and deployed; CI green. Implementation audit: all checks pass; new findings A1–A10; REL-07 proposed.                                                     |
 | 11 Dec 2026 | 1     | Decisions recorded; Phases 6–8 added. REL-07: reordered content matched by position. 269 unit, 17 E2E; strict recall 69.8 %; Phase 1 ready for approval.                                           |
+| 12 Dec 2026 | 2     | Phase 1 signed off; Phase 2 started with ACC-01.                                                                                                                                                   |
+| 15 Dec 2026 | 2     | ACC-01 (position pairing) and ACC-08 (text that wraps differently) done. 307 unit, 18 E2E; 38 cases, strict recall and precision 87.0 %.                                                           |

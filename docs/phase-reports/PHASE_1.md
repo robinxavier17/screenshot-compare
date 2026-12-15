@@ -158,6 +158,8 @@ The product owner approved all three requests: the delivered items are accepted 
 
 **Update, 11 December 2026:** REL-07, the item the implementation audit added to close the phase, is done: content swapped between rows is now reported ([status](../IMPLEMENTATION_STATUS.md#rel-07-reordered-content)). Every Phase 1 item is done, every exit criterion is met, and the audit's release-blocking finding is fixed. **Phase 1 is ready for approval.**
 
+**Signed off, 12 December 2026.** The product owner approved Phase 1 as complete and asked for Phase 2 to start. Merged into `main` by then: REL-07 and UX-01 (PR #6, `defa8e1`) and UX-02 (PR #7, `d7c2357`).
+
 **Update, 10 December 2026 (evening):** the branches were pushed and merged into `main` (pull requests #5 and #3) and deployed. GitHub CI, including the new accuracy gate, ran green on the feature branch, all pull requests and `main`, so every exit criterion is met. The later [implementation audit](../IMPLEMENTATION_AUDIT.md) re-ran every check on `main` (all pass) but found one new high-severity defect against the phase goal: content swapped between rows is hidden (A1). It proposes REL-07 to close the phase before approval.
 
 Progress the same day: D1 fixed; ACC-05, ENG-02 and ENG-03 implemented and passing locally ([status](../IMPLEMENTATION_STATUS.md#acc-05-eng-02-eng-03-ci-gates-and-readme)). Remaining before the phase can be approved: the first CI run on GitHub after the push.

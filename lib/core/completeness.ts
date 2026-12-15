@@ -15,6 +15,7 @@ export function completenessOf(
   layoutShift: number | null = null,
   uncomparedBefore: number | null = null,
   visualNotListed = 0,
+  layoutsDiffer = false,
 ): Completeness {
   const text = {
     before: emptySides.includes("before") ? "empty" : "read",
@@ -26,12 +27,14 @@ export function completenessOf(
       pixels === "ok" &&
       layoutShift === null &&
       uncomparedBefore === null &&
-      !visualNotListed,
+      !visualNotListed &&
+      !layoutsDiffer,
     text,
     pixels,
     layoutShift,
     uncomparedBefore,
     visualNotListed,
+    layoutsDiffer,
   };
 }
 
@@ -51,6 +54,10 @@ export function incompletenessNotes(completeness: Completeness): string[] {
     notes.push("Pixel comparison failed, so visual changes were not checked.");
   if (completeness.pixels === "pending")
     notes.push("The pixel comparison had not finished, so visual changes were not checked.");
+  if (completeness.layoutsDiffer)
+    notes.push(
+      "The screenshots have different layouts, so text was compared as a flow of words and visual changes outside text were not checked.",
+    );
   if (completeness.layoutShift !== null)
     notes.push(
       `Content moved by about ${Math.abs(Math.round(completeness.layoutShift))} px, so visual changes outside text were not checked.`,

@@ -1,8 +1,8 @@
 {
-  "baseline": "accuracy-2026-12-11-rel07.json",
-  "minCases": 35,
-  "minStrictRecall": 69.8,
-  "minStrictPrecision": 56.6,
+  "baseline": "accuracy-2026-12-15-acc08.json",
+  "minCases": 38,
+  "minStrictRecall": 87.0,
+  "minStrictPrecision": 87.0,
   "maxControlFalseAlarms": 1,
   "maxFailedVisualChecks": 0,
   "requireDeterministic": true

@@ -10,6 +10,7 @@ describe("completeness record (REL-01, AC 1)", () => {
       layoutShift: null,
       uncomparedBefore: null,
       visualNotListed: 0,
+      layoutsDiffer: false,
     });
     expect(completenessOf([], "pending").complete).toBe(false);
     expect(completenessOf([], "failed").complete).toBe(false);
@@ -33,6 +34,7 @@ describe("layout shift (REL-02 + REL-03, AC 3)", () => {
       layoutShift: 40,
       uncomparedBefore: null,
       visualNotListed: 0,
+      layoutsDiffer: false,
     });
     expect(completenessOf([], "ok").layoutShift).toBeNull();
   });
@@ -99,5 +101,16 @@ describe("incompleteness notes", () => {
   it("list text problems before pixel problems", () => {
     expect(incompletenessNotes(completenessOf(["after"], "failed"))).toHaveLength(2);
     expect(incompletenessNotes(completenessOf(["after"], "failed"))[1]).toMatch(/^Pixel/);
+  });
+});
+
+describe("different layouts (ACC-08)", () => {
+  it("makes the result incomplete and explains how the text was compared", () => {
+    const record = completenessOf([], "ok", null, null, 0, true);
+    expect(record).toMatchObject({ complete: false, layoutsDiffer: true });
+    expect(incompletenessNotes(record)).toEqual([
+      "The screenshots have different layouts, so text was compared as a flow of words and visual changes outside text were not checked.",
+    ]);
+    expect(completenessOf([], "ok").layoutsDiffer).toBe(false);
   });
 });
