@@ -94,7 +94,7 @@ Do not claim unavailable or unexecuted checks have passed.
 - Do not modify production secrets.
 - Use appropriate feature branches.
 - Keep changes focused.
-- Commits use the owner's identity as author and committer (Robin Xavier <robinxavier17@gmail.com>). A `Co-Authored-By: Claude <noreply@anthropic.com>` trailer is allowed (owner decision, 12 Dec 2026).
+- Commits carry only the owner's identity (Robin Xavier <robinxavier17@gmail.com>); no AI author, committer or co-author lines.
 
 ## Session continuity
 
