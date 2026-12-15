@@ -91,6 +91,34 @@ const BASE_ROWS = [
 const withRows = (changes, rows = BASE_ROWS) =>
   rows.map(([label, value]) => [label, label in changes ? changes[label] : value]);
 
+/**
+ * An article page (ACC-08): the same content laid out as a narrow card
+ * (mobile-like) or across a wide page, so the text wraps at different words.
+ */
+function article({ paragraphs, narrow, title = "Library membership" }) {
+  const width = narrow ? 420 : 1080;
+  const size = narrow ? 15 : 18;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+    * { box-sizing: border-box; margin: 0; }
+    body { font-family: ${FONTS.sans}; font-size: ${size}px; line-height: 1.5; color: #111827; background: #ffffff; }
+    header { padding: 18px 40px; border-bottom: 1px solid #e5e7eb; font-weight: 700; }
+    main { padding: 32px 40px; max-width: ${width + 80}px; ${narrow ? "" : "margin-left: 120px;"} }
+    h1 { font-size: ${size + 9}px; margin-bottom: 18px; }
+    p { margin-bottom: 14px; }
+    footer { padding: 24px 40px; color: #4b5563; font-size: 13px; }
+  </style></head><body>
+    <header>Northwind Libraries</header>
+    <main><h1>${title}</h1>${paragraphs.map((text) => `<p>${text}</p>`).join("")}</main>
+    <footer>Contact your branch</footer>
+  </body></html>`;
+}
+
+const MEMBERSHIP = [
+  "Your membership is active from 6 March 2024 and runs until 2 October 2028, subject to the borrowing rules below.",
+  "You can borrow up to 14 items at a time. Items are lent for three weeks and can be renewed twice online or at any branch.",
+  "You can also reserve items from any branch in the county network. Reserved items must be collected within seven days of the notice.",
+];
+
 // ---------- the corpus ----------
 
 /** @type {Array<{id:string, category:string, note:string, width?:number, height?:number, dpr?:number, before:string, after:string, expected:Array<{status:string, before?:string, after?:string}>, expectVisual?:Array<"unread"|"same-text">, knownVisualMiss?:string, expectStatus?:string, beforeHeight?:number, afterHeight?:number}>} */
@@ -482,5 +510,45 @@ export const CASES = [
       { status: "changed", before: "Value 32 enabled", after: "Value 32 disabled" },
       { status: "changed", before: "Value 58 enabled", after: "Value 58 disabled" },
     ],
+  },
+  {
+    id: "control-reflow",
+    category: "control",
+    note: "Same text, laid out as a narrow card and as a wide page (ACC-08)",
+    before: article({ paragraphs: MEMBERSHIP, narrow: true }),
+    after: article({ paragraphs: MEMBERSHIP, narrow: false }),
+    expected: [],
+    expectStatus: "different layouts",
+  },
+  {
+    id: "reflow-edits",
+    category: "reflow",
+    note: "Narrow card against wide page, with a number edited and a sentence added (ACC-08)",
+    before: article({ paragraphs: MEMBERSHIP, narrow: true }),
+    after: article({
+      paragraphs: [
+        MEMBERSHIP[0],
+        MEMBERSHIP[1].replace("up to 14 items", "up to 20 items"),
+        `${MEMBERSHIP[2]} Fees apply.`,
+      ],
+      narrow: false,
+    }),
+    expected: [
+      { status: "changed", before: "14", after: "20" },
+      { status: "added", after: "Fees apply." },
+    ],
+    expectStatus: "different layouts",
+  },
+  {
+    id: "reflow-moved",
+    category: "reflow",
+    note: "Narrow card against wide page, with two paragraphs swapped and a sentence removed (ACC-08)",
+    before: article({
+      paragraphs: [...MEMBERSHIP.slice(0, 2), `${MEMBERSHIP[2]} Ask staff.`],
+      narrow: true,
+    }),
+    after: article({ paragraphs: [MEMBERSHIP[1], MEMBERSHIP[0], MEMBERSHIP[2]], narrow: false }),
+    expected: [{ status: "removed", before: "Ask staff." }],
+    expectStatus: "different layouts",
   },
 ];

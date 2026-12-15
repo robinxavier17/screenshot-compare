@@ -143,6 +143,7 @@ describe("completeness in exports", () => {
       layoutShift: null,
       uncomparedBefore: null,
       visualNotListed: 0,
+      layoutsDiffer: false,
     });
     // Every field that existed before is unchanged; only `completeness` differs.
     delete data.completeness;

@@ -151,6 +151,7 @@ export function resultCompleteness(
     result.layoutShift,
     result.pixelLayer?.uncomparedBefore ?? null,
     result.visualNotListed,
+    result.layout === "reflowed",
   );
 }
 

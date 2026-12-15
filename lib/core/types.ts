@@ -79,6 +79,8 @@ export interface Row {
    * and it no longer explains the pixels under it (REL-07).
    */
   reordered?: boolean;
+  /** Rebuilt from the word flow because the text wraps differently on each side (ACC-08, ADR-0010). */
+  flow?: boolean;
 }
 
 /**
@@ -126,6 +128,11 @@ export interface Completeness {
   uncomparedBefore: number | null;
   /** Visual changes found but not listed because there were too many (REL-06). */
   visualNotListed: number;
+  /**
+   * The screenshots have different layouts (ACC-08, ADR-0010): text was
+   * compared as a flow of words and visual changes were not checked.
+   */
+  layoutsDiffer: boolean;
 }
 
 export const STATUS_LABEL: Record<Status, string> = {

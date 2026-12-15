@@ -50,6 +50,7 @@ const result = (patch: Partial<ComparisonResult> = {}): ComparisonResult => ({
   layoutShift: null,
   visualNotListed: 0,
   pixelLayer: null,
+  layout: "aligned",
   ...patch,
 });
 

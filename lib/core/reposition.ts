@@ -10,20 +10,11 @@
  * shows ("£10.00 → £20.00" at row 1).
  */
 import { normalize, similarity, type NormalizeOptions } from "./text";
+import { centreY, matchedRows, toBefore } from "./place";
 import type { Box, PerSide, Row, Size, TextItem } from "./types";
 
 /** Smallest vertical move (Before px) that counts, so OCR jitter never does. */
 const MIN_TOLERANCE = 4;
-
-const centreY = (box: Box) => (box.y0 + box.y1) / 2;
-
-/** An After box in Before px (both screenshots share a layout width). */
-const toBefore = (box: Box, scale: number): Box => ({
-  x0: box.x0 * scale,
-  y0: box.y0 * scale,
-  x1: box.x1 * scale,
-  y1: box.y1 * scale,
-});
 
 const overlapX = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1;
 
@@ -41,10 +32,7 @@ export function repositionReordered(
   options: NormalizeOptions,
 ): Row[] {
   const scale = sizes.before.width / sizes.after.width;
-  const pairs = rows.filter(
-    (row): row is Row & { before: TextItem; after: TextItem } =>
-      (row.status === "same" || row.status === "changed") && !!row.before && !!row.after,
-  );
+  const pairs = matchedRows(rows);
   const after = new Map<Row, Box>(pairs.map((row) => [row, toBefore(row.after, scale)]));
 
   // 1. Order inversion within a column.

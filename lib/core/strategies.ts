@@ -17,6 +17,10 @@ export interface MatchStrategy {
   regroup: boolean;
   /** Whether the similarity threshold applies. */
   usesThreshold: boolean;
+  /** Whether leftover Removed and Added text in the same place is paired as Changed (ACC-01). */
+  pairByPosition: boolean;
+  /** Whether leftover text is read as a flow of words, so different line wrapping still matches (ACC-08). */
+  readFlow: boolean;
 }
 
 function median(values: number[]): number {
@@ -83,8 +87,20 @@ export const GROUPING_STRATEGIES = {
 } satisfies Record<string, GroupingStrategy>;
 
 export const MATCH_STRATEGIES = {
-  fuzzy: { score: similarityAtLeast, regroup: true, usesThreshold: true },
-  exact: { score: (a, b) => (a === b ? 1 : null), regroup: false, usesThreshold: false },
+  fuzzy: {
+    score: similarityAtLeast,
+    regroup: true,
+    usesThreshold: true,
+    pairByPosition: true,
+    readFlow: true,
+  },
+  exact: {
+    score: (a, b) => (a === b ? 1 : null),
+    regroup: false,
+    usesThreshold: false,
+    pairByPosition: false,
+    readFlow: false,
+  },
 } satisfies Record<string, MatchStrategy>;
 
 export interface CompareMode {

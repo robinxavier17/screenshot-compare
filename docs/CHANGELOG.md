@@ -4,6 +4,17 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Added (ACC-08, text that wraps differently)
+
+- Screenshots of the same content at different widths (a card against a full page, mobile against desktop) are compared as a flow of words: text on both sides is Same however it wraps, and only the words that differ are reported. Moved paragraphs are found too.
+- The comparison now detects whether the two layouts line up. On different layouts, visual changes are not listed (the pixels of two layouts cannot be compared) and the status line says the text was compared as a flow of words. The JSON export's completeness record gains `layoutsDiffer`.
+
+### Changed (ACC-01, position-aware matching)
+
+- An edit in place is one Changed row, "Matched by position", even when the old and new text are very different ("Account settings" → "Profile settings", "5" → "7"). Only on layouts that line up.
+- Example screenshots: the header name is removed in After, so the example still shows a Removed row now that the replaced form field is one Changed row.
+- Accuracy: 38 cases, strict recall 69.8 % → 87.0 %, strict precision 56.6 % → 87.0 %.
+
 ### Changed (UX-02, colour-only highlights)
 
 - Every comparison highlight is now a plain colour fill, with no underline or ring: Removed red, Added yellow, Same green (grey when equal only through the ignore options), Changed blue (was amber, too close to the new yellow), Visual pink. Hover and selection deepen the fill. The status chips, the list and the HTML export use the same colours.

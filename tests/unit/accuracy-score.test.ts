@@ -34,6 +34,25 @@ describe("accuracy scoring", () => {
     expect(result.falseAlarms).toHaveLength(2);
   });
 
+  // ACC-01: a Changed row covering part of the labelled text gets the same
+  // lenient credit as a Removed + Added pair covering the same parts.
+  it("treats a Changed row over part of the label as detected (lenient) but not found (strict)", () => {
+    const result = score(
+      [{ status: "changed", before: "5 of 10", after: "7 of 10" }],
+      [row("changed", "5", "7")],
+    );
+    expect(result).toMatchObject({ found: 0, detected: 1, correct: 0, explained: 1 });
+    expect(result.falseAlarms).toHaveLength(1);
+  });
+
+  it("does not accept a Changed row whose sides are unrelated to the label", () => {
+    const result = score(
+      [{ status: "changed", before: "5 of 10", after: "7 of 10" }],
+      [row("changed", "Pro", "Team")],
+    );
+    expect(result.detected).toBe(0);
+  });
+
   it("does not accept a pair whose sides are unrelated to the label", () => {
     const result = score(
       [{ status: "changed", before: "Cancel", after: "Discard" }],
