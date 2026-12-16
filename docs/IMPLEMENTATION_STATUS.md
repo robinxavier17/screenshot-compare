@@ -2,14 +2,30 @@
 
 Read this first at the start of every session (project instructions, "Session continuity").
 
-|                |                                                                                                                            |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Active phase   | **Phase 2, Accuracy: in progress** (started 12 December 2026)                                                              |
-| Active feature | Engineering Excellence Programme V2.0, Phase 0: audit done, awaiting review ([ENGINEERING_AUDIT.md](ENGINEERING_AUDIT.md)) |
-| Last updated   | 15 December 2026                                                                                                           |
-| Branch         | `main` at `526be78` (ACC-01 and ACC-08 merged, PR #8); audit on `docs/engineering-audit-v2`                                |
-| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                      |
-| Phase 1        | Complete and signed off on 12 December 2026: [phase report](phase-reports/PHASE_1.md)                                      |
+|                |                                                                                                                  |
+| -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Active phase   | **Phase 2, Accuracy: in progress** (started 12 December 2026)                                                    |
+| Active feature | V2 Phase 1: V2-01 done, uncommitted; next V2-04                                                                  |
+| Last updated   | 15 December 2026                                                                                                 |
+| Branch         | `main` at `526be78`; audit on `docs/engineering-audit-v2` (`8ae4f9d`); V2-01 for `fix/V2-01-too-many-incomplete` |
+| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                            |
+| Phase 1        | Complete and signed off on 12 December 2026: [phase report](phase-reports/PHASE_1.md)                            |
+
+## V2 programme, Phase 1
+
+### V2-01: Comparisons too large to run are never exported as complete
+
+Acceptance criteria: [BACKLOG.md](BACKLOG.md#v2-01). Finding: [ENGINEERING_AUDIT.md](ENGINEERING_AUDIT.md) §3.
+
+- `lib/core/types.ts`, `lib/core/completeness.ts`: `textCompared` in the completeness record and its note; `store/derive.ts` sets it from `result.tooMany`; `lib/export/index.ts`: the HTML report says "The text was not compared." instead of "No differences found."
+- Tests written first: 6 failed before the change. New `tests/unit/too-many.test.ts` runs a comparison of 1,001 × 1,001 items through `resultCompleteness` to the JSON, HTML and Markdown exports. Three full-record expectations gained the new field (additive).
+
+| Check                        | Result                                                   |
+| ---------------------------- | -------------------------------------------------------- |
+| Unit tests                   | 312 passed                                               |
+| `npm run verify`             | Passed (0 clones, coverage 84.2 % lines)                 |
+| E2E                          | 18 passed                                                |
+| Accuracy, `--repeat 2`, gate | Every case identical to the ACC-08 baseline; gate passed |
 
 ## Phase 2
 
@@ -496,3 +512,4 @@ Median **2.6 s** per 1280 × 800 pair end to end; 7.9 s for a 1280 × 3200 page;
 | 12 Dec 2026 | 2     | Phase 1 signed off; Phase 2 started with ACC-01.                                                                                                                                                                                                                    |
 | 15 Dec 2026 | 2     | ACC-01 (position pairing) and ACC-08 (text that wraps differently) done. 307 unit, 18 E2E; 38 cases, strict recall and precision 87.0 %.                                                                                                                            |
 | 15 Dec 2026 | 2     | Engineering Excellence Programme V2.0, Phase 0: baseline at `526be78` (all gates pass; accuracy repeatable across processes); 5 confirmed correctness defects (3 reproduced), 10 smaller ones, 11 risks; programme proposed for review. No production code changed. |
+| 15 Dec 2026 | V2-1  | Programme approved. V2-01 done: comparisons too large to run are recorded and exported as incomplete. 312 unit, 18 E2E; accuracy unchanged.                                                                                                                         |

@@ -8,6 +8,7 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 
 | ID                | Title                                                                   | Priority | Phase | Requirement          | Status                                       |
 | ----------------- | ----------------------------------------------------------------------- | -------- | ----- | -------------------- | -------------------------------------------- |
+| [V2-01](#v2-01)   | Comparisons too large to run are never exported as complete             | P0       | V2-1  | NFR-03               | Done (15 Dec 2026)                           |
 | [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03               | Done (10 Dec 2026)                           |
 | [FR-103](#fr-103) | Strict numeric and punctuation validation                               | P0       | 1     | FR-103, FR-13        | Done (10 Dec 2026)                           |
 | [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03        | Done (10 Dec 2026)                           |
@@ -54,6 +55,24 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 | [ENG-03](#eng-03) | README accuracy fixes                                                   | P3       | 1     | —                    | Done (range corrected by the audit)          |
 
 ---
+
+## Engineering Excellence Programme V2.0
+
+Items come from the verified findings in [ENGINEERING_AUDIT.md](ENGINEERING_AUDIT.md) (programme approved by the product owner on 15 December 2026). They keep the audit's IDs and are added here as they are started. Phase column: "V2-1" is programme Phase 1.
+
+### V2-01
+
+**Comparisons too large to run are never exported as complete.** Status: Done, 15 December 2026.
+
+Evidence (audit §3, reproduced): with more than 1,000,000 candidate pairs the comparison is skipped (`tooMany`); the status line says so, but the completeness record says `complete: true`, the JSON export has no changes and the HTML report says "No differences found."
+
+Acceptance criteria, written before implementation:
+
+1. **Recorded.** A comparison skipped as too large has `complete: false` and a new completeness field `textCompared: false`; every other result has `textCompared: true`. Existing fields are unchanged.
+2. **Explained.** The incompleteness notes say: "The text was not compared: there were too many text elements (over one million pairs). Try Whole lines or a smaller screenshot."
+3. **Exports tell the truth.** JSON carries `textCompared: false`; the HTML report and Markdown show the incomplete-comparison banner with that note, and the HTML report says "The text was not compared." instead of "No differences found." CSV is unchanged: it carries no completeness for any gap (a known limitation, ENG-09).
+4. **App unchanged.** The status line still shows the existing "Too many text elements to compare" message.
+5. **Tested.** Unit tests for the record and the note; an integration test from the comparison through `resultCompleteness` to the JSON, HTML and Markdown exports, using more than 1,000 items per side.
 
 ## Phase 1: Trustworthy results
 

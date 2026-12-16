@@ -4,6 +4,10 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Fixed (V2-01)
+
+- A comparison skipped because it was too large (over one million text pairs) is no longer reported as complete. The completeness record gains `textCompared` (false in that case); the HTML report and Markdown show the incomplete-comparison note, and the HTML report says "The text was not compared." instead of "No differences found."
+
 ### Added (ACC-08, text that wraps differently)
 
 - Screenshots of the same content at different widths (a card against a full page, mobile against desktop) are compared as a flow of words: text on both sides is Same however it wraps, and only the words that differ are reported. Moved paragraphs are found too.

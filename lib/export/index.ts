@@ -243,7 +243,7 @@ del{color:#be2a35;background:#be2a3520;text-decoration:line-through}ins{color:#1
 <body><main>
 <h1>Screenshot Compare report</h1>
 <div class="facts"><span>Before <b>${html(ctx.names.before)}</b></span><span>After <b>${html(ctx.names.after)}</b></span><span><b>${html(ctx.summary.matched)}</b></span>${ctx.summary.pixelChange ? `<span><b>${html(ctx.summary.pixelChange)}</b></span>` : ""}<span><b>${ctx.rows.length}</b> change${ctx.rows.length === 1 ? "" : "s"}</span>${ctx.summary.ignoredRegions ? `<span><b>${ctx.summary.ignoredRegions}</b> ignored region${ctx.summary.ignoredRegions === 1 ? "" : "s"}</span>` : ""}<span>Generated ${html(date)}</span></div>
-${incompleteBanner(ctx.completeness)}${changes || "<p>No differences found.</p>"}
+${incompleteBanner(ctx.completeness)}${changes || (ctx.completeness?.textCompared === false ? "<p>The text was not compared.</p>" : "<p>No differences found.</p>")}
 </main></body></html>`;
   },
 };

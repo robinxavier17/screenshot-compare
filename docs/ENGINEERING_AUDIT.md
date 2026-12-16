@@ -96,6 +96,8 @@ The low figures are all browser-API code (canvas, workers, Tesseract) that Node 
 
 ### V2-01 Oversized comparison exported as complete with "No differences found"
 
+**Fixed 15 December 2026** ([BACKLOG.md](BACKLOG.md#v2-01)).
+
 - **Severity:** High (breaks the project rule "never silently treat incomplete comparisons as successful"). **Confidence:** high, reproduced.
 - **Where:** `lib/core/pipeline.ts` 321–333 (the `tooMany` early return has empty rows); `lib/core/completeness.ts` 12–35 (`completenessOf` has no input for `tooMany`); `store/derive.ts` 144–155; `features/compare/header/ExportMenu.tsx` 48–69 (export is allowed whenever a result exists).
 - **Evidence:** a unit-level probe with 1,001 items per side (over 1,000,000 pairs): `tooMany=true rows=0 complete=true`; the JSON export has `changes: []` and the HTML report says "No differences found." with no incomplete banner. The status line in the app is correct ("Too many text elements to compare…"); only the completeness record and the exports are wrong.

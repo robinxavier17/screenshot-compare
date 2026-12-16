@@ -16,6 +16,7 @@ export function completenessOf(
   uncomparedBefore: number | null = null,
   visualNotListed = 0,
   layoutsDiffer = false,
+  textCompared = true,
 ): Completeness {
   const text = {
     before: emptySides.includes("before") ? "empty" : "read",
@@ -28,13 +29,15 @@ export function completenessOf(
       layoutShift === null &&
       uncomparedBefore === null &&
       !visualNotListed &&
-      !layoutsDiffer,
+      !layoutsDiffer &&
+      textCompared,
     text,
     pixels,
     layoutShift,
     uncomparedBefore,
     visualNotListed,
     layoutsDiffer,
+    textCompared,
   };
 }
 
@@ -44,6 +47,10 @@ export function completenessOf(
  */
 export function incompletenessNotes(completeness: Completeness): string[] {
   const notes: string[] = [];
+  if (!completeness.textCompared)
+    notes.push(
+      "The text was not compared: there were too many text elements (over one million pairs). Try Whole lines or a smaller screenshot.",
+    );
   const empty = SIDES.filter((side) => completeness.text[side] === "empty");
   if (empty.length) {
     const where =

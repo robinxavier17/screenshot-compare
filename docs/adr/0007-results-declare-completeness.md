@@ -1,6 +1,6 @@
 # ADR-0007: Every result declares its completeness
 
-- Status: Accepted by the product owner on 10 December 2026, including the Visual-row design in the implementation notes. Implemented by REL-01 (`text` per side and `pixels`) and REL-02 + REL-03 (unread areas and `layoutShift`).
+- Status: Accepted by the product owner on 10 December 2026, including the Visual-row design in the implementation notes. Implemented by REL-01 (`text` per side and `pixels`) and REL-02 + REL-03 (unread areas and `layoutShift`). Extended by ACC-08 (`layoutsDiffer`, [ADR-0010](0010-text-that-reflows-is-matched-as-a-word-flow.md)) and V2-01 (`textCompared`: false when a comparison was skipped as too large, 15 December 2026).
 - Date: 10 December 2026
 
 ## Context

@@ -133,6 +133,11 @@ export interface Completeness {
    * compared as a flow of words and visual changes were not checked.
    */
   layoutsDiffer: boolean;
+  /**
+   * False when the comparison was skipped because it was too large to run
+   * (over one million candidate pairs): no text difference was looked for (V2-01).
+   */
+  textCompared: boolean;
 }
 
 export const STATUS_LABEL: Record<Status, string> = {

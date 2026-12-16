@@ -11,6 +11,7 @@ describe("completeness record (REL-01, AC 1)", () => {
       uncomparedBefore: null,
       visualNotListed: 0,
       layoutsDiffer: false,
+      textCompared: true,
     });
     expect(completenessOf([], "pending").complete).toBe(false);
     expect(completenessOf([], "failed").complete).toBe(false);
@@ -35,6 +36,7 @@ describe("layout shift (REL-02 + REL-03, AC 3)", () => {
       uncomparedBefore: null,
       visualNotListed: 0,
       layoutsDiffer: false,
+      textCompared: true,
     });
     expect(completenessOf([], "ok").layoutShift).toBeNull();
   });
@@ -112,5 +114,15 @@ describe("different layouts (ACC-08)", () => {
       "The screenshots have different layouts, so text was compared as a flow of words and visual changes outside text were not checked.",
     ]);
     expect(completenessOf([], "ok").layoutsDiffer).toBe(false);
+  });
+});
+
+describe("comparison too large to run (V2-01)", () => {
+  it("makes the result incomplete and says the text was not compared", () => {
+    const record = completenessOf([], "ok", null, null, 0, false, false);
+    expect(record).toMatchObject({ complete: false, textCompared: false });
+    expect(incompletenessNotes(record)).toEqual([
+      "The text was not compared: there were too many text elements (over one million pairs). Try Whole lines or a smaller screenshot.",
+    ]);
   });
 });

@@ -419,6 +419,7 @@ test("a failed pixel comparison is shown as a warning and recorded in the JSON e
     uncomparedBefore: null,
     visualNotListed: 0,
     layoutsDiffer: false,
+    textCompared: true,
   });
 });
 

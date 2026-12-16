@@ -152,6 +152,7 @@ export function resultCompleteness(
     result.pixelLayer?.uncomparedBefore ?? null,
     result.visualNotListed,
     result.layout === "reflowed",
+    !result.tooMany,
   );
 }
 
