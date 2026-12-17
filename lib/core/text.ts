@@ -9,11 +9,21 @@ export interface DiffPart {
   changed: boolean;
 }
 
-/** Normalises OCR text so cosmetic differences do not count as changes. */
+/**
+ * Normalises OCR text so cosmetic differences do not count as changes (V2-04):
+ *
+ * - Canonical form (NFC) always, so composed and decomposed spellings of the
+ *   same letters ("é" and "e" + U+0301) are the same text.
+ * - Case is folded with Unicode's locale-independent mapping, so results do
+ *   not depend on the browser's locale (Turkish "I" stays "i").
+ * - "Ignore punctuation" keeps letters, combining marks and digits. Marks
+ *   (Unicode category M) are part of words: Hindi and Malayalam vowel signs,
+ *   accents. Dropping them would make "कि" and "की" the same word.
+ */
 export function normalize(text: string, options: NormalizeOptions): string {
-  let out = text;
-  if (options.ignoreCase) out = out.toLocaleLowerCase();
-  if (options.ignorePunctuation) out = out.replace(/[^\p{L}\p{N}]+/gu, " ");
+  let out = text.normalize("NFC");
+  if (options.ignoreCase) out = out.toLowerCase();
+  if (options.ignorePunctuation) out = out.replace(/[^\p{L}\p{M}\p{N}]+/gu, " ");
   if (options.ignoreNumbers) out = out.replace(/\p{N}+(?:[.,:/-]\p{N}+)*/gu, "#");
   return out.replace(/\s+/gu, " ").trim();
 }

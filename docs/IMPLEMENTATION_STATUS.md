@@ -2,16 +2,34 @@
 
 Read this first at the start of every session (project instructions, "Session continuity").
 
-|                |                                                                                                                  |
-| -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Active phase   | **Phase 2, Accuracy: in progress** (started 12 December 2026)                                                    |
-| Active feature | V2 Phase 1: V2-01 done, uncommitted; next V2-04                                                                  |
-| Last updated   | 15 December 2026                                                                                                 |
-| Branch         | `main` at `526be78`; audit on `docs/engineering-audit-v2` (`8ae4f9d`); V2-01 for `fix/V2-01-too-many-incomplete` |
-| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                            |
-| Phase 1        | Complete and signed off on 12 December 2026: [phase report](phase-reports/PHASE_1.md)                            |
+|                |                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Active phase   | **Phase 2, Accuracy: in progress** (started 12 December 2026)                                                                                    |
+| Active feature | V2 Phase 1: V2-01 and V2-04 done; next V2-05                                                                                                     |
+| Last updated   | 15 December 2026                                                                                                                                 |
+| Branch         | `main` at `4244159` (audit merged, PR #9); V2-01 on `fix/V2-01-too-many-incomplete` (`9f00ad9`, not merged); V2-04 for `fix/V2-04-unicode-marks` |
+| Phase 0        | Complete and signed off on 10 December 2026: [phase report](phase-reports/PHASE_0.md)                                                            |
+| Phase 1        | Complete and signed off on 12 December 2026: [phase report](phase-reports/PHASE_1.md)                                                            |
 
 ## V2 programme, Phase 1
+
+### V2-04: Combining marks and Unicode equivalence
+
+Acceptance criteria: [BACKLOG.md](BACKLOG.md#v2-04). Finding: [ENGINEERING_AUDIT.md](ENGINEERING_AUDIT.md) §3 and H10.
+
+- `lib/core/text.ts`: `normalize` puts text in NFC first, folds case with `toLowerCase()` (locale-independent) and keeps combining marks (`\p{M}`) with "Ignore punctuation".
+- `lib/core/numeric.ts`: the strict number check folds case the same way.
+- `lib/ocr/extract.ts`: the noise filter counts marks as part of a word, so "में" (share 0.33 before, 1.0 now) is kept.
+- The list's search box still lower-cases with the browser's locale: it matches what the user types and does not affect comparison results.
+- Tests written first: 7 of 9 failed before the change (`tests/unit/unicode.test.ts`: Devanagari, Malayalam, decomposed Latin, a simulated Turkish locale, a vowel-sign change reported as Changed, the OCR filter).
+- No non-English benchmark case: the benchmark has only the bundled English model (ACC-06).
+
+| Check                        | Result                                                   |
+| ---------------------------- | -------------------------------------------------------- |
+| Unit tests                   | 321 passed                                               |
+| `npm run verify`             | Passed (0 clones)                                        |
+| E2E                          | 18 passed                                                |
+| Accuracy, `--repeat 2`, gate | Every case identical to the ACC-08 baseline; gate passed |
 
 ### V2-01: Comparisons too large to run are never exported as complete
 

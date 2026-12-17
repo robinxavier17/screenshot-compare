@@ -22,7 +22,8 @@ const TRAILING_PROSE = /["'“”‘’«».,;:!?]+$/u;
  * The significant words of `text`, in order, joined without spaces (so OCR
  * splitting "£ 10" doesn't count as a change). Compatibility forms are
  * folded (NFKC: full-width digits become ASCII) and dash variants become "-".
- * Letter case is folded only when `ignoreCase` is set.
+ * Letter case is folded only when `ignoreCase` is set, locale-independently
+ * so results are the same on every machine (V2-04).
  */
 export function numericSignature(text: string, ignoreCase: boolean): string {
   const signature = text
@@ -32,7 +33,7 @@ export function numericSignature(text: string, ignoreCase: boolean): string {
     .map((word) => word.replace(LEADING_QUOTES, "").replace(TRAILING_PROSE, ""))
     .filter((word) => SIGNIFICANT.test(word))
     .join("");
-  return ignoreCase ? signature.toLocaleLowerCase() : signature;
+  return ignoreCase ? signature.toLowerCase() : signature;
 }
 
 /** True when the two texts differ in any number's digits, sign, currency, separators or percent sign. */

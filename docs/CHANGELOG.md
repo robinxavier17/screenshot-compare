@@ -4,6 +4,12 @@ User-visible and developer-relevant changes, newest first. The format follows [K
 
 ## Unreleased
 
+### Fixed (V2-04)
+
+- Hindi, Malayalam and other scripts with combining marks: with "Ignore punctuation" on, vowel signs and accents are now kept as part of words, so a change of vowel sign is reported. Words such as "में", which the OCR noise filter used to drop, are now read.
+- Composed and decomposed spellings of the same letters (for example "é" typed two ways) are treated as the same text.
+- "Ignore letter case" and the strict number check now fold case the same way on every machine, whatever the browser's language (a Turkish locale used to turn "I" into "ı").
+
 ### Fixed (V2-01)
 
 - A comparison skipped because it was too large (over one million text pairs) is no longer reported as complete. The completeness record gains `textCompared` (false in that case); the HTML report and Markdown show the incomplete-comparison note, and the HTML report says "The text was not compared." instead of "No differences found."

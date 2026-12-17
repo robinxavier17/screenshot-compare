@@ -9,6 +9,7 @@ Status: Not started · In progress · Done (with evidence in [IMPLEMENTATION_STA
 | ID                | Title                                                                   | Priority | Phase | Requirement          | Status                                       |
 | ----------------- | ----------------------------------------------------------------------- | -------- | ----- | -------------------- | -------------------------------------------- |
 | [V2-01](#v2-01)   | Comparisons too large to run are never exported as complete             | P0       | V2-1  | NFR-03               | Done (15 Dec 2026)                           |
+| [V2-04](#v2-04)   | Combining marks and Unicode equivalence handled in text comparison      | P0       | V2-1  | FR-11, FR-30         | Done (16 Dec 2026)                           |
 | [REL-01](#rel-01) | Surface degraded comparisons (pixel or OCR failure, empty side)         | P0       | 1     | NFR-03               | Done (10 Dec 2026)                           |
 | [FR-103](#fr-103) | Strict numeric and punctuation validation                               | P0       | 1     | FR-103, FR-13        | Done (10 Dec 2026)                           |
 | [REL-02](#rel-02) | Flag changed areas that OCR could not read                              | P0       | 1     | FR-17, NFR-03        | Done (10 Dec 2026)                           |
@@ -73,6 +74,21 @@ Acceptance criteria, written before implementation:
 3. **Exports tell the truth.** JSON carries `textCompared: false`; the HTML report and Markdown show the incomplete-comparison banner with that note, and the HTML report says "The text was not compared." instead of "No differences found." CSV is unchanged: it carries no completeness for any gap (a known limitation, ENG-09).
 4. **App unchanged.** The status line still shows the existing "Too many text elements to compare" message.
 5. **Tested.** Unit tests for the record and the note; an integration test from the comparison through `resultCompleteness` to the JSON, HTML and Markdown exports, using more than 1,000 items per side.
+
+### V2-04
+
+**Combining marks and Unicode equivalence.** Status: Done, 16 December 2026.
+
+Evidence (audit §3, reproduced): with "Ignore punctuation" on (the default), normalisation replaces combining marks with spaces: `"नमस्ते दुनिया"` → `"नमस त द न य"`, `"മലയാളം"` → `"മലയ ള"`, and decomposed `"cafe\u0301"` → `"cafe"` while composed `"café"` stays. Two words that differ only in a vowel sign compare as Same. Found while starting the item: the OCR noise filter (`lib/ocr/extract.ts`) also ignores marks when it counts a word's letters, so `"में"` ("in", one letter and two marks) scores 0.33 against the 0.5 minimum and is dropped before comparison. Hindi and Malayalam are offered OCR languages.
+
+Acceptance criteria, written before implementation:
+
+1. **Marks are part of words.** With "Ignore punctuation" on, combining marks (Unicode category M) are kept: words that differ only in a vowel sign or other mark are different.
+2. **Equivalent spellings are equal.** Text is put into Unicode canonical form (NFC) before comparison, whatever the options, so composed and decomposed forms of the same letters are the same text. Compatibility folding (ligatures, full-width forms) is not part of this item.
+3. **The same result on every machine.** "Ignore letter case" uses Unicode's locale-independent lower-casing, so results no longer depend on the browser's locale (for example Turkish dotted and dotless i). The numeric check (FR-103) does the same.
+4. **OCR keeps marked words.** The noise filter counts letters, marks and digits together, so words such as `"में"`, `"कि"` and `"ക്ക്"` are kept; symbol-only noise is still dropped.
+5. **No regression.** Every case of the accuracy benchmark gives the same result (it is English only; a non-English case needs a bundled model, which the benchmark does not have: tracked under ACC-06).
+6. **Tested.** Unit tests for normalisation (Devanagari, Malayalam, decomposed Latin, Turkish i), for a comparison where only a vowel sign changes, and for the OCR filter.
 
 ## Phase 1: Trustworthy results
 

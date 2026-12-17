@@ -130,6 +130,8 @@ The low figures are all browser-API code (canvas, workers, Tesseract) that Node 
 
 ### V2-04 Combining marks stripped: changes in Hindi, Malayalam and decomposed accents are missed
 
+**Fixed 16 December 2026** ([BACKLOG.md](BACKLOG.md#v2-04)), together with a related defect found while fixing it: the OCR noise filter also ignored marks, so words such as "में" were dropped before comparison. H10 (locale-dependent case folding) is fixed by the same change.
+
 - **Severity:** Medium (Hindi and Malayalam are offered languages; "Ignore punctuation" is on by default). **Confidence:** high, reproduced.
 - **Where:** `lib/core/text.ts` 13–19: `replace(/[^\p{L}\p{N}]+/gu, " ")` treats combining marks (`\p{M}`) as punctuation.
 - **Evidence:** `normalize("नमस्ते दुनिया")` → `"नमस त द न य"`; `"മലയാളം"` → `"മലയ ള"`; decomposed `"café"` → `"cafe"` while composed `"café"` stays `"café"`. Two words differing only in a vowel sign normalise to the same text, so a real change reads as Same.

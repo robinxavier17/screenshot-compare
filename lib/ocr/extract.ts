@@ -34,7 +34,9 @@ export function extractLines(data: TesseractBlocks, scale: number): OcrLine[] {
         const words: Word[] = [];
         for (const word of line.words ?? []) {
           const text = (word.text ?? "").trim();
-          const alphanumeric = (text.match(/[\p{L}\p{N}]/gu) ?? []).length;
+          // Combining marks count as part of the word (V2-04): "में" is one
+          // letter and two marks, and must not be dropped as symbol noise.
+          const alphanumeric = (text.match(/[\p{L}\p{M}\p{N}]/gu) ?? []).length;
           const confidence = word.confidence ?? 0;
           const box = word.bbox;
           if (
